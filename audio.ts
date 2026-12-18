@@ -1,0 +1,188 @@
+import { shops } from "./data";
+let ac: AudioContext,
+  out: GainNode,
+  noise: AudioBuffer,
+  beat = 0,
+  next = 0,
+  room: GainNode;
+const channels: {
+  gain: GainNode;
+  pan: StereoPannerNode;
+  filter: BiquadFilterNode;
+}[] = [];
+export function start() {
+  if (ac) {
+    if (ac.state === "suspended") void ac.resume();
+    return;
+  }
+  ac = new AudioContext();
+  out = ac.createGain();
+  out.connect(ac.destination);
+  noise = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
+  const a = noise.getChannelData(0);
+  for (let j = 0; j < a.length; j++) a[j] = Math.random() * 2 - 1;
+  room = ac.createGain();
+  room.connect(out);
+  const bed = ac.createBufferSource(),
+    lp = ac.createBiquadFilter();
+  lp.frequency.value = 320;
+  bed.buffer = noise;
+  bed.loop = true;
+  bed.connect(lp).connect(room);
+  room.gain.value = 0.069;
+  bed.start();
+  for (const s of shops) {
+    const gain = ac.createGain(),
+      pan = ac.createStereoPanner(),
+      filter = ac.createBiquadFilter();
+    gain.connect(filter).connect(pan).connect(out);
+    channels.push({ gain, pan, filter });
+  }
+  next = ac.currentTime;
+}
+function note(
+  freq: number,
+  len: number,
+  v: number,
+  delay = 0,
+  type: OscillatorType | "noise" = "sine",
+  dest: AudioNode = out,
+  end = freq
+) {
+  if (!ac) return;
+  const t = ac.currentTime + delay,
+    g = ac.createGain(),
+    f = ac.createBiquadFilter();
+  const src =
+    type === "noise" ? ac.createBufferSource() : ac.createOscillator();
+  if (src instanceof OscillatorNode) {
+    src.type = type as OscillatorType;
+    src.frequency.setValueAtTime(freq, t);
+    src.frequency.exponentialRampToValueAtTime(end, t + len);
+  } else {
+    src.buffer = noise;
+    src.loop = true;
+  }
+  f.frequency.value = type === "noise" ? freq : 6000;
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(v, t + 0.006);
+  g.gain.exponentialRampToValueAtTime(0.00001, t + len);
+  src.connect(f).connect(g).connect(dest);
+  src.start(t);
+  src.stop(t + len);
+}
+export function effect(id: string, i = 5) {
+  if (!ac) return;
+  const d = channels[i].pan;
+  if (id === "pay") {
+    note(1150, 0.22, 0.12);
+    for (let j = 0; j < 17; j++)
+      note(3200, 0.077, 0.08, 0.25 + j * 0.047, "noise");
+  }
+  if (id === "close") {
+    note(285, 0.16, 0.24, 0, "triangle", out, 81);
+    note(3500, 0.09, 0.2, 0.028, "noise");
+  }
+  if (id === "wind") note(860, 1.1, 0.055, 0, "triangle", out, 84);
+  if (id === "gate") {
+    note(i === 5 ? 1150 : 430, 0.23, 0.13, 0, "sine", d);
+    for (let j = 0; j < 28; j++) {
+      note(1800, 0.17, 0.14, 0.45 + j * 0.066, "noise", d);
+      note(133 + (j % 3) * 22, 0.15, 0.09, 0.46 + j * 0.066, "triangle", d);
+    }
+    for (let j = 0; j < 2; j++) {
+      note(120, 0.51, 0.29, 2.28 + j * 0.12, "triangle", d, 42);
+      note(3200, 0.34, 0.25, 2.28 + j * 0.12, "noise", d);
+    }
+  }
+  if (id === "door") {
+    note(1900, 0.76, 0.13, 0, "noise");
+    note(720, 0.5, 0.065);
+    note(540, 0.7, 0.06, 0.16);
+  }
+  if (id === "buzz")
+    for (let j = 0; j < 2; j++) note(96, 0.29, 0.09, j * 0.3, "sawtooth");
+}
+const hooks = [
+  [
+    64, 0, 67, 69, 0, 76, 72, 0, 71, 0, 67, 0, 62, 64, 0, 0, 64, 0, 67, 69, 0,
+    76, 79, 0, 76, 72, 0, 71, 69, 0, 0, 0,
+  ],
+  [60, 63, 67, 70, 0, 67, 63, 0, 58, 62, 65, 69, 0, 65, 62, 0],
+  [71, 0, 0, 69, 67, 0, 62, 0, 64, 0, 0, 66, 67, 0, 0, 0],
+];
+const hz = (k: number) => 440 * 2 ** ((k - 69) / 12);
+export function restart() {
+  if (ac) {
+    beat = 0;
+    next = ac.currentTime;
+  }
+}
+export function sound(
+  x: number,
+  z: number,
+  yaw: number,
+  clean: number,
+  defaultTrack: number,
+  closed: boolean[],
+  mute: boolean
+) {
+  if (!ac) return;
+  const t = ac.currentTime;
+  out.gain.setTargetAtTime(mute ? 0 : 0.74, t, 0.02);
+  room.gain.setTargetAtTime(clean >= 0 ? 0.01 : 0.07, t, 0.1);
+  shops.forEach(({ side, z: sz, i }, j) => {
+    const dx = side * 4 - x,
+      dz = sz - z,
+      dist = Math.hypot(dx, dz),
+      ch = channels[j],
+      direct = i === 4 && clean >= 0;
+    ch.pan.pan.value =
+      (dx * Math.cos(yaw) - dz * Math.sin(yaw)) / Math.max(1, dist);
+    ch.filter.frequency.value = Math.abs(dz) > 1.4 ? 520 : 4100;
+    // Silent sources may not process a scheduled fade until their next note.
+    // Latch the bus itself off. The shutter feeds the panner downstream.
+    if (direct || closed[i]) {
+      ch.gain.gain.cancelScheduledValues(0);
+      ch.gain.gain.value = 0;
+    } else {
+      ch.gain.gain.setTargetAtTime(
+        Math.min(1, 2 / (1 + dist)) * (clean >= 0 ? 0.11 : 1),
+        t,
+        0.055
+      );
+    }
+  });
+  if (next < t - 0.4) next = t;
+  while (next < t + 0.08) {
+    const delay = Math.max(0, next - t),
+      k = beat % 32,
+      tr = clean >= 0 ? clean : defaultTrack,
+      d = clean >= 0 ? out : channels[4].gain;
+    const h = hooks[tr],
+      n = h[k % h.length],
+      root = [
+        [45, 41, 48, 43],
+        [36, 34, 36, 34],
+        [43, 40, 45, 38],
+      ][tr][k >> 3];
+    if (n) {
+      note(hz(n), 0.59, 0.12, delay, "triangle", d);
+      note(hz(n + 12), 0.34, 0.029, delay, "sine", d);
+    }
+    if ([0, 3, 6].includes(k % 8))
+      note(hz(root + (k % 8 === 3 ? 7 : 0)), 0.52, 0.19, delay, "sine", d);
+    if (k % 4 === 0) note(130, 0.29, 0.16, delay, "sine", d, 38);
+    if (k % 4 === 2) note(3200, 0.22, 0.086, delay, "noise", d);
+    if (k % 2) note(7000, 0.085, 0.033, delay, "noise", d);
+    if (k % 4 === 0) note(2100, 0.08, 0.085, delay, "noise", channels[3].gain);
+    if (k === 1) note(834, 1.8, 0.072, delay, "sine", channels[0].gain);
+    if (k === 15) note(3300, 0.46, 0.18, delay, "noise", channels[2].gain);
+    if (k % 8 === 3)
+      note(440 + k * 20, 0.23, 0.038, delay, "square", channels[1].gain, 1280);
+    if (k === 7) note(360, 1.5, 0.046, delay, "triangle", channels[5].gain, 75);
+    if (beat % 128 === 80) note(126, 5, 0.33, delay, "noise");
+    beat++;
+    next += [0.266, 0.216, 0.324][tr];
+  }
+}

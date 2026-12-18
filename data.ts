@@ -1,0 +1,157 @@
+export const shops = [
+  ["Voyages Atlas", "✈", "#5ed6cc", "Maps", "chimes", "glass"],
+  ["Arcade 25¢", "★", "#ec7eb0", "Games", "blips", "glass"],
+  ["Photo Minute", "◉", "#ffce52", "Camera", "flash", "glass"],
+  ["Électronique Minuit", "◷", "#80baff", "Clock", "tick", "glass"],
+  ["Face B", "♫", "#78d9af", "Music", "hook", "station"],
+  ["Vidéo du Pin", "▶", "#ff934f", "Video", "tape", "shelf"],
+].map(([name, mark, color, app, sound, action], i) => ({
+  name,
+  mark,
+  color,
+  app,
+  sound,
+  action,
+  i,
+  side: i % 2 ? 1 : -1,
+  z: Math.floor(i / 2) * 6 - 8,
+}));
+export const tracks = ["Rue des Pins", "Taxi de nuit", "Décembre en juin"];
+export const films = [
+  [
+    "Last Bus to Laval",
+    1997,
+    94,
+    "A dispatcher hears a passenger calling from a route that closed nine winters ago. Every time she answers, the bus gets one stop closer to her house.",
+    "Don’t read the back. I’m serious. — M.",
+    "#12374c",
+    "#bdcfcd",
+  ],
+  [
+    "Below the Sound",
+    1995,
+    116,
+    "A submarine picks up a weather forecast recorded tomorrow. In the background the cook can hear his daughter practising scales.",
+    "Retour prévu le 21 déc. — M.",
+    "#021b33",
+    "#26b4bb",
+  ],
+  [
+    "Two for the Weekend",
+    1994,
+    101,
+    "Two strangers double-book a cottage and decide to pass as newlyweds to save the deposit. At breakfast the owner asks them to witness a will.",
+    "Filed under Legal Thrillers. Twice.",
+    "#e84639",
+    "#ffcb80",
+  ],
+  [
+    "The Second Negative",
+    1998,
+    87,
+    "A one-hour photo technician keeps developing pictures of her own walk home. On Friday the woman in the pictures crosses the street to meet the photographer.",
+    "Shot entirely between four and five.",
+    "#291635",
+    "#db574e",
+  ],
+  [
+    "Little Avalanche",
+    1989,
+    78,
+    "A runaway snowball collects a whole village on its way down the hill. Inside, the school band refuses to stop playing.",
+    "Every flake is a paper cutout.",
+    "#5756ae",
+    "#f6b6d2",
+  ],
+  [
+    "Radio Saint-Paul",
+    1992,
+    105,
+    "An overnight DJ auctions off his record collection to save the station. The same woman buys every record and asks him to play the other side.",
+    "Stay through the dead air.",
+    "#983d24",
+    "#ffd342",
+  ],
+  [
+    "A Mile of Sky",
+    1976,
+    121,
+    "A retired bush pilot agrees to fly a wedding cake north in a leaking plane. At the first fuel stop he finds the groom hiding under a tarp.",
+    "The cake gets a stunt double.",
+    "#226e91",
+    "#ffd997",
+  ],
+  [
+    "Visitor for Dinner",
+    1986,
+    93,
+    "A tiny moon lands in the soup at a family reunion. By dessert the tides have turned against Aunt Rita.",
+    "Includes the original 3-D gravy scene.",
+    "#241445",
+    "#8bcc80",
+  ],
+].map(([title, year, time, copy, note, a, b]) => ({
+  title: String(title),
+  meta: year + "   /   " + time + " min",
+  copy: String(copy),
+  note: String(note),
+  a: String(a),
+  b: String(b),
+}));
+export const fresh = () => ({
+  version: 1,
+  adult: false,
+  rental: -1,
+  carry: -1,
+  favourite: 0,
+  plays: [0, 0, 0],
+  apps: [] as number[],
+  movie: -1,
+  song: -1,
+  tape: -1,
+  mix: -1,
+  playing: false,
+});
+export type State = ReturnType<typeof fresh>;
+export function restore(raw: string) {
+  try {
+    const s: State = JSON.parse(raw);
+    if (
+      s.version === 1 &&
+      typeof s.adult === "boolean" &&
+      typeof s.playing === "boolean" &&
+      [s.rental, s.carry, s.movie, s.tape].every(
+        (i) => Number.isInteger(i) && i >= -1 && i < 8
+      ) &&
+      [s.song, s.mix, s.favourite].every(
+        (i) => Number.isInteger(i) && i >= -1 && i < 3
+      ) &&
+      s.favourite >= 0 &&
+      Array.isArray(s.plays) &&
+      s.plays.length === 3 &&
+      s.plays.every(Number.isFinite) &&
+      Array.isArray(s.apps) &&
+      s.apps.every((i) => i === 4 || i === 5) &&
+      (!s.adult || s.rental >= 0) &&
+      (!s.playing || s.song >= 0) &&
+      new Set(s.apps).size === s.apps.length &&
+      (s.adult || !s.apps.length) &&
+      s.rental !== 1 &&
+      s.carry !== 1
+    )
+      return s;
+  } catch {}
+  return fresh();
+}
+export function install(s: State, i: number, clear: boolean) {
+  if (!s.adult || !clear || ![4, 5].includes(i) || s.apps.includes(i))
+    return false;
+  s.apps.push(i);
+  if (i === 4) {
+    s.song = s.favourite;
+    s.playing = true;
+  }
+  return true;
+}
+export const done = (s: State) =>
+  s.adult ? s.song >= 0 && s.movie >= 0 : s.rental >= 0;
