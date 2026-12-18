@@ -13,7 +13,8 @@ try {
     console.log(m.text().slice(0, 180));
   });
   p.on("request", (r) => {
-    if (!r.url().startsWith("http://127.0.0.1:4173/")) errors.push(r.url());
+    if (!r.url().startsWith(process.env.TEST_URL || "http://127.0.0.1:4173/"))
+      errors.push(r.url());
   });
   p.on("response", (r) => {
     if (!r.ok()) errors.push(r.url());
@@ -33,7 +34,7 @@ try {
     };
   });
   await p.clock.install({ time: new Date("2026-12-18T18:42:00Z") });
-  await p.goto("http://127.0.0.1:4173/");
+  await p.goto(process.env.TEST_URL || "http://127.0.0.1:4173/");
   await p.clock.pauseAt(new Date("2026-12-18T18:42:05Z"));
   const tick = async (ms = 64) => {
     while (ms > 0) {
@@ -46,7 +47,7 @@ try {
     await tick();
     await p.screenshot({
       animations: "disabled",
-      path: "review/" + n + ".png",
+      path: "review/pass2/" + n + ".png",
     });
   };
   const walk = async (k, ms) => {
@@ -80,6 +81,55 @@ try {
   await shot("note");
   await key("e");
   await shot("entrance");
+  await walk("w", 4656);
+  for (const i of [2, 3, 0, 1]) {
+    if (i === 0) await walk("w", 2240);
+    const side = i % 2 ? 1 : -1;
+    await turn(side * 785);
+    await walk("w", 1090);
+    await shot("door" + i);
+    await walk("w", 334);
+    await shot("room" + i);
+    await key("e");
+    if (i === 2) {
+      await btn("pose");
+      await tick(4350);
+      assert((await state()).strip.startsWith("data:image/jpeg"));
+    }
+    if (i === 3) {
+      await btn("wind");
+      await btn("push");
+      await tick(1760);
+    }
+    if (i === 1) {
+      await btn("brake");
+      await tick(2290);
+    }
+    if (i === 0) await btn("go4");
+    await shot("hand" + i);
+    if (i === 3) {
+      await btn("push");
+      await btn("zero");
+      await btn("blind");
+      await p.clock.fastForward(10000);
+      await btn("push");
+      await tick();
+      assert.match(await p.locator("output").innerText(), /10.000/);
+    }
+    if (i === 1) {
+      await key("Space");
+      await p.clock.fastForward(18000);
+      await tick();
+      assert((await state()).best >= 0);
+    }
+    await btn("close");
+    await walk("s", 1424);
+    await turn(-side * 785);
+  }
+  const oldStrip = (await state()).strip;
+  assert.equal((await state()).spent, 225);
+  await walk("s", 6896);
+
   await walk("w", 2416);
   await turn(785);
   await walk("w", 1570);
@@ -118,6 +168,14 @@ try {
   await btn("next");
   await tick(1300);
   await shot("message");
+  assert.equal((await state()).strip, oldStrip);
+  assert.equal((await state()).paidFrom, 1275);
+  await btn("home");
+  await btn("old");
+  await shot("kept");
+  assert.equal(await p.locator(".strip").getAttribute("src"), oldStrip);
+  await btn("close");
+  await key("Tab");
   const station = async (adult) => {
     await turn(-785);
     await walk("w", 1550);
@@ -191,12 +249,79 @@ try {
       await walk("s", 1570);
     }
     await turn(785);
+    if (music && video) {
+      await key("Tab");
+      await shot("near");
+      await btn("close");
+      for (const i of [0, 3, 1, 2]) await digital(i);
+      await tick(3500);
+      for (const i of [0, 1, 2, 3]) {
+        await key("Tab");
+        await btn("app" + i);
+        if (i === 0) {
+          await btn("go4");
+        }
+        if (i === 1) {
+          await btn("brake");
+          await tick(300);
+          await btn("brake");
+          await p.clock.fastForward(20000);
+          await btn("brake");
+          await tick(1980);
+        }
+        if (i === 2) {
+          await btn("snap");
+          await btn("match");
+          assert((await state()).snap.length > 1000);
+        }
+        if (i === 3) {
+          await btn("alarm");
+          await btn("blind");
+          await tick(200);
+          await btn("push");
+          await btn("zero");
+        }
+        await shot("app" + i);
+        await btn("close");
+      }
+      await p.clock.fastForward(31000);
+      await tick();
+      assert.match(await p.locator("#alarm").innerText(), /Timer/);
+      await p.reload();
+      await tick();
+      await btn("close");
+      await key("e");
+      await tick();
+      const gains = await p.evaluate(() =>
+        window.buses.map((g) => g.gain.value)
+      );
+      assert.equal(gains.length, 6);
+      assert(gains.every((v) => v < 0.001));
+      await walk("a", 940);
+      await walk("w", 780);
+      await shot("shortcut");
+      await walk("w", 735);
+      await shot("passage");
+      await walk("d", 940);
+      await walk("w", 901);
+      await turn(1570);
+    }
+    if (!music && video) {
+      await digital(2);
+      await tick(3500);
+    }
     await walk("w", 2400);
+    if (!music && video) await digital(1);
     await key("e");
     await btn("leave");
+    assert.deepEqual(
+      (await state()).apps,
+      music ? (video ? [4, 5, 0, 3, 1, 2] : [4]) : video ? [5, 2, 1] : []
+    );
     await shot("reveal-" + Number(music) + Number(video));
     await key("Tab");
-    await shot("lower");
+    await tick(3500);
+    await shot("entrance-" + (await state()).apps.length);
     await key("Tab");
     await btn("end");
     await tick(960);
@@ -217,6 +342,12 @@ try {
   await turn(-295, -15);
   await key("e");
   await key("e");
+  assert.equal((await state()).carry, 0);
+  await turn(295, 15);
+  await walk("s", 1570);
+  await key("c");
+  await shot("carried");
+  await btn("close");
   assert.equal((await state()).carry, 0);
   assert.deepEqual(errors, []);
 } finally {

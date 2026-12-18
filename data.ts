@@ -1,8 +1,8 @@
 export const shops = [
-  ["Voyages Atlas", "✈", "#5ed6cc", "Maps", "chimes", "glass"],
-  ["Arcade 25¢", "★", "#ec7eb0", "Games", "blips", "glass"],
-  ["Photo Minute", "◉", "#ffce52", "Camera", "flash", "glass"],
-  ["Électronique Minuit", "◷", "#80baff", "Clock", "tick", "glass"],
+  ["Voyages Atlas", "✈", "#5ed6cc", "Maps", "chimes", "atlas"],
+  ["Arcade 25¢", "★", "#ec7eb0", "Games", "blips", "arcade"],
+  ["Photo Minute", "◉", "#ffce52", "Camera", "flash", "booth"],
+  ["Électronique Minuit", "◷", "#80baff", "Clock", "tick", "watch"],
   ["Face B", "♫", "#78d9af", "Music", "hook", "station"],
   ["Vidéo du Pin", "▶", "#ff934f", "Video", "tape", "shelf"],
 ].map(([name, mark, color, app, sound, action], i) => ({
@@ -100,6 +100,14 @@ export const films = [
 }));
 export const fresh = () => ({
   version: 1,
+  spent: 0,
+  paidFrom: 1500,
+  best: -1,
+  strip: "",
+  recent: "",
+  snap: "",
+  wound: false,
+  pocket: false,
   adult: false,
   rental: -1,
   carry: -1,
@@ -131,27 +139,62 @@ export function restore(raw: string) {
       s.plays.length === 3 &&
       s.plays.every(Number.isFinite) &&
       Array.isArray(s.apps) &&
-      s.apps.every((i) => i === 4 || i === 5) &&
+      s.apps.every((i) => Number.isInteger(i) && !!shops[i]) &&
       (!s.adult || s.rental >= 0) &&
       (!s.playing || s.song >= 0) &&
       new Set(s.apps).size === s.apps.length &&
       (s.adult || !s.apps.length) &&
       s.rental !== 1 &&
       s.carry !== 1
-    )
-      return s;
+    ) {
+      const result = { ...fresh(), ...s };
+      for (const k of ["strip", "recent", "snap"] as const)
+        if (
+          typeof result[k] !== "string" ||
+          !/^data:image\/jpeg;base64,[a-z0-9+/=]+$/i.test(result[k])
+        )
+          result[k] = "";
+      if (
+        !Number.isInteger(result.spent) ||
+        result.spent < 0 ||
+        result.spent > 1151
+      )
+        result.spent = 0;
+      if (
+        !Number.isInteger(result.paidFrom) ||
+        result.paidFrom < 349 ||
+        result.paidFrom > 1500
+      )
+        result.paidFrom = 1500;
+      if (!Number.isFinite(result.best)) result.best = -1;
+      return result;
+    }
   } catch {}
   return fresh();
 }
 export function install(s: State, i: number, clear: boolean) {
-  if (!s.adult || !clear || ![4, 5].includes(i) || s.apps.includes(i))
+  if (
+    !s.adult ||
+    !clear ||
+    !Number.isInteger(i) ||
+    !shops[i] ||
+    s.apps.includes(i)
+  )
     return false;
   s.apps.push(i);
   if (i === 4) {
-    s.song = s.favourite;
+    if (s.song < 0) s.song = s.favourite;
     s.playing = true;
   }
   return true;
 }
 export const done = (s: State) =>
   s.adult ? s.song >= 0 && s.movie >= 0 : s.rental >= 0;
+
+export const balance = (s: State) => 1500 - s.spent - (s.rental < 0 ? 0 : 349);
+export function spend(s: State, cents: 25 | 200) {
+  if (s.adult) return true;
+  if (s.spent + cents > 1151) return false;
+  s.spent += cents;
+  return true;
+}

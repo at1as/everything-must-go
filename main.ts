@@ -1,3 +1,11 @@
+import { balance } from "./data";
+import {
+  openTool,
+  resetTools,
+  toolFrame,
+  toolAction,
+  keepsakes,
+} from "./counter";
 import { shops, films, tracks, restore, fresh, done, install } from "./data";
 import {
   cam,
@@ -71,6 +79,7 @@ function caption(t: string) {
 }
 let unfold = false;
 function reset() {
+  resetTools();
   unfold = true;
   closing.clear();
   places.forEach((p, i) => (p.progress = s.apps.includes(i) ? 1 : 0));
@@ -99,7 +108,11 @@ const btn = (id: string, t: string, disabled = false) =>
 const receipt = () =>
   "<pre>    ▶ VIDÉO DU PIN\n    Montréal, QC\n18 DÉC 1998       18:42\n------------------------\n" +
   films[s.rental]?.title +
-  "\n\nLOCATION TTC     $ 3.49\nCOMPTANT         $15.00\nRENDU           $11.51\n\nRETOUR      20 DÉC 1998\n ||| || ||||| | ||| ||\n       MERCI !</pre>";
+  "\n\nLOCATION TTC     $ 3.49\nCOMPTANT        $" +
+  (s.paidFrom / 100).toFixed(2) +
+  "\nRENDU           $" +
+  ((s.paidFrom - 349) / 100).toFixed(2) +
+  "\n\nRETOUR      20 DÉC 1998\n ||| || ||||| | ||| ||\n       MERCI !</pre>";
 const clear = () => Math.abs(pos.x) < 2.13 && pos.z < 10.9 && pos.z > -10;
 const home = () =>
   "<section>" +
@@ -122,6 +135,8 @@ const home = () =>
 const player = () =>
   s.song >= 0 ? btn("play", (s.playing ? "Ⅱ  " : "▶  ") + tracks[s.song]) : "";
 function show(m: string) {
+  if (m === "app" && app < 4) m = "tool";
+  if (m === "tool") hint = 0;
   if (m !== "note") unfold = false;
   if (mode === "station" && m !== "station") {
     restart();
@@ -142,7 +157,9 @@ function show(m: string) {
       "I’ve got the pizza. You pick the movie. Please, no more submarines.<br>— Jo<br>" +
       btn("close", "Fold   ·   E") +
       "   " +
-      (s.rental >= 0 ? "$11.51" : "$15.00") +
+      ("$" + (balance(s) / 100).toFixed(2)) +
+      keepsakes(s) +
+      (s.pocket ? btn("atlas", "Pocket map") : "") +
       (s.rental >= 0 ? btn("receipt", "Receipt") : "");
   }
   if (m === "map")
@@ -158,10 +175,10 @@ function show(m: string) {
       item === 1
         ? "Out on loan"
         : s.adult
-        ? "Available · Free"
-        : s.rental >= 0
-        ? "Rental paid"
-        : "Available · $3.49";
+          ? "Available · Free"
+          : s.rental >= 0
+            ? "Rental paid"
+            : "Available · $3.49";
     h =
       (m === "read"
         ? "<strong>" +
@@ -181,10 +198,10 @@ function show(m: string) {
         item === 1
           ? "Out on loan"
           : s.carry === item
-          ? "Put back"
-          : s.carry >= 0
-          ? "Swap tape"
-          : "Carry · E",
+            ? "Put back"
+            : s.carry >= 0
+              ? "Swap tape"
+              : "Carry · E",
         item === 1 || (!s.adult && s.rental >= 0)
       ) +
       close;
@@ -242,11 +259,13 @@ function show(m: string) {
         (s.apps.includes(4)
           ? player()
           : s.mix >= 0
-          ? "<small>♫  " + tracks[s.mix] + "</small>"
-          : "") +
+            ? "<small>♫  " + tracks[s.mix] + "</small>"
+            : "") +
         (s.movie >= 0 ? "<small>▶ " + films[s.movie].title + "</small>" : "") +
         "<p>" +
-        (s.apps.length < 2 ? btn("offers", "Get apps") : "") +
+        (s.apps.length < 6 ? btn("offers", "Get apps") : "") +
+        keepsakes(s) +
+        (s.pocket && !s.apps.includes(0) ? btn("atlas", "Pocket map") : "") +
         btn("message", "Jo") +
         close +
         "</p>";
@@ -254,7 +273,7 @@ function show(m: string) {
       h +=
         "<h2>Get apps</h2>" +
         shops
-          .slice(4)
+
           .filter((a) => !s.apps.includes(a.i))
           .map((a) => btn("offer" + a.i, a.mark + "  " + a.app))
           .join("") +
@@ -268,9 +287,18 @@ function show(m: string) {
         " " +
         shop.app +
         "</h2><p>" +
-        (app === 4
-          ? "Identify & play<br>“" + tracks[s.favourite] + "” in full fidelity."
-          : "Watch any film instantly.<br>Even Below the Sound.") +
+        (app < 4
+          ? [
+              "Live directions, right down to the side passage.",
+              "Verglas · Free play, wherever you are.",
+              "Shoot here or revisit the old angle.",
+              "Precision stopwatch and blind ten-second challenge.",
+            ][app]
+          : app === 4
+            ? "Identify & play<br>“" +
+              tracks[s.favourite] +
+              "” in full fidelity."
+            : "Watch any film instantly.<br>Even Below the Sound.") +
         "</p>" +
         (clear()
           ? btn("install", "Install")
@@ -311,8 +339,8 @@ function show(m: string) {
       (done(s)
         ? "Meet Jo outside?"
         : s.adult
-        ? "Pick a movie and a song for Jo."
-        : "Rent a movie for Jo first.") +
+          ? "Pick a movie and a song for Jo."
+          : "Rent a movie for Jo first.") +
       "</p>" +
       (done(s) ? btn("leave", "Go to the bus stop") : "") +
       close;
@@ -353,6 +381,10 @@ function show(m: string) {
       btn("again", "Replay 2026");
   }
   ui.innerHTML = h;
+  if (m === "tool") {
+    openTool(s, app, s.apps.includes(app));
+    save();
+  }
 }
 function inspect(i: number) {
   item = i;
@@ -362,6 +394,20 @@ function inspect(i: number) {
 }
 function act(a: string) {
   const j = Number(a.slice(-1));
+  if (mode === "tool" && !["back", "close", "home"].includes(a))
+    return toolAction(a, s, save);
+  const shop = shops.find((sh) => sh.action === a);
+  if (shop && shop.i < 4) {
+    app = shop.i;
+    effect(app === 0 ? "fold" : "push");
+    return show("tool");
+  }
+  if (a === "old" || a === "recent") {
+    app = 2;
+    show("tool");
+    openTool(s, 2, false, a);
+    return;
+  }
   if (a === "back" && ["inspect", "read"].includes(mode)) effect("close");
   if (a === "back")
     return show(mode === "offer" ? "offers" : mode === "new" ? "pause" : "");
@@ -388,7 +434,10 @@ function act(a: string) {
     (s.adult || s.rental < 0)
   ) {
     if (s.adult) s.movie = s.tape = s.carry;
-    else s.rental = s.carry;
+    else {
+      s.paidFrom = balance(s);
+      s.rental = s.carry;
+    }
     s.carry = -1;
     effect("pay");
     caption("Scanner chirps · printer ratchets");
@@ -467,9 +516,19 @@ function act(a: string) {
     return;
   }
   if (a === "again" || a === "reset") {
-    const { rental, favourite } = s;
+    const { rental, favourite, paidFrom, best, strip, wound, pocket } = s;
     s = fresh();
-    if (a === "again") Object.assign(s, { rental, favourite, adult: true });
+    if (a === "again")
+      Object.assign(s, {
+        rental,
+        favourite,
+        paidFrom,
+        best,
+        strip,
+        wound,
+        pocket,
+        adult: true,
+      });
     save();
     reset();
     return;
@@ -496,6 +555,7 @@ ui.onclick = (e) => {
   if (b) act(b.dataset.id!);
 };
 ui.oninput = (e) => {
+  if ((e.target as HTMLInputElement).type !== "range") return;
   opt.sensitivity = +(e.target as HTMLInputElement).value;
   save();
 };
@@ -535,6 +595,13 @@ onkeydown = (e) => {
   if (k === "escape") {
     if (mode === "reveal") return show("lower");
     return mode ? act("back") : show("pause");
+  }
+  if (mode === "tool" && (k === " " || k === "e")) {
+    e.preventDefault();
+    ui.querySelector<HTMLButtonElement>(
+      "[data-id=brake],[data-id=push]"
+    )?.click();
+    return;
   }
   if (mode === "note" && ["e", "w", "a", "s", "d"].includes(k)) {
     show("");
@@ -590,6 +657,7 @@ onmousemove = (e) => {
     pitch -= e.movementY * 0.002 * opt.sensitivity;
   }
 };
+let stride = 0;
 function frame(now: number) {
   const dt = Math.min(0.08, (now - last) / 1000);
   last = now;
@@ -605,7 +673,7 @@ function frame(now: number) {
           caption(
             "Steel shutter rattles · " +
               ((shops[i].side * 4 - pos.x) * Math.cos(yaw) -
-                (4 - pos.z) * Math.sin(yaw) >
+                (shops[i].z - pos.z) * Math.sin(yaw) >
               0
                 ? "right"
                 : "left")
@@ -628,10 +696,15 @@ function frame(now: number) {
       v = (dt * 2.68) / Math.max(1, Math.hypot(f, r));
     const x = pos.x + v * (r * Math.cos(yaw) - f * Math.sin(yaw)),
       z = pos.z - v * (f * Math.cos(yaw) + r * Math.sin(yaw));
-    const allowed = (x: number, z: number) =>
-      free(x, z) && !(Math.abs(x) > 2.63 && closing.has(x < 0 ? 4 : 5));
+    const allowed = (x: number, z: number) => free(x, z, closing);
+    const { x: oldX, z: oldZ } = pos;
     if (allowed(x, pos.z)) pos.x = x;
     if (allowed(pos.x, z)) pos.z = z;
+    stride += Math.hypot(oldX - pos.x, oldZ - pos.z);
+    if (stride > 1.15) {
+      effect("step");
+      stride = 0;
+    }
   }
   pitch = Math.max(-1.34, Math.min(1.34, pitch));
   cam.rotation.set(pitch, yaw, 0, "YXZ");
@@ -651,18 +724,25 @@ function frame(now: number) {
     mode === "station" ? track : s.playing ? s.song : -1,
     s.adult ? s.favourite : 0,
     places.map((p) => p.progress > 0),
-    opt.mute || mode === "pause" || mode === "end"
+    opt.mute || mode === "pause" || mode === "end",
+    closing.has(1)
   );
-  animate(clock, s.adult);
+  animate(clock, s.adult, s.wound);
+  toolFrame(s, mode === "tool", !mode, save);
   draw();
   const a = mode ? "" : aim();
   const prompt = a
     ? films[+a]?.title ||
       (
-        { map: "Directory", pay: "Checkout", exit: "Bus stop" } as Record<
-          string,
-          string
-        >
+        {
+          atlas: "Unfold pocket map",
+          arcade: "Verglas · Brake on ice",
+          booth: "Three exposures",
+          watch: "Pick up chronograph",
+          map: "Directory",
+          pay: "Checkout",
+          exit: "Bus stop",
+        } as Record<string, string>
       )[a] ||
       "Listen · " + tracks[+a.slice(-1)]
     : "";
@@ -670,12 +750,12 @@ function frame(now: number) {
     mode === "lower"
       ? "Tab   Raise phone"
       : prompt
-      ? "E   " + prompt
-      : !mode && s.carry >= 0 && pos.x > 3
-      ? "C   " +
-        films[s.carry].title +
-        "   ·   Scan at CAISSE or swap on the shelf"
-      : "";
+        ? "E   " + prompt
+        : !mode && s.carry >= 0 && pos.x > 3 && pos.z > 1
+          ? "C   " +
+            films[s.carry].title +
+            "   ·   Scan at CAISSE or swap on the shelf"
+          : "";
   $("#dot").style.display = mode ? "none" : "block";
   intro.textContent =
     (!mode || mode === "note") && hint > 0

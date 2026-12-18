@@ -1,4 +1,5 @@
 import { shops } from "./data";
+let phrase = 0;
 let ac: AudioContext,
   out: GainNode,
   noise: AudioBuffer,
@@ -74,6 +75,29 @@ function note(
 export function effect(id: string, i = 5) {
   if (!ac) return;
   const d = channels[i].pan;
+  if (id === "step") {
+    note(440, 0.19, 0.14, 0, "noise");
+    note(108, 0.085, 0.036, 0, "triangle", out, 52);
+  }
+  if (id === "coin" || id === "chime") {
+    note(1140, 0.19, 0.06);
+    note(1710, 0.27, 0.045, 0.075);
+  }
+  if (id === "brake") {
+    note(3200, 1.2, 0.09, 0, "noise");
+    note(710, 0.66, 0.043, 0, "triangle", out, 196);
+  }
+  if (id === "fold" || id === "flash") {
+    note(4100, 0.29, 0.14, 0, "noise");
+    note(1420, 0.16, 0.1, 0.14, "noise");
+  }
+  if (id === "print" || id === "ratchet")
+    for (let j = 0; j < (id === "print" ? 26 : 7); j++)
+      note(3100, 0.063, 0.13, j * 0.043, "noise");
+  if (id === "push" || id === "tick") {
+    note(4300, 0.052, 0.11, 0, "noise");
+    note(id === "push" ? 540 : 1910, 0.046, 0.048, 0.006, "triangle");
+  }
   if (id === "pay") {
     note(1150, 0.22, 0.12);
     for (let j = 0; j < 17; j++)
@@ -85,7 +109,16 @@ export function effect(id: string, i = 5) {
   }
   if (id === "wind") note(860, 1.1, 0.055, 0, "triangle", out, 84);
   if (id === "gate") {
-    note(i === 5 ? 1150 : 430, 0.23, 0.13, 0, "sine", d);
+    if (i < 3) note([136, 98, 177][i], 1.75, 0.09, 0, "triangle", d, 32);
+    if (i === 0) note(2300, 0.37, 0.13, 0.31, "noise", d);
+    if (i === 2)
+      for (let j = 0; j < 14; j++)
+        note(2900, 0.075, 0.14, j * 0.049, "noise", d);
+    if (i === 3) {
+      note(3300, 0.09, 0.24, 2.68, "noise", d);
+      note(1870, 0.11, 0.098, 2.68, "triangle", d);
+    }
+    if (i >= 4) note(i === 5 ? 1150 : 430, 0.23, 0.13, 0, "sine", d);
     for (let j = 0; j < 28; j++) {
       note(1800, 0.17, 0.14, 0.45 + j * 0.066, "noise", d);
       note(133 + (j % 3) * 22, 0.15, 0.09, 0.46 + j * 0.066, "triangle", d);
@@ -125,7 +158,8 @@ export function sound(
   clean: number,
   defaultTrack: number,
   closed: boolean[],
-  mute: boolean
+  mute: boolean,
+  arcadeLeaving: boolean
 ) {
   if (!ac) return;
   const t = ac.currentTime;
@@ -153,6 +187,20 @@ export function sound(
       );
     }
   });
+  if (!arcadeLeaving && !closed[1] && t >= phrase) {
+    phrase = t + 1.92;
+    [72, 79, 82, 81, 76, 67, 72].forEach((n, j) =>
+      note(
+        hz(n),
+        0.15,
+        0.026,
+        j * 0.12,
+        "square",
+        channels[1].gain,
+        hz(n) * (j === 4 ? 0.82 : 1)
+      )
+    );
+  }
   if (next < t - 0.4) next = t;
   while (next < t + 0.08) {
     const delay = Math.max(0, next - t),
@@ -176,10 +224,19 @@ export function sound(
     if (k % 4 === 2) note(3200, 0.22, 0.086, delay, "noise", d);
     if (k % 2) note(7000, 0.085, 0.033, delay, "noise", d);
     if (k % 4 === 0) note(2100, 0.08, 0.085, delay, "noise", channels[3].gain);
+    if (k % 4 === 0)
+      for (const j of [0, 1, 2])
+        note(
+          [136, 98, 177][j],
+          1.62,
+          0.032,
+          delay,
+          "triangle",
+          channels[j].gain
+        );
     if (k === 1) note(834, 1.8, 0.072, delay, "sine", channels[0].gain);
     if (k === 15) note(3300, 0.46, 0.18, delay, "noise", channels[2].gain);
-    if (k % 8 === 3)
-      note(440 + k * 20, 0.23, 0.038, delay, "square", channels[1].gain, 1280);
+
     if (k === 7) note(360, 1.5, 0.046, delay, "triangle", channels[5].gain, 75);
     if (beat % 128 === 80) note(126, 5, 0.33, delay, "noise");
     beat++;

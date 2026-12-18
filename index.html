@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
   <meta charset="utf-8" /><title>Everything Must Go</title
   ><link rel="icon" href="data:," />
@@ -186,7 +186,7 @@
     }
     aside.align {
       bottom: max(2%, calc(50% - 310px));
-      left: max(175px, calc(50% - 52.5vh));
+      left: max(175px, calc(50% - 45vh));
       right: auto;
       transform: translateX(-50%);
     }
@@ -228,7 +228,9 @@
       opacity: 1;
     }
     aside.paper {
-      box-shadow: inset 1px -5px 14px #604b3026, 0 12px 25px #20120355;
+      box-shadow:
+        inset 1px -5px 14px #604b3026,
+        0 12px 25px #20120355;
     }
     pre {
       animation: printout 0.62s ease-out;
@@ -240,6 +242,158 @@
       to {
         clip-path: inset(0);
       }
+    }
+    [hidden] {
+      display: none !important;
+    }
+    [data-id="brake"]:hover,
+    [data-id="brake"]:focus-visible {
+      background: #ca0a2e;
+      color: #fff;
+    }
+    .t3.phone output {
+      font-size: 26px;
+      margin: 42px auto;
+    }
+    .t3.phone input {
+      font: 18px monospace;
+      width: 78px;
+    }
+    .t3 canvas,
+    .t0 canvas {
+      cursor: pointer;
+    }
+    .tool button:disabled {
+      cursor: default;
+    }
+    #alarm {
+      top: 12%;
+      background: #143842;
+      border-radius: 15px;
+      padding: 12px;
+      pointer-events: none;
+    }
+    #alarm:empty {
+      display: none;
+    }
+    .tool.t3.phone output {
+      overflow-wrap: anywhere;
+    }
+    #mini {
+      position: absolute;
+      left: 3%;
+      bottom: 5%;
+      width: min(28vw, 34vh);
+      pointer-events: none;
+      box-shadow: 0 6px 24px #0006;
+    }
+    .tool:not(.phone) {
+      width: min(620px, 87vw);
+      background: #191621f7;
+      padding: 16px;
+      border: 5px ridge #825247;
+    }
+    .tool strong {
+      display: block;
+      letter-spacing: 3px;
+      padding: 6px;
+    }
+    .tool canvas {
+      margin: auto;
+      max-width: 100%;
+      max-height: 55vh;
+    }
+    .tool output {
+      display: block;
+      min-height: 34px;
+      padding: 7px;
+      font: bold 16px monospace;
+    }
+    .tool button:active {
+      transform: translateY(4px);
+      filter: brightness(0.75);
+    }
+    .t1:not(.phone) {
+      border: 14px ridge #472342;
+      background: linear-gradient(#221229, #131324);
+      color: #ffdc83;
+    }
+    .t1 canvas {
+      border-radius: 9%;
+      border: 7px solid #0a0612;
+    }
+    [data-id="brake"] {
+      background: #ff3755;
+      color: white;
+      box-shadow:
+        0 5px #a0052c,
+        0 0 21px #ff003d;
+      border: 3px solid #ff97ac;
+      border-radius: 35px;
+      min-height: 54px;
+    }
+    .t0:not(.phone) {
+      background: #f7e9bf;
+      color: #234366;
+      transform: translateX(-50%) rotate(-2deg);
+      border: none;
+      border-radius: 0;
+      animation: openmap 0.5s ease-out;
+    }
+    @keyframes openmap {
+      from {
+        clip-path: inset(0 33%);
+        rotate: y 33deg;
+      }
+      to {
+        clip-path: inset(0);
+      }
+    }
+    .dest button {
+      padding: 6px;
+      font-size: 14px;
+      margin: 2px;
+    }
+    .t0:not(.phone) button {
+      background: #234366;
+      color: ivory;
+    }
+    .t3:not(.phone) {
+      background: transparent;
+      border: none;
+      box-shadow: none;
+      filter: drop-shadow(0 6px 9px #0009);
+      text-shadow: 0 1px 4px black;
+    }
+    .t3:not(.phone) button {
+      background: linear-gradient(#fff2d2, #c77c5c);
+      box-shadow: 0 4px #5a2c24;
+    }
+    .strip {
+      height: 56vh;
+      width: auto;
+      max-width: 95%;
+      object-fit: contain;
+      transform: rotate(2deg);
+      box-shadow: 0 5px 16px #0006;
+    }
+    .aged {
+      filter: sepia(0.54) contrast(0.89);
+    }
+    .snap {
+      width: 100%;
+    }
+    .slot {
+      height: 58vh;
+      border-top: 9px inset #29232b;
+    }
+    .tool.t2:not(.phone) {
+      width: 355px;
+      background: #8c2334;
+      border-color: #f6c182;
+    }
+    .tool.t2 strong {
+      font: italic bold 24px Georgia;
     }</style
   ><canvas></canvas>
   <div id="dot"></div>

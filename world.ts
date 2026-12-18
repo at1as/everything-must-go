@@ -1,6 +1,7 @@
+import { ice, dial } from "./toys";
 import * as T from "three";
 import { shops, films } from "./data";
-import { art, label, directory, albums, covers } from "./art";
+import { print, art, label, directory, albums, covers } from "./art";
 export const scene = new T.Scene(),
   cam = new T.PerspectiveCamera(68, 1, 0.016, 60),
   renderer = new T.WebGLRenderer({
@@ -68,7 +69,9 @@ export function aim() {
     if (d < o.userData.range) {
       const id = o.userData.id as string;
       if (id === "exit" || id === "map") return id;
-      const i = id.startsWith("track") ? 4 : 5;
+      const i =
+        shops.find((s) => s.action === id)?.i ??
+        (id.startsWith("track") ? 4 : 5);
       if (!places[i].progress && cam.position.x * shops[i].side > 2.93)
         return id;
     }
@@ -203,7 +206,7 @@ for (let i = 0; i < snow.length; i++)
     (i % 3 === 0 ? -9 : i % 3 === 2 ? -0.2 : 0);
 flakes.setAttribute("position", new T.BufferAttribute(snow, 3));
 entry.add(new T.Points(flakes, new T.PointsMaterial({ size: 0.033 })));
-const dir = group(scene, -2.19, 1.34, 7.33);
+const dir = group(scene, -1.49, 1.34, 7.33);
 dir.rotation.y = 0.53;
 dir.scale.set(0.81, 0.87, 1);
 box(dir, 0, 0, 0, 1.39, 1.71, 0.14, brass);
@@ -270,16 +273,8 @@ for (const side of [-1, 1]) {
   for (let j = 0; j < 9; j++)
     box(scene, side * 2.997, j * 0.36, 10, 0.02, 0.02, 6, brass);
   box(scene, side * 2.97, 0.17, 10, 0.12, 0.34, 6, dark);
-  box(
-    scene,
-    side * 1.41,
-    1.19,
-    -12.44,
-    0.058,
-    0.064,
-    3.1,
-    brass
-  ).rotation.x = 0.52;
+  box(scene, side * 1.41, 1.19, -12.44, 0.058, 0.064, 3.1, brass).rotation.x =
+    0.52;
   for (let j = 0; j < 4; j++)
     box(
       scene,
@@ -292,7 +287,7 @@ for (const side of [-1, 1]) {
       brass
     );
 }
-pool(scene, -2.19, 7.34, 2, 1.2, "black", 0.83);
+pool(scene, -1.49, 7.34, 2, 1.2, "black", 0.83);
 box(scene, 0, 3.06, 7.5, 5.94, 0.12, 0.34, brass);
 box(scene, 0, 2.95, 7.5, 4.8, 0.08, 0.23, label(" ", ivory, ivory));
 lamp(scene, 0, 3, 7.6, "#ffdda6", 4);
@@ -336,6 +331,7 @@ function stock(p: Parent, x: number, y: number, z: number, n: number) {
     box(p, x + j * 0.055, y + 0.07, z + 0.092, 0.04, 0.027, 0.006, ivory);
   }
 }
+const busArt = art(600, 400, (c) => ice(c, 356, 0, false));
 export const places = shops.map((s) => {
   const { side, z, i, color, name, mark } = s,
     g = group(scene, side * 3.25, 0, z);
@@ -390,83 +386,643 @@ export const places = shops.map((s) => {
       box(inside, x + a, 1.38, 0, 0.055, 2.7, 0.11, brass);
     box(inside, x, 2.12, 0, 1.8, 0.042, 0.1, dark);
   }
+  let motion = (t: number, q: number, adult: boolean, wound: boolean) => {};
   if (i < 4) {
-    box(g, 0, 1.36, 0, 2.3, 2.72, 0.06, "#8db2ca", 0.21);
-    box(g, 0, 1, 0.05, 0.7, 0.05, 0.12, brass);
+    const p = inside;
     box(
-      g,
+      p,
       0,
-      2.22,
-      -1.5,
-      3.7,
-      0.47,
-      0,
-      label(
-        [
-          "LA HAVANE   399 $",
-          "PARTIE   •   25¢",
-          "PHOTOS EN 1 HEURE",
-          "RÉPARATIONS",
-        ][i],
-        color,
-        dark,
-        8
-      )
+      0.01,
+      -2,
+      5.8,
+      0.02,
+      4,
+      ["#487976", "#18112e", "#914337", "#38414a"][i]
     );
+    const ink = "#142031",
+      cream = "#fff1c9";
+    const card = (
+      x: number,
+      y: number,
+      z: number,
+      w: number,
+      h: number,
+      text: string,
+      bg = ink,
+      fg = cream,
+      font = "Arial"
+    ) => box(p, x, y, z, w, h, 0, label(text, bg, fg, w / h, font));
+    const ball = (
+      parent: Parent,
+      x: number,
+      y: number,
+      z: number,
+      r: number,
+      col: Paint
+    ) => {
+      const m = new T.Mesh(
+        new T.SphereGeometry(r, 28, 18),
+        new T.MeshStandardMaterial(
+          col instanceof T.Texture ? { map: col } : { color: col }
+        )
+      );
+      parent.add(m);
+      m.position.set(x, y, z);
+      return m;
+    };
+    const ring = (x: number, y: number, z: number, r: number, col: string) => {
+      const m = new T.Mesh(
+        new T.TorusGeometry(r, 0.012, 6, 48),
+        new T.MeshStandardMaterial({ color: col })
+      );
+      m.position.set(x, y, z);
+      p.add(m);
+      return m;
+    };
+    const hot = (x: number, y: number, z: number, w: number, h: number) => {
+      const m = target(box(p, x, y, z, w, h, 0.02, ink, 0), s.action, 3.55);
+      m.visible = false;
+    };
+    hot(0, 1.25, -2.14, 2.25, 2);
     for (let j = -2; j <= 2; j++) {
-      const x = j * 1.04;
-      box(g, x, 0.4, -0.94, 1, 0.8, 0.77, i === 1 ? dark : wood);
-      if (i === 0) {
-        box(g, x, 1.37, -1, 0.79, 1.12, 0, covers[6][0]);
-        box(
-          g,
+      box(p, j * 1.12, 3.1, -2, 0.043, 0.06, 3.8, brass);
+      box(p, j * 1.12, 0.1, -3.75, 1.1, 0.2, 0.12, dark);
+    }
+    pool(p, 0, -2.6, 6, 2, "black", 0.76, 0.03);
+    if (i === 0) {
+      const sheets = ["Laval", "Québec", "Montréal"].map((name, i) =>
+        art(180, 244, (c) => {
+          c.fillStyle = ivory;
+          c.fillRect(0, 0, 180, 244);
+          c.lineWidth = 4;
+          for (let j = -8; j <= 12; j++) {
+            c.strokeStyle = "#bea482";
+            c.beginPath();
+            c.moveTo(j * 22, 244);
+            c.lineTo(j * 22 + 123, 0);
+            c.stroke();
+            c.beginPath();
+            c.moveTo(0, j * 27);
+            c.lineTo(180, j * 27 + 75);
+            c.stroke();
+          }
+          c.lineWidth = 23;
+          c.strokeStyle = "#569bb0";
+          c.beginPath();
+          c.moveTo(0, 132 + i * 45);
+          c.bezierCurveTo(55, 20, 120, 261, 190, 90);
+          c.stroke();
+          c.fillStyle = [red, "#10766b", ink][i];
+          c.fillRect(0, 4, 180, 62);
+          print(c, name, 90, 47, 38, cream, "Georgia", 165);
+          print(c, "ATLAS   •   " + (41 + i), 90, 225, 22, ink);
+        })
+      );
+      for (let j = -1; j <= 1; j++) {
+        const poster = art(480, 720, (c) => {
+          const grad = c.createLinearGradient(0, 0, 80, 720);
+          grad.addColorStop(0, ["#14598c", "#cd5342", "#127488"][j + 1]);
+          grad.addColorStop(0.62, "#ffd686");
+          grad.addColorStop(1, "#fef5dc");
+          c.fillStyle = grad;
+          c.fillRect(0, 0, 480, 720);
+          c.fillStyle = cream;
+          c.beginPath();
+          c.arc(295, 256, 109, 0, 7);
+          c.fill();
+          for (let n = 0; n < 8; n++) {
+            c.fillStyle = n % 2 ? "#135763" : "#36959c";
+            c.beginPath();
+            c.ellipse(
+              240 + 220 * Math.sin(n * 3),
+              395 + n * 32,
+              365,
+              64,
+              0.13 * Math.cos(n),
+              0,
+              7
+            );
+            c.fill();
+          }
+          // A sailboat, hillside villas and the line of a diving board.
+          c.fillStyle = "#203c49";
+          if (j === -1) {
+            c.beginPath();
+            c.moveTo(94, 429);
+            c.lineTo(158, 238);
+            c.lineTo(158, 429);
+            c.fill();
+            c.fillRect(162, 230, 5, 219);
+            c.fillRect(84, 444, 148, 14);
+          } else if (j === 0) {
+            for (let k = 0; k < 9; k++) {
+              let x = 54 + k * 43,
+                y = 316 + k * 7;
+              c.fillStyle = cream;
+              c.fillRect(x, y, 46, 94);
+              c.fillStyle = red;
+              c.fillRect(x - 2, y, 49, 10);
+              c.fillStyle = ink;
+              c.fillRect(x + 9, y + 23, 16, 31);
+            }
+          } else {
+            c.fillRect(0, 306, 196, 14);
+            c.fillRect(49, 319, 19, 104);
+            c.beginPath();
+            c.arc(178, 266, 21, 0, 7);
+            c.fill();
+          }
+          print(
+            c,
+            ["VARADERO", "ACAPULCO", "NASSAU"][j + 1],
+            240,
+            100,
+            68,
+            cream,
+            "Georgia",
+            450
+          );
+          print(c, "7 NUITS   /   " + (569 + j * 80) + " $", 240, 680, 40, ink);
+          c.rotate(-0.39);
+          c.fillStyle = "#ffffff22";
+          c.fillRect(120, 0, 68, 900);
+        });
+        box(p, j * 1.72, 1.97, -3.79, 1.42, 2.14, 0.06, ivory);
+        box(p, j * 1.72, 1.97, -3.75, 1.36, 2.08, 0, poster);
+      }
+      box(p, 0, 0.54, -2.96, 3.37, 1.06, 0.85, wood);
+      for (let j = -16; j <= 16; j++)
+        box(p, j * 0.1, 0.51, -2.52, 0.03, 0.99, 0.04, brass);
+      box(p, 0, 1.1, -2.84, 3.5, 0.1, 1.08, cream);
+      card(0, 0.81, -2.48, 1.48, 0.32, "PLANS GRATUITS", ink, color);
+      const globe = ball(
+        p,
+        0.99,
+        1.62,
+        -2.82,
+        0.4,
+        art(768, 384, (c) => {
+          c.fillStyle = "#19779b";
+          c.fillRect(0, 0, 768, 384);
+          c.fillStyle = "#f2cc79";
+          for (const [x, y, w, h, a] of [
+            [130, 100, 100, 52, 0.3],
+            [210, 230, 40, 86, -0.3],
+            [403, 185, 52, 75, -0.3],
+            [516, 94, 162, 54, 0.1],
+            [620, 264, 48, 29, -0.2],
+            [331, 64, 33, 26, 0],
+          ]) {
+            c.beginPath();
+            c.ellipse(x, y, w, h, a, 0, 7);
+            c.fill();
+          }
+          c.strokeStyle = "#ffffff73";
+          for (let j = 0; j < 24; j++) c.strokeRect(j * 32, 0, 32, 384);
+          for (let j = 0; j < 12; j++) c.strokeRect(0, j * 32, 768, 32);
+        })
+      );
+      globe.rotation.z = -0.32;
+      ring(0.99, 1.62, -2.82, 0.44, brass).rotation.y = 0.86;
+      box(p, 0.99, 1.19, -2.82, 0.45, 0.08, 0.38, brass);
+      const fan = group(p, -1, 1.59, -2.68);
+      box(p, -1, 1.37, -2.74, 0.07, 0.45, 0.1, ink);
+      for (let j = 0; j < 3; j++)
+        box(fan, 0, 0, 0, 0.087, 0.52, 0.04, "#4fd0cc").rotation.z = j * 1.047;
+      for (let j = 1; j <= 5; j++) ring(-1, 1.59, -2.62, j * 0.06, ink);
+      const paper = group(p, -0.23, 1.164, -2.6);
+      box(p, 0, 1.16, -2.6, 0.47, 0.012, 0.36, cream);
+      box(paper, -0.1, 0, 0, 0.21, 0.012, 0.36, cream);
+      box(p, 0.1, 1.172, -2.56, 0.31, 0.021, 0.022, "#18348c").rotation.y =
+        0.53;
+      let previous = 0;
+      motion = (t, q) => {
+        globe.rotation.y = t * 0.24;
+        fan.rotation.z +=
+          Math.max(0, t - previous) * 13 * Math.max(0, 1 - q * 3);
+        previous = t;
+        paper.rotation.z =
+          (-0.41 - 0.27 * Math.sin(t * 18)) * Math.max(0, 1 - q * 5);
+      };
+      for (const side of [-1, 1]) {
+        const rack = group(p, side * 1.99, 0.3, -1.54);
+        rack.rotation.order = "YXZ";
+        rack.rotation.x = -0.28;
+        rack.rotation.y = -side * 0.87;
+        box(rack, 0, 0.67, 0, 1.35, 1.78, 0.14, ink);
+        for (let j = 0; j < 3; j++) {
+          for (let k = -1; k <= 1; k++) {
+            box(rack, k * 0.42, j * 0.46 + 0.32, 0.11, 0.39, 0.55, 0.09, cream);
+            box(
+              rack,
+              k * 0.42,
+              j * 0.46 + 0.32,
+              0.16,
+              0.37,
+              0.53,
+              0,
+              sheets[(k + j + 1) % 3]
+            ).rotation.z = 0.05 * Math.sin(3 * k + j);
+          }
+          box(rack, 0, j * 0.46 + 0.14, 0.19, 1.36, 0.048, 0.04, brass);
+        }
+      }
+    }
+    if (i === 1) {
+      box(p, 0, 2.62, -2, 5.8, 0.15, 4, ink);
+      for (let j = 0; j < 7; j++)
+        box(p, 0, 2.527, -0.5 - j * 0.5, 5.8, 0.018, 0.04, "#72417e");
+      for (let x of [-1.63, 0, 1.63]) {
+        box(p, x, 1.06, -3, 1.39, 2.12, 1.19, "#160e28");
+        box(p, x, 1.53, -2.39, 1.28, 0.94, 0.1, x ? "#46305d" : color);
+        box(p, x, 1.51, -2.32, 1.21, 0.86, 0.06, ink);
+        const screen = box(
+          p,
           x,
-          1,
-          -0.56,
-          0.8,
-          0.28,
+          1.51,
+          -2.28,
+          1.06,
+          0.71,
           0,
-          label(
-            ["CUBA", "NICE", "QUÉBEC", "PARIS", "LIMA"][j + 2],
-            ivory,
-            dark,
-            3
-          )
+          x
+            ? art(600, 400, (c) => {
+                ice(c, x < 0 ? 498 : 182, 1, true);
+                c.fillStyle = "#170c35ad";
+                c.fillRect(0, 0, 600, 400);
+                print(
+                  c,
+                  x < 0 ? "97  DU PIN" : "VERGLAS",
+                  300,
+                  130,
+                  72,
+                  x < 0 ? color : "#ffe581",
+                  "monospace"
+                );
+                print(
+                  c,
+                  x < 0 ? "DERNIER" : "APPUYEZ",
+                  300,
+                  257,
+                  54,
+                  cream,
+                  "monospace"
+                );
+                print(
+                  c,
+                  x < 0 ? "23 h 42" : "SUR LE BOUTON",
+                  300,
+                  333,
+                  45,
+                  color,
+                  "monospace"
+                );
+                for (let n = 0; n < 400; n += 6) {
+                  c.fillStyle = "#100e3040";
+                  c.fillRect(0, n, 600, 2);
+                }
+              })
+            : busArt
+        );
+        card(
+          x,
+          2.16,
+          -2.33,
+          1.36,
+          0.28,
+          "★  VERGLAS  ★",
+          x ? "#442866" : "#ae185f",
+          cream
+        );
+        box(p, x, 0.97, -2.23, 1.4, 0.16, 0.48, "#543466").rotation.x = 0.15;
+        const button = ball(p, x, 1.07, -2.1, 0.102, "#ff3054");
+        button.material.emissive.set("#bf071e");
+        const price = card(x, 0.74, -2.38, 0.66, 0.2, "JEU LIBRE", ink, color);
+        const prior = motion;
+        motion = (t, q, a, w) => {
+          prior(t, q, a, w);
+          price.visible = a;
+          button.material.emissiveIntensity = q
+            ? 0
+            : 0.8 + 0.5 * Math.sin(4 * t);
+        };
+        card(x, 0.74, -2.39, 0.4, 0.2, "25 ¢", red, cream);
+        hot(x, 1.45, -1.97, 1.39, 1.56);
+        {
+          const dot = ball(p, 0, 1.51, -2.29, 0.026, cream);
+          dot.material.emissive.set("white");
+          const earlier = motion;
+          motion = (t, q, adult, wound) => {
+            earlier(t, q, adult, wound);
+            screen.scale.set(
+              1.06 * Math.max(0, 1 - q * 4),
+              0.71 * Math.max(0, 1 - q * 10),
+              1
+            );
+            dot.visible = q > 0 && q < 0.38;
+          };
+        }
+      }
+      for (let j of [-2, -1, 1, 2]) {
+        let x = Math.sign(j) * (0.96 + 0.66 * (Math.abs(j) - 0.5));
+        box(p, x, 0.45, -0.52, 0.62, 0.9, 0.63, j % 2 ? red : "#345192");
+        box(p, x, 1.27, -0.52, 0.61, 0.73, 0.61, "#95ddff", 0.21);
+        for (let k = 0; k < 18; k++)
+          ball(
+            p,
+            x + 0.19 * Math.sin(k * 4),
+            0.97 + k * 0.03,
+            -0.52 + 0.19 * Math.cos(k * 4),
+            0.106,
+            [color, "#ffce42", "#37dbcc"][k % 3]
+          );
+        box(p, x, 1.67, -0.52, 0.65, 0.11, 0.66, red);
+        ring(x, 0.62, -0.19, 0.13, ivory);
+        box(p, x, 0.62, -0.16, 0.22, 0.052, 0.1, brass);
+        box(p, x, 0.26, -0.19, 0.33, 0.18, 0.03, ink);
+      }
+    }
+    if (i === 2) {
+      for (let side of [-1, 1]) {
+        const wall = group(p, side * 2.79, 0, -1.96);
+        wall.rotation.y = (-side * Math.PI) / 2;
+        box(wall, 0, 2.53, 0, 3.65, 0.24, 0.08, cream);
+        box(
+          wall,
+          0,
+          2.53,
+          0.045,
+          3.24,
+          0.19,
+          0,
+          label("DÉVELOPPEMENT   •   35 mm", cream, red, 17)
+        );
+        for (let j = -2; j <= 2; j++) {
+          const sample = group(wall, j * 0.67, 1.56, 0.05);
+          sample.rotation.z = 0.065 * Math.sin(j + side);
+          box(sample, 0, 0, 0, 0.53, 1.45, 0.03, cream);
+          for (let k = -1; k <= 1; k++)
+            box(
+              sample,
+              0,
+              k * 0.45,
+              0.019,
+              0.434,
+              0.428,
+              0,
+              albums[(3 + j + k) % 3]
+            );
+          box(sample, 0, 0.72, 0.05, 0.079, 0.17, 0.07, brass);
+        }
+        box(wall, 0, 0.64, 0, 3.65, 0.15, 0.2, red);
+      }
+      box(p, 0, 1.28, -3.05, 3.02, 2.56, 1.42, "#e6bd87");
+      box(p, -0.44, 1.13, -2.32, 1.78, 2.16, 0.07, ink);
+      for (let j = 0; j < 15; j++)
+        box(
+          p,
+          -1.25 + j * 0.097,
+          1.32,
+          -2.21 + 0.047 * Math.sin(j * 2),
+          0.12,
+          1.85,
+          0.17,
+          j % 2 ? "#822030" : "#c33544"
+        ).rotation.z = 0.035;
+      card(
+        0,
+        2.43,
+        -2.3,
+        2.98,
+        0.32,
+        "PHOTO MINUTE   •   3 POSES",
+        red,
+        cream,
+        "Georgia"
+      );
+      box(p, 0.95, 1.35, -2.27, 0.85, 1.85, 0.095, ink);
+      for (let j = 1; j <= 4; j++)
+        ring(0.95, 1.78, -2.17, j * 0.054, j % 2 ? brass : ivory);
+      ball(p, 0.95, 1.78, -2.19, 0.135, "#254355");
+      const tariff = card(0.95, 1.34, -2.21, 0.6, 0.21, "2,00 $", cream, red);
+      const gratis = card(0.95, 1.34, -2.2, 0.7, 0.21, "GRATUIT", cream, red);
+      for (let j = 0; j < 4; j++) {
+        box(
+          p,
+          0.56,
+          1.51 + j * 0.112,
+          -2.205,
+          0.085,
+          0.084,
+          0.024,
+          [red, cream, brass, dark][j]
+        );
+        box(
+          p,
+          1.32,
+          1.51 + j * 0.112,
+          -2.205,
+          0.085,
+          0.084,
+          0.024,
+          [red, cream, brass, dark][3 - j]
         );
       }
-      if (i === 1) {
-        box(g, x, 1.32, -1, 0.94, 1.18, 0.65, dark);
-        box(g, x, 1.42, -0.65, 0.77, 0.59, 0, albums[(j + 3) % 3]);
-        box(g, x, 1.85, -0.64, 0.88, 0.11, 0.03, color);
-        box(g, x, 1, -0.57, 0.88, 0.11, 0.38, red);
+      for (let n = 0; n < 11; n++)
+        box(p, 0.95, 0.54 + n * 0.022, -2.21, 0.49, 0.012, 0.026, "#413938");
+      card(
+        -0.48,
+        2.14,
+        -2.06,
+        0.92,
+        0.18,
+        "TIREZ   →",
+        cream,
+        red,
+        "Georgia"
+      ).rotation.z = 0.042;
+      box(p, 0.95, 0.9, -2.2, 0.52, 0.1, 0.14, dark);
+      const slip = box(p, 0.95, 0.89, -2.12, 0.24, 0.4, 0.01, cream, 1, true);
+      motion = (t, q, a) => {
+        tariff.visible = !a;
+        gratis.visible = a;
+        slip.scale.y = 0.035 + Math.min(0.4, q * 1.34);
+        slip.position.y = 0.9 - slip.scale.y / 2;
+      };
+      hot(0.95, 1.34, -2.08, 0.98, 2);
+      for (let side of [-1, 1]) {
+        card(2.13 * side, 2.15, -3.7, 1.27, 0.39, "1 HEURE", cream, red);
+        for (let k = 0; k < 5; k++)
+          for (let j = -1; j <= 1; j++) {
+            box(
+              p,
+              2.13 * side + j * 0.41,
+              0.47 + k * 0.33,
+              -3.62,
+              0.38,
+              0.3,
+              0.25,
+              k % 2 ? cream : "#efaa23"
+            );
+            card(
+              2.13 * side + j * 0.41,
+              0.47 + k * 0.33,
+              -3.48,
+              0.33,
+              0.13,
+              "ISO " + 200 * (j + 2),
+              red,
+              cream
+            );
+          }
       }
-      if (i === 2) {
-        box(g, x, 1.47, -1, 0.82, 1.14, 0, covers[3][0]);
-        for (let k = -1; k <= 1; k++) {
-          box(g, x + k * 0.3, 0.94, -0.48, 0.26, 0.19, 0.18, dark);
-          box(g, x + k * 0.3, 0.94, -0.37, 0.12, 0.12, 0.09, brass);
+    }
+    if (i === 3) {
+      for (let side of [-1, 1]) {
+        const board = group(p, side * 2.77, 0, -1.62);
+        board.rotation.y = (-side * Math.PI) / 2;
+        box(board, 0, 1.55, 0, 2.6, 2.34, 0.08, "#77574c");
+        box(
+          board,
+          0,
+          2.56,
+          0.05,
+          2.54,
+          0.24,
+          0,
+          label("PIÈCES   •   ADAPTATEURS", ink, color, 11)
+        );
+        for (let j = -3; j <= 3; j++)
+          for (let k = 0; k < 4; k++) {
+            const u = j * 0.346,
+              v = 0.68 + k * 0.47;
+            if (j === k && side > 0) continue;
+            box(
+              board,
+              u,
+              v,
+              0.058,
+              0.297,
+              0.39,
+              0.02,
+              k % 2 ? ivory : "#b3c3dc"
+            );
+            box(
+              board,
+              u,
+              v + 0.159,
+              0.078,
+              0.297,
+              0.063,
+              0.04,
+              j % 2 ? red : ink
+            );
+            box(board, u, v - 0.04, 0.103, 0.15, 0.174, 0.082, ink);
+            for (let n of [-1, 1])
+              box(
+                board,
+                u + n * 0.036,
+                v + 0.082,
+                0.119,
+                0.018,
+                0.072,
+                0.028,
+                brass
+              );
+          }
+      }
+      box(p, 0, 0.4, -2.79, 4.93, 0.8, 1, wood);
+      box(p, 0, 0.99, -2.78, 4.95, 0.39, 1, "#a8eaff", 0.22);
+      for (let y of [0.77, 1.2]) box(p, 0, y, -2.78, 5, 0.055, 1, brass);
+      for (let j = -6; j <= 6; j++) {
+        box(p, j * 0.36, 0.98, -2.56, 0.33, 0.27, 0.2, j % 2 ? red : ivory);
+        card(
+          j * 0.36,
+          0.98,
+          -2.45,
+          0.306,
+          0.16,
+          j % 3 ? "18:42" : "12:00",
+          ink,
+          j % 2 ? color : "#fd6441",
+          "monospace"
+        );
+      }
+      card(0, 0.61, -2.27, 2, 0.27, "EN CONSIGNATION", ink, cream);
+      box(p, 0, 1.34, -2.57, 0.63, 0.24, 0.32, ink);
+      const band = box(p, 0, 1.48, -2.4, 0.18, 0.51, 0.03, wood, 1, true);
+      motion = (t, q, adult, wound) =>
+        band.material.color.set(adult && wound ? "#166251" : wood);
+      ring(0, 1.48, -2.36, 0.145, "#ffc198");
+      const face = art(600, 600, (c) => {
+        dial(c, 0, 0, false, false, false);
+        c.clearRect(0, 0, 600, 50);
+        c.clearRect(0, 551, 600, 49);
+      });
+      const watch = box(p, 0, 1.48, -2.34, 0.38, 0.38, 0, face);
+      watch.material.transparent = true;
+      const tag = card(
+        0.49,
+        1.36,
+        -2.33,
+        0.54,
+        0.18,
+        "Orée   175 $",
+        cream,
+        ink,
+        "Georgia"
+      );
+      tag.rotation.z = -0.16;
+      for (let k = 0; k < 7; k++) {
+        box(p, -2.36 + k * 0.7, 1.24, -2.54, 0.26, 0.019, 0.26, ink);
+        box(p, -2.36 + k * 0.7, 1.26, -2.54, 0.19, 0.022, 0.18, brass);
+      }
+      for (let x of [-1.84, 1.84]) {
+        for (let j = 0; j < 5; j++) {
+          box(p, x, 0.61 + j * 0.43, -3.52, 1.75, 0.04, 0.51, brass);
+          for (let k = -2; k <= 2; k++) {
+            let u = x + k * 0.32,
+              y = 0.8 + j * 0.43;
+            box(
+              p,
+              u,
+              y,
+              -3.52,
+              0.282,
+              0.332,
+              0.18,
+              [color, "#f35573", "#48ffbc"][(k + j + 3) % 3],
+              0.63
+            );
+            for (let n = 0; n < 6; n++)
+              box(p, u, y - 0.1 + n * 0.02, -3.44, 0.22, 0.01, 0.02, ink);
+            card(u, y + 0.08, -3.42, 0.24, 0.08, "FM  98", cream, ink);
+            box(p, u + 0.1, y + 0.19, -3.5, 0.012, 0.12, 0.012, ivory);
+          }
         }
+        for (let n = 0; n < 27; n++)
+          ring(
+            x * 0.49 + 0.04 * Math.sin(n * 0.22),
+            2.57 - n * 0.04,
+            -3.21,
+            0.066,
+            ink
+          ).rotation.x = 1.09;
       }
-      if (i === 3)
-        for (let k = 0; k < 2; k++) {
-          box(g, x, 1.09 + k * 0.58, -0.9, 0.85, 0.55, 0.55, dark);
-          box(
-            g,
-            x,
-            1.1 + k * 0.58,
-            -0.61,
-            0.67,
-            0.42,
+      box(p, 0, 2.11, -3.72, 1.61, 1.34, 0.04, cream);
+      ["Réparations", "Pile   4 $", "Bracelet   9 $", "Soudure   6 $"].forEach(
+        (v, j) =>
+          (card(
             0,
-            label(
-              "18:42",
-              "#101523",
-              j % 2 ? color : "#ff6940",
-              1.6,
-              "monospace"
-            )
-          );
-        }
+            2.55 - j * 0.29,
+            -3.68,
+            1.45,
+            0.256,
+            v,
+            cream,
+            j ? ink : red,
+            "cursive"
+          ).rotation.z = 0.02 * Math.sin(j))
+      );
     }
   } else {
     box(inside, 0, 0.009, -2, 5.8, 0.016, 3.9, i === 5 ? "#743330" : "#364440");
@@ -800,6 +1356,19 @@ export const places = shops.map((s) => {
     pool(inside, 0, -2.77, 6, 2, "black", 0.88, 0.025);
   }
 
+  if (i < 4) {
+    // The little square of adhesive the installer missed.
+    box(
+      g,
+      -2.77,
+      1.34,
+      0.425,
+      0.085,
+      0.16,
+      0,
+      label(mark, color, dark, 1)
+    ).rotation.z = 0.14;
+  }
   if (i >= 4) {
     box(g, -0.55, 0.026, 0.56, 0.26, 0.009, 0.17, ivory).rotation.y = 0.3;
     for (let j = 0; j < 7; j++)
@@ -829,7 +1398,7 @@ export const places = shops.map((s) => {
   }
   for (const x of [-2.786, 2.786])
     box(g, x, 1.34, 0.37, 0.095, 2.68, 0.07, "#514844");
-  return { bottom, g, emblem, live, sign, slats, inside, progress: 0 };
+  return { motion, bottom, g, emblem, live, sign, slats, inside, progress: 0 };
 });
 for (const [p, ms] of batches) {
   const batch = new T.InstancedMesh(
@@ -888,7 +1457,12 @@ export function select(j: number) {
     c.fillText(films[j].title, 0, 27, 980);
   });
 }
-export function animate(t: number, adult: boolean) {
+export function animate(t: number, adult: boolean, wound: boolean) {
+  if (places[1].progress === 0 && Math.floor(t * 8) !== busArt.userData.frame) {
+    busArt.userData.frame = Math.floor(t * 8);
+    ice(busArt.image.getContext("2d"), (t * 117) % 710, t, false);
+    busArt.needsUpdate = true;
+  }
   modern.visible = fade.visible = adult;
   flash.intensity = Math.max(0, 1 - Math.abs(t - 2) / 2) * 33;
   flash.position.x = t * 4 - 8;
@@ -896,6 +1470,7 @@ export function animate(t: number, adult: boolean) {
   flakes.attributes.position.needsUpdate = true;
   places.forEach(
     ({ bottom, slats, emblem, sign, progress: q, live, inside }, i) => {
+      places[i].motion(t, q, adult, wound);
       emblem.visible = q === 0;
       live.visible = q === 0;
       inside.visible = q < 1;
@@ -916,24 +1491,36 @@ export function animate(t: number, adult: boolean) {
     }
   );
 }
-export function free(x: number, z: number) {
+export function free(x: number, z: number, closing: Map<number, number>) {
   if (
     z > 11.62 ||
     z < -10.8 ||
     Math.abs(x) > 5.67 ||
-    (Math.abs(x + 2.19) < 0.96 && Math.abs(z - 7.33) < 0.54)
+    (Math.abs(x + 1.49) < 0.84 && Math.abs(z - 7.33) < 0.54)
   )
     return false;
   if (x < -1.91 && x > -3.7 && z > 4.78 && z < 6.15) return false;
   if (Math.abs(x) < 2.64) return true;
-  if (Math.abs(x) < 2.84 && !places[x < 0 ? 4 : 5].progress) return true;
+  const shop = shops.find((s) => x * s.side > 0 && Math.abs(z - s.z) < 2.51);
+  if (!shop || closing.has(shop.i) || places[shop.i].progress) return false;
+  if (Math.abs(x) < 2.84) return true;
+  if (shop.i < 4) {
+    const u = Math.abs(x),
+      v = Math.abs(z - shop.z);
+    if (u < 3.72 && v > 0.78) return false;
+    if (shop.i === 1) return u < 4.94 && (v < 0.66 || u > 4.42);
+    return (
+      u < [5.18, 4.94, 5.06, 5.19][shop.i] &&
+      v < [1.12, 0.71, 2.45, 2.45][shop.i]
+    );
+  }
   if (Math.abs(z - 4) > 2.51) return false;
   if (
     Math.abs(z - 4) > 0.78 &&
     Math.abs(x) < (x < 0 ? 4.56 : z > 4 ? 5.16 : 4.32)
   )
     return false;
-  if (places[x < 0 ? 4 : 5].progress > 0) return false;
+
   return !(
     (x > 3.5 && x < 5.18 && z > 4.8) ||
     (x < -5.08 && Math.abs(z - 4) < 2.1)

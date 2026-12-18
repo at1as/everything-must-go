@@ -13,7 +13,7 @@ try {
       return connect.call(this, dest, ...rest);
     };
   });
-  await p.goto("http://127.0.0.1:4173/");
+  await p.goto(process.env.TEST_URL || "http://127.0.0.1:4173/");
   await p.keyboard.press("e");
   await p.waitForTimeout(1200);
   await p.keyboard.down("w");
