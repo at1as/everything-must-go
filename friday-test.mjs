@@ -104,18 +104,25 @@ try {
   await p.goto(url);
   await p.clock.pauseAt(new Date("2026-12-18T18:42:08Z"));
   await tick();
-  for (const [width, height] of [
-    [638, 894],
-    [752, 894],
-    [1280, 720],
-    [1680, 900],
+  for (const [width, height, horizontal] of [
+    [638, 894, true],
+    [752, 894, true],
+    [1001, 894, true],
+    [1024, 768, true],
+    [1280, 720, false],
+    [1680, 900, false],
   ]) {
     await resize(width, height);
     for (const lang of ["en", "fr"]) {
       await checkControls();
       await shot("opening-" + width + "-" + lang);
       const phone = await box("#pocket");
-      assert(width > 800 ? phone.x > width * 0.83 : phone.y > height * 0.68);
+      if (horizontal) {
+        assert(phone.width > phone.height && phone.y > height * 0.68);
+        assert(Math.abs(centred(phone) - width / 2) < 2);
+      } else {
+        assert(phone.height > phone.width && phone.x > width * 0.83);
+      }
       await press("Tab");
       await checkPanel();
       await press("Tab");
@@ -313,7 +320,7 @@ try {
   }
   assert.deepEqual(errors, []);
   console.log(
-    "PASS four sizes, both languages, captions in flight, queued next, exact slot, Mina’s tape, clickable hall, low quality, keyboard return, saved photo across language and reload, French observation, legacy game, counter picks, 14 slots and all 14 single returns"
+    "PASS six sizes, both languages, captions in flight, queued next, exact slot, Mina’s tape, clickable hall, low quality, keyboard return, saved photo across language and reload, French observation, legacy game, counter picks, 14 slots and all 14 single returns"
   );
 } catch (e) {
   await shot("friday-failure");

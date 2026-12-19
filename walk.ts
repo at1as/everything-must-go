@@ -68,14 +68,16 @@ type Step = Pose & { duration: number; quiet?: boolean };
 const pos = cam.position;
 const wrap = (r: number) => Math.atan2(Math.sin(r), Math.cos(r));
 const smooth = (x: number) => x * x * (3 - 2 * x);
+const horizontalPhone = matchMedia("(max-aspect-ratio: 4/3), (max-width: 760px)");
 export const outside = (i: number): Pose => {
   const { side, z } = shops[i];
-  // Frame the entire fascia with breathing room on the phone side.
+  // Leave space below the storefront when the phone sits across the floor.
+  const across = horizontalPhone.matches;
   return {
-    x: -side * Math.min(2.14, Math.max(1.11, 5 / cam.aspect - 2.46)),
+    x: -side * (across ? 2.14 : Math.max(1.11, 5 / cam.aspect - 2.46)),
     z: z + 0.28,
-    yaw: -side * 1.504 - (cam.aspect > 1.32 ? 0.035 : 0),
-    pitch: cam.aspect < 1 ? -0.065 : 0.062,
+    yaw: -side * 1.504 - (across ? 0 : 0.035),
+    pitch: across ? -0.065 : 0.062,
   };
 };
 export const entrance: Pose = { x: 0, z: 10.48, yaw: 0, pitch: -0.045 };

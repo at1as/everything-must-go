@@ -1131,7 +1131,7 @@ body #cc {
   max-width: 90vw;
   white-space: normal;
 }
-@media (max-aspect-ratio: 1/1), (max-width: 760px) {
+@media (max-aspect-ratio: 4/3), (max-width: 760px) {
   #dock {
     width: 96vw;
     bottom: 2.4vh;
@@ -1255,7 +1255,7 @@ body #cc {
   color: #ffca7c;
   font: 600 14px system-ui;
 }
-@media (min-width: 761px) and (aspect-ratio > 1/1) {
+@media (min-width: 761px) and (aspect-ratio > 4/3) {
   #status {
     width: fit-content;
     border-radius: 8px;
