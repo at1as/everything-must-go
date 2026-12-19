@@ -1,6 +1,6 @@
 import { ice, dial } from "./toys";
 import * as T from "three";
-import { shops, films } from "./data";
+import { shops, films, farEnd } from "./data";
 import { print, art, label, directory, albums, covers } from "./art";
 export const scene = new T.Scene(),
   cam = new T.PerspectiveCamera(68, 1, 0.016, 60),
@@ -63,8 +63,8 @@ function target(m: T.Mesh, id: string, range = 2.5) {
   targets.push(m);
   return m;
 }
-export function aim() {
-  ray.setFromCamera(new T.Vector2(), cam);
+export function aim(x = 0, y = 0) {
+  ray.setFromCamera(new T.Vector2(x, y), cam);
   for (const { object: o, distance: d } of ray.intersectObjects(targets, false))
     if (d < o.userData.range) {
       const id = o.userData.id as string;
@@ -72,7 +72,11 @@ export function aim() {
       const i =
         shops.find((s) => s.action === id)?.i ??
         (id.startsWith("track") ? 4 : 5);
-      if (!places[i].progress && cam.position.x * shops[i].side > 2.93)
+      if (
+        !places[i].progress &&
+        cam.position.x * shops[i].side > 2.93 &&
+        Math.abs(cam.position.z - shops[i].z) < 2.6
+      )
         return id;
     }
   return "";
@@ -137,19 +141,19 @@ const tile = art(512, 512, (c) => {
   c.strokeRect(0, 0, 512, 512);
 });
 tile.wrapS = tile.wrapT = T.RepeatWrapping;
-tile.repeat.set(14, 26);
-const floor = box(scene, 0, 0, 0, 14, 26, 0, tile);
+tile.repeat.set(14, 38);
+const floor = box(scene, 0, 0, -6, 14, 38, 0, tile);
 floor.rotation.x = -Math.PI / 2;
 floor.material = new T.MeshStandardMaterial({ map: tile, roughness: 0.48 });
 for (const side of [-1, 1]) {
   for (const x of [2.14, 2.36])
-    box(scene, x * side, 0, 0, x === 2.14 ? 0.22 : 0.04, 0.012, 26, red);
+    box(scene, x * side, 0, -6, x === 2.14 ? 0.22 : 0.04, 0.012, 38, red);
   box(scene, side * 3.5, 2, 10, 1, 4, 6, wood);
-  box(scene, side * 3.4, 2, -12, 1, 4, 2, wood);
+  box(scene, side * 3.4, 2, -24, 1, 4, 2, wood);
 }
 box(scene, 0, 3.35, 10.7, 7, 0.3, 4.6, "#695344");
-box(scene, 0, 5, 0, 18, 0.2, 29, "#658193");
-for (let j = -11; j <= 7; j += 2) {
+box(scene, 0, 5, -6, 18, 0.2, 41, "#658193");
+for (let j = -23; j <= 7; j += 2) {
   box(scene, 0, 4.66, j, 7, 0.28, 0.16, "#635046");
   for (let x = -2; x <= 2; x++) box(scene, x, 4.81, j, 0.04, 0.08, 2, dark);
   for (const x of [-2.55, 2.55]) {
@@ -158,22 +162,22 @@ for (let j = -11; j <= 7; j += 2) {
   }
 }
 for (let j = 0; j < 10; j++) {
-  box(scene, 0, j * 0.18, -11.4 - j * 0.32, 5, 0.21, 0.34, "#78706c");
-  box(scene, 0, j * 0.18 + 0.1, -11.24 - j * 0.32, 5, 0.02, 0.04, brass);
+  box(scene, 0, j * 0.18, -23.4 - j * 0.32, 5, 0.21, 0.34, "#78706c");
+  box(scene, 0, j * 0.18 + 0.1, -23.24 - j * 0.32, 5, 0.02, 0.04, brass);
 }
-box(scene, 0, 2, -14.6, 7, 5, 0.2, dark);
+box(scene, 0, 2, -26.6, 7, 5, 0.2, dark);
 box(
   scene,
   0,
   2.85,
-  -11,
+  -23,
   3,
   0.61,
   0,
   label("↓   MÉTRO   •   PIN", "#184481", "white")
 );
-for (let x of [-1.4, 1.4]) box(scene, x, 1, -11.4, 0.08, 0.08, 1.3, brass);
-box(scene, 0, 0.65, -11.16, 6, 0.06, 0.08, brass);
+for (let x of [-1.4, 1.4]) box(scene, x, 1, -23.4, 0.08, 0.08, 1.3, brass);
+box(scene, 0, 0.65, -23.16, 6, 0.06, 0.08, brass);
 const entry = group(scene, 0, 0, 12);
 entry.rotation.y = Math.PI;
 box(entry, 0, 0, -6, 30, 0.05, 12, "#d8edff");
@@ -233,19 +237,6 @@ box(
   0,
   label("30 ANS   /   1996 – 2026", dark, ivory, 11)
 ).rotation.y = Math.PI / 2;
-const fade = box(
-  dir,
-  0.38,
-  -0.745,
-  0.08,
-  0.36,
-  0.08,
-  0.005,
-  "#fffbe0",
-  1,
-  true
-);
-
 const boot = art(100, 220, (c) => {
   c.fillStyle = "#2b2019";
   c.beginPath();
@@ -273,14 +264,14 @@ for (const side of [-1, 1]) {
   for (let j = 0; j < 9; j++)
     box(scene, side * 2.997, j * 0.36, 10, 0.02, 0.02, 6, brass);
   box(scene, side * 2.97, 0.17, 10, 0.12, 0.34, 6, dark);
-  box(scene, side * 1.41, 1.19, -12.44, 0.058, 0.064, 3.1, brass).rotation.x =
+  box(scene, side * 1.41, 1.19, -24.44, 0.058, 0.064, 3.1, brass).rotation.x =
     0.52;
   for (let j = 0; j < 4; j++)
     box(
       scene,
       side * 1.41,
       0.46 + j * 0.36,
-      -11.42 - j * 0.64,
+      -23.42 - j * 0.64,
       0.048,
       1,
       0.048,
@@ -291,10 +282,10 @@ pool(scene, -1.49, 7.34, 2, 1.2, "black", 0.83);
 box(scene, 0, 3.06, 7.5, 5.94, 0.12, 0.34, brass);
 box(scene, 0, 2.95, 7.5, 4.8, 0.08, 0.23, label(" ", ivory, ivory));
 lamp(scene, 0, 3, 7.6, "#ffdda6", 4);
-for (let j = -11; j < 8; j += 0.25)
+for (let j = -23; j < 8; j += 0.25)
   box(scene, 0, 4.865, j, 5, 0.02, 0.02, "#425569");
 for (let j = -2; j < 2; j += 0.25)
-  box(scene, j, 4.86, -2, 0.02, 0.02, 20, "#425569");
+  box(scene, j, 4.86, -8, 0.02, 0.02, 32, "#425569");
 for (let j = 0; j < 23; j++) {
   const x = j * 1.12 - 12,
     h = 4 + Math.random() * 6;
@@ -331,6 +322,33 @@ function stock(p: Parent, x: number, y: number, z: number, n: number) {
     box(p, x + j * 0.055, y + 0.07, z + 0.092, 0.04, 0.027, 0.006, ivory);
   }
 }
+// Keep the shader's light count constant as stores close. Only the nearest
+// two rows can light the player. The distant colour on the floor comes
+// from the soft pools under each shop's own sign.
+const localLights = Array.from({ length: 4 }, () => [
+  lamp(scene, 0, 2.35, 0, "white", 0),
+  lamp(scene, 0, 2.2, 0, "white", 0),
+]);
+const tvGlow = lamp(scene, 3.59, 1.8, 6, "#389dff", 0, 3);
+function lightHall() {
+  let index = 0;
+  for (const { i, z, side, color } of shops) {
+    const dz = Math.abs(cam.position.z - z);
+    if (dz >= 6 || places[i].progress > 0) continue;
+    const [inside, window] = localLights[index++];
+    const brightness = 1 - T.MathUtils.smoothstep(dz, 3.5, 6);
+    inside.position.set(side * 4.85, 2.35, z);
+    window.position.set(side * 2.85, 2.2, z);
+    inside.color.set(color);
+    window.color.set(color);
+    inside.intensity = 13 * brightness;
+    window.intensity = 8 * brightness;
+  }
+  for (; index < localLights.length; index++) {
+    for (const light of localLights[index]) light.intensity = 0;
+  }
+  tvGlow.intensity = places[5].progress === 0 ? 6 : 0;
+}
 const busArt = art(600, 400, (c) => ice(c, 356, 0, false));
 export const places = shops.map((s) => {
   const { side, z, i, color, name, mark } = s,
@@ -346,7 +364,18 @@ export const places = shops.map((s) => {
     6,
     3.7,
     0.14,
-    ["#28555e", "#291740", "#883b32", "#2a374a", "#24423a", "#953621"][i]
+    [
+      "#28555e",
+      "#291740",
+      "#883b32",
+      "#2a374a",
+      "#24423a",
+      "#953621",
+      "#413256",
+      "#294461",
+      "#284840",
+      "#812624",
+    ][i]
   );
   box(g, 0, 3.22, -2, 6, 0.18, 4, dark);
   for (const x of [-2.94, 2.94]) {
@@ -375,8 +404,6 @@ export const places = shops.map((s) => {
   box(g, 0, 2.72, 0.13, 5.8, 0.13, 0.34, dark);
   for (let x of [-2, 0, 2])
     box(live, x, 3.08, -1.8, 0.2, 0.05, 2, label(" ", color, color));
-  lamp(live, 0, 2.35, -1.6, color, 13);
-  lamp(live, 0, 2.2, 0.4, color, 8);
   pool(live, 0, 0.8, 6, 6, color, 0.39);
   pool(live, 0, 1.4, 4, 2, color, 0.24);
   for (const x of [-2, 2]) {
@@ -1024,6 +1051,8 @@ export const places = shops.map((s) => {
           ).rotation.z = 0.02 * Math.sin(j))
       );
     }
+  } else if (i >= 6) {
+    motion = fitOut(inside, i, color, s.action);
   } else {
     box(inside, 0, 0.009, -2, 5.8, 0.016, 3.9, i === 5 ? "#743330" : "#364440");
     for (let j = 0; j < 4; j++) {
@@ -1166,7 +1195,6 @@ export const places = shops.map((s) => {
         label("▶   LECTURE", "#459bff", "white", 3)
       );
       tv.name = "tv";
-      lamp(live, 2, 1.8, -0.34, "#389dff", 6, 3);
       pool(live, 2, 0.62, 2, 3, "#499aff", 0.45);
       box(
         inside,
@@ -1318,10 +1346,21 @@ export const places = shops.map((s) => {
     0,
     label(mark, color, dark, 1)
   );
+  const otherFace = box(
+    blade,
+    0,
+    0,
+    -0.075,
+    0.617,
+    0.617,
+    0,
+    (emblem.material as T.MeshBasicMaterial).map!
+  );
+  otherFace.rotation.y = Math.PI;
   box(g, -2.37, 2.91, 0.59, 0.07, 0.37, 0.07, brass);
   for (let k = 0; k < 4; k++)
     pool(live, -2.36 + k * 0.08, 0.84, 1.55, 0.32, color, 0.14, 0.018);
-  if (i >= 4) {
+  if (i === 4 || i === 5) {
     for (const x of [-2.8, 2.8]) {
       const wall = group(inside, x, 0, -2);
       wall.rotation.y = x < 0 ? Math.PI / 2 : -Math.PI / 2;
@@ -1374,6 +1413,25 @@ export const places = shops.map((s) => {
     for (let j = 0; j < 7; j++)
       box(g, -0.55 + j * 0.01, 0.033, 0.55, 0.005, 0.004, 0.087, dark);
   }
+  const trace = box(
+    g,
+    0,
+    3.24,
+    0.294,
+    5.5,
+    0.84,
+    0,
+    art(660, 100, (c) => {
+      c.fillStyle = "#453b38";
+      c.fillRect(0, 0, 660, 100);
+      print(c, name, 330, 71, 64, "#504440", "Arial", 602);
+      for (let k = 0; k < 13; k++) {
+        c.fillStyle = "#332d2b";
+        c.fillRect(5 + k * 54, 4, 3, 3);
+        c.fillRect(5 + k * 54, 93, 3, 3);
+      }
+    })
+  );
   const gate = group(g, 0, 0, 0.32);
   const slats = Array.from({ length: 24 }, (_, j) =>
     box(
@@ -1398,7 +1456,19 @@ export const places = shops.map((s) => {
   }
   for (const x of [-2.786, 2.786])
     box(g, x, 1.34, 0.37, 0.095, 2.68, 0.07, "#514844");
-  return { motion, bottom, g, emblem, live, sign, slats, inside, progress: 0 };
+  return {
+    motion,
+    bottom,
+    g,
+    trace,
+    emblem,
+    otherFace,
+    live,
+    sign,
+    slats,
+    inside,
+    progress: 0,
+  };
 });
 for (const [p, ms] of batches) {
   const batch = new T.InstancedMesh(
@@ -1425,6 +1495,7 @@ const inspection = new T.Scene(),
 inspection.add(new T.HemisphereLight(0xfff7e9, 0xdce1ee, 2));
 export const held = group(inspection);
 export function draw() {
+  lightHall();
   renderer.render(scene, cam);
   if (!held.visible) return;
   handCamera.aspect = cam.aspect;
@@ -1463,7 +1534,7 @@ export function animate(t: number, adult: boolean, wound: boolean) {
     ice(busArt.image.getContext("2d"), (t * 117) % 710, t, false);
     busArt.needsUpdate = true;
   }
-  modern.visible = fade.visible = adult;
+  modern.visible = adult;
   flash.intensity = Math.max(0, 1 - Math.abs(t - 2) / 2) * 33;
   flash.position.x = t * 4 - 8;
   for (let j = 1; j < snow.length; j += 3) snow[j] = (snow[j] + 6.987) % 7;
@@ -1471,10 +1542,12 @@ export function animate(t: number, adult: boolean, wound: boolean) {
   places.forEach(
     ({ bottom, slats, emblem, sign, progress: q, live, inside }, i) => {
       places[i].motion(t, q, adult, wound);
-      emblem.visible = q === 0;
+      places[i].otherFace.visible = emblem.visible = q === 0;
       live.visible = q === 0;
       inside.visible = q < 1;
-      sign.material.color.setScalar(q ? 0.11 : 1);
+      sign.visible = q < 0.48;
+      places[i].trace.visible = !sign.visible;
+      sign.material.color.setScalar(1 - Math.min(0.94, q * 2.15));
       slats.forEach((m, j) => {
         m.visible = q > 0;
         m.position.y = 2.69 - Math.max(0, q * 24 - 23 + j) * 0.11;
@@ -1491,10 +1564,23 @@ export function animate(t: number, adult: boolean, wound: boolean) {
     }
   );
 }
+// Project the real sign onto the viewport so the transfer follows the camera.
+const projected = new T.Vector3();
+export function signPoint(i: number) {
+  places[i].sign.getWorldPosition(projected).project(cam);
+  return {
+    x: ((1 + projected.x) * innerWidth) / 2,
+    y: ((1 - projected.y) * innerHeight) / 2,
+    visible:
+      Math.abs(projected.x) < 1 &&
+      Math.abs(projected.y) < 1 &&
+      Math.abs(projected.z) < 1,
+  };
+}
 export function free(x: number, z: number, closing: Map<number, number>) {
   if (
     z > 11.62 ||
-    z < -10.8 ||
+    z < farEnd ||
     Math.abs(x) > 5.67 ||
     (Math.abs(x + 1.49) < 0.84 && Math.abs(z - 7.33) < 0.54)
   )
@@ -1514,6 +1600,11 @@ export function free(x: number, z: number, closing: Map<number, number>) {
       v < [1.12, 0.71, 2.45, 2.45][shop.i]
     );
   }
+  if (shop.i >= 6) {
+    const v = Math.abs(z - shop.z),
+      u = Math.abs(x);
+    return u < 5.08 && (v < 0.78 || (u > 4.04 && v < 1.96));
+  }
   if (Math.abs(z - 4) > 2.51) return false;
   if (
     Math.abs(z - 4) > 0.78 &&
@@ -1525,4 +1616,442 @@ export function free(x: number, z: number, closing: Map<number, number>) {
     (x > 3.5 && x < 5.18 && z > 4.8) ||
     (x < -5.08 && Math.abs(z - 4) < 2.1)
   );
+}
+// The four shops beyond the arcade share a counter footprint and clear door line.
+function fitOut(p: Parent, i: number, accent: string, action: string) {
+  const ink = "#172738",
+    paper = "#ffecc0",
+    cherry = "#b82f31",
+    teal = "#13786f";
+  const panel = (
+    x: number,
+    y: number,
+    z: number,
+    w: number,
+    h: number,
+    t: string,
+    bg = ink,
+    fg = paper,
+    font = "Arial"
+  ) =>
+    box(
+      p,
+      x,
+      y,
+      z,
+      w,
+      h,
+      0,
+      art(512, Math.round((512 * h) / w), (c) => {
+        const H = c.canvas.height;
+        c.fillStyle = bg;
+        c.fillRect(0, 0, 512, H);
+        print(c, t, 256, H * 0.74, H * 0.67, fg, font, 482);
+      })
+    );
+  const disk = (
+    x: number,
+    y: number,
+    z: number,
+    r: number,
+    h: number,
+    col: string
+  ) => {
+    const m = new T.Mesh(
+      new T.CylinderGeometry(r, r, h, 28),
+      new T.MeshStandardMaterial({ color: col, roughness: 0.46 })
+    );
+    m.position.set(x, y, z);
+    p.add(m);
+    return m;
+  };
+  const line = i - 6,
+    counter = ["#643827", "#495d77", "#255246", cherry][line];
+  box(
+    p,
+    0,
+    0.01,
+    -2,
+    5.8,
+    0.02,
+    4,
+    ["#7c5745", "#aca88d", "#536864", "#ab8872"][line]
+  );
+  box(p, 0, 0.51, -2.88, 5.44, 1, 0.78, counter);
+  for (let k = 0; k < 46; k++)
+    box(
+      p,
+      (k - 22.5) * 0.117,
+      0.49,
+      -2.475,
+      0.021,
+      0.88,
+      0.025,
+      i === 9 ? paper : wood
+    );
+  box(p, 0, 1.04, -2.88, 5.6, 0.11, 0.99, i === 7 ? ink : wood);
+  box(p, 0, 1.06, -2.378, 5.6, 0.035, 0.012, brass);
+  box(p, 0, 0.12, -2.46, 5.5, 0.14, 0.06, ink);
+  const ticket = [
+    "CHOIX DE L’ÉQUIPE",
+    "CARTES POSTALES",
+    "DERNIÈRE ÉDITION",
+    "COMMANDEZ ICI",
+  ][line];
+  target(
+    panel(0, 0.73, -2.45, 2.06, 0.32, ticket, paper, counter),
+    action,
+    3.7
+  );
+  // A broad hit area lets the whole counter work from the doorway.
+  const hit = target(
+    box(p, 0, 1.52, -2.33, 4.8, 1.98, 0.02, paper, 0, true),
+    action,
+    4.1
+  );
+  hit.visible = false;
+  const title = [
+    "Librairie  ☾  Lune",
+    "POSTE    •    CANADA",
+    "LA PRESSE DU SOIR",
+    "Chez Rita",
+  ][line];
+  panel(
+    0,
+    2.69,
+    -3.62,
+    4.87,
+    0.59,
+    title,
+    i === 9 ? paper : ink,
+    i === 9 ? cherry : accent,
+    i === 7 ? "Arial" : "Georgia"
+  );
+  for (const side of [-1, 1]) {
+    for (let k = 0; k < 7; k++)
+      box(p, side * 2.77, 0.42 + k * 0.36, -1.82, 0.1, 0.05, 3.36, wood);
+    box(p, side * 2, 0.44, -0.44, 1.46, 0.81, 0.68, counter);
+    box(p, side * 2, 0.87, -0.44, 1.52, 0.07, 0.73, brass);
+    panel(
+      side * 2,
+      2.37,
+      0.048,
+      1.62,
+      0.28,
+      [
+        ["LIVRES USAGÉS", "NEUF • RARE"],
+        ["TIMBRES", "COLIS"],
+        ["50 ¢", "ÉDITION DU SOIR"],
+        ["PIZZA  2 POUR 1", "OUVERT TARD"],
+      ][line][side < 0 ? 0 : 1],
+      accent,
+      ink
+    ).rotation.z = side * 0.04;
+    disk(side * 1.47, 2.85, -1.25, 0.014, 0.54, ink);
+    disk(side * 1.47, 2.57, -1.25, 0.25, 0.16, counter);
+    disk(side * 1.47, 2.47, -1.25, 0.21, 0.044, paper);
+    pool(p, side * 1.47, -1.4, 1.6, 1.6, "#ffcc86", 0.22, 0.028);
+  }
+  const palette = [cherry, ink, teal, accent, "#e48e2a", paper, "#50375c"];
+  let animateShop = (t: number, q: number) => {};
+  if (i === 6) {
+    // Floor-to-ceiling stacks, display copies and a green shaded reading lamp.
+    for (let row = 0; row < 4; row++) {
+      const y = 1.12 + row * 0.31;
+      box(p, 0, y, -3.57, 5.57, 0.032, 0.45, wood);
+      for (let j = 0; j < 78; j++) {
+        const h = 0.18 + 0.103 * Math.abs(Math.sin(j * 11 + row * 43)),
+          x = (j - 38.5) * 0.07;
+        box(
+          p,
+          x,
+          y + h / 2,
+          -3.51,
+          0.064,
+          h,
+          0.25,
+          palette[(j * 3 + row * 5 + Math.floor(j / 8)) % 7]
+        );
+        box(p, x, y + 0.08, -3.38, 0.05, 0.009, 0.02, brass);
+      }
+    }
+    for (let j = 0; j < 5; j++) {
+      const x = [-1.06, 0, 1.06, -2, 2][j],
+        y = j < 3 ? 1.51 : 1.31,
+        z = j < 3 ? -2.75 : -0.12;
+      box(p, x, y, z, 0.61, 0.86, 0.1, ink);
+      box(
+        p,
+        x,
+        y,
+        z + 0.056,
+        0.59,
+        0.84,
+        0,
+        art(300, 430, (c) => {
+          c.fillStyle = [teal, "#542454", cherry][j % 3];
+          c.fillRect(0, 0, 300, 430);
+          c.fillStyle = paper;
+          c.beginPath();
+          c.arc(154, 211, 84, 0, Math.PI * 2);
+          c.fill();
+          c.fillStyle = ink;
+          for (let k = 0; k < 12; k++)
+            c.fillRect(18 + k * 23, 306 - k * 12, 23, 80 + k * 12);
+          print(
+            c,
+            ["THE LAST", "UNDER", "TABLE FOR"][j % 3],
+            150,
+            54,
+            39,
+            paper,
+            "Georgia",
+            266
+          );
+          print(
+            c,
+            ["ESCALATOR", "THE CITY", "TWO"][j % 3],
+            150,
+            99,
+            40,
+            paper,
+            "Georgia",
+            273
+          );
+          print(c, "ÉDITIONS LUNE", 150, 369, 17, accent);
+        })
+      );
+    }
+    for (const x of [-2.07, 2.07]) {
+      disk(x, 1.13, -2.8, 0.2, 0.05, brass);
+      disk(x, 1.44, -2.8, 0.026, 0.58, brass);
+      disk(x, 1.75, -2.8, 0.29, 0.24, teal);
+      disk(x, 1.62, -2.8, 0.26, 0.035, paper);
+    }
+  }
+  if (i === 7) {
+    for (let row = 0; row < 5; row++)
+      for (let k = 0; k < 15; k++) {
+        const x = (k - 7) * 0.36,
+          y = 1.24 + row * 0.245;
+        box(
+          p,
+          x,
+          y,
+          -3.59,
+          0.344,
+          0.228,
+          0.28,
+          (k + row) % 4 ? "#abbaac" : ink
+        );
+        box(p, x + 0.11, y, -3.43, 0.027, 0.038, 0.03, brass);
+        box(p, x - 0.03, y, -3.44, 0.13, 0.054, 0.016, paper);
+      }
+    for (let j = 0; j < 8; j++) {
+      const x = j < 4 ? -2.1 + j * 0.46 : 1.85 + 0.16 * (j - 4),
+        y = j < 4 ? 1.21 : 1.04 + (j % 2) * 0.24;
+      const z = j < 4 ? -2.72 : -0.37 - (j % 2) * 0.05;
+      box(p, x, y, z, 0.42, 0.24, 0.34, "#bf8856");
+      box(p, x, y, z, 0.068, 0.255, 0.355, paper);
+      box(p, x, y, z, 0.43, 0.033, 0.36, cherry);
+    }
+    for (let j = 0; j < 3; j++) {
+      const x = (j - 1) * 0.68;
+      box(
+        p,
+        x,
+        1.41,
+        -2.54,
+        0.62,
+        0.44,
+        0,
+        art(310, 220, (c) => {
+          c.fillStyle = [teal, "#b6533a", "#3a5196"][j];
+          c.fillRect(0, 0, 310, 220);
+          c.fillStyle = paper;
+          c.beginPath();
+          c.arc(211, 112, 55, 0, 7);
+          c.fill();
+          for (let k = 0; k < 18; k++)
+            c.fillRect(16 * k, 166 - 60 * Math.abs(Math.sin(k * 7)), 16, 88);
+          print(
+            c,
+            ["Montréal", "Arcade", "Cinéma"][j],
+            155,
+            57,
+            46,
+            paper,
+            "Georgia"
+          );
+          print(c, "CANADA  •  45", 155, 201, 29, ink);
+        })
+      );
+    }
+    for (const x of [-2, 1.9]) {
+      const z = x < 0 ? -0.44 : -2.92;
+      box(p, x, 1.43, z, 0.81, 0.95, 0.51, cherry);
+      box(p, x, 1.67, z + 0.27, 0.61, 0.08, 0.03, ink);
+      panel(x, 1.36, z + 0.276, 0.7, 0.23, "✉  POSTE", cherry, "white");
+    }
+    const envelope = box(p, -2, 1.61, -0.12, 0.36, 0.21, 0.013, paper, 1, true);
+    animateShop = (t, q) => {
+      envelope.position.y = 1.58 + 0.024 * Math.sin(t * 3) - 0.62 * q;
+      envelope.rotation.z = 0.15 + q;
+    };
+  }
+  if (i === 8) {
+    const papers = ["LE SOIR", "SPORT", "MONTRÉAL", "MÉTRO"];
+    const textures = papers.map((name, k) =>
+      art(310, 398, (c) => {
+        c.fillStyle = paper;
+        c.fillRect(0, 0, 310, 398);
+        print(c, name, 155, 56, 53, k % 2 ? cherry : ink, "Georgia", 285);
+        c.fillStyle = ink;
+        c.fillRect(12, 67, 286, 5);
+        print(
+          c,
+          ["LES GALERIES", "LES FINALES", "SUR LA GLACE", "LE 55"][k],
+          155,
+          113,
+          34,
+          ink,
+          "Arial",
+          280
+        );
+        c.fillStyle = palette[k + 1];
+        c.fillRect(14, 127, 282, 130);
+        for (let j = 0; j < 21; j++) {
+          c.fillStyle = ink;
+          c.fillRect(14 + j * 13, 220 - Math.sin(j * 4) * 30, 13, 89);
+        }
+        for (let j = 0; j < 12; j++)
+          for (let l = 0; l < 3; l++)
+            c.fillRect(16 + l * 96, 264 + j * 10, 85 - (j % 4) * 4, 5);
+      })
+    );
+    for (let k = 0; k < 20; k++) {
+      const x =
+        k < 16
+          ? ((k % 8) - 3.5) * 0.675
+          : (k < 18 ? -2.33 : 1.69) + (k % 2) * 0.65;
+      const y = k < 16 ? 1.35 + Math.floor(k / 8) * 0.52 : 1.34;
+      const z = k < 16 ? -2.71 - Math.floor(k / 8) * 0.44 : -0.23;
+      box(p, x, y, z, 0.6, 0.77, 0.14, wood).rotation.x = -0.19;
+      box(
+        p,
+        x,
+        y + 0.015,
+        z + 0.08,
+        0.594,
+        0.76,
+        0,
+        textures[k % 4]
+      ).rotation.x = -0.19;
+      box(p, x, y - 0.31, z + 0.18, 0.66, 0.058, 0.044, brass);
+    }
+  }
+  if (i === 9) {
+    for (let row = 0; row < 6; row++)
+      for (let k = 0; k < 13; k++)
+        box(
+          p,
+          (k - 6) * 0.43,
+          1.19 + row * 0.194,
+          -3.79,
+          0.417,
+          0.18,
+          0.02,
+          (row + k) % 2 ? paper : cherry
+        );
+    for (let j = 0; j < 3; j++) {
+      const x = (j - 1) * 1.56;
+      panel(
+        x,
+        2.01,
+        -3.58,
+        1.52,
+        0.47,
+        ["PIZZA", "POUTINE", "SOUPE"][j],
+        ink,
+        paper,
+        "Georgia"
+      );
+      panel(
+        x,
+        1.62,
+        -3.58,
+        1.52,
+        0.32,
+        ["2,50 $", "3,75 $", "1,95 $"][j],
+        ink,
+        accent
+      );
+    }
+    for (const x of [-2, 2]) {
+      for (let j = 0; j < 4; j++) {
+        box(p, x, 0.98 + j * 0.1, -0.49, 1.03, 0.095, 0.63, paper);
+        panel(
+          x,
+          0.98 + j * 0.1,
+          -0.165,
+          0.86,
+          0.083,
+          "CHEZ RITA    •    PIZZA",
+          paper,
+          cherry
+        );
+      }
+      disk(x, 1.41, -0.49, 0.41, 0.055, cherry);
+      disk(x, 1.446, -0.49, 0.37, 0.028, "#ffbf48");
+      for (let j = 0; j < 9; j++)
+        disk(
+          x + 0.26 * Math.cos(j * 2.4),
+          1.468,
+          -0.49 + 0.25 * Math.sin(j * 2.4),
+          0.057,
+          0.016,
+          cherry
+        );
+    }
+    for (const x of [-1.55, 1.55]) {
+      disk(x, 0.42, -1.57, 0.07, 0.84, "#b9bfc3");
+      disk(x, 0.07, -1.57, 0.28, 0.09, ink);
+      disk(x, 0.85, -1.57, 0.31, 0.13, cherry);
+      disk(x, 0.777, -1.57, 0.31, 0.04, paper);
+    }
+    for (let j = 0; j < 5; j++) {
+      const x = (j - 2) * 0.82;
+      disk(x, 1.12, -2.71, 0.285, 0.048, paper);
+      if (j % 2) {
+        disk(x, 1.22, -2.71, 0.205, 0.17, cherry);
+        disk(x, 1.31, -2.71, 0.192, 0.02, "#da933f");
+      } else
+        for (let k = 0; k < 20; k++)
+          box(
+            p,
+            x + 0.121 * Math.cos(k * 2),
+            1.17 + 0.007 * k,
+            -2.71 + 0.13 * Math.sin(k * 3),
+            0.055,
+            0.039,
+            0.19,
+            k % 3 ? "#efae49" : paper
+          ).rotation.y = k;
+    }
+    const steam = Array.from({ length: 10 }, (_, k) =>
+      box(p, 0, 0, 0, 0.016, 0.084, 0.016, paper, 0.37, true)
+    );
+    animateShop = (t, q) =>
+      steam.forEach((m, k) => {
+        const f = (t * 0.57 + k * 0.17) % 1;
+        m.position.set(
+          (k % 2 ? 1 : -1) * 0.82 + Math.sin(k * 7 + t * 4) * 0.09,
+          1.34 + 0.48 * f,
+          -2.71
+        );
+        m.material.opacity = 0.48 * (1 - f) * (1 - q);
+        m.rotation.z = Math.sin(t * 3 + k) * 0.38;
+      });
+  }
+  return animateShop;
 }

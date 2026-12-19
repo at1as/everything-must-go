@@ -1,5 +1,5 @@
 import * as T from "three";
-import { films, tracks, shops } from "./data";
+import { films, tracks, directoryOrder } from "./data";
 export function art(
   w: number,
   h: number,
@@ -75,13 +75,13 @@ export const directory = art(800, 1000, (c) => {
   c.fillRect(0, 0, 800, 1000);
   print(c, "Les Galeries du Pin", 400, 105, 73, "#722838", "Georgia");
   print(c, "↑   MÉTRO   ↑", 400, 179, 34, "#373339");
-  for (const s of shops) {
+  for (const [i, s] of directoryOrder.entries()) {
     const x = 205 + 390 * (s.i % 2),
-      y = 215 + 218 * Math.floor(s.i / 2);
+      y = 202 + 137 * Math.floor(i / 2);
     c.fillStyle = "#343338";
-    c.fillRect(x - 175, y, 350, 200);
-    print(c, s.mark, x, y + 104, 84, s.color);
-    print(c, s.name, x, y + 166, 34, "ivory", "Arial", 330);
+    c.fillRect(x - 175, y, 350, 125);
+    print(c, s.mark, x, y + 61, 58, s.color);
+    print(c, s.name, x, y + 104, 32, "ivory", "Arial", 330);
   }
   print(c, "●   VOUS ÊTES ICI", 400, 945, 39, "#952332");
   grain(c, 34000, 800, 1000);

@@ -17,13 +17,15 @@ try {
       errors.push(r.url());
   });
   p.on("response", (r) => {
-    if (!r.ok()) errors.push(r.url());
+    if (r.status() === 304) console.log("Cache revalidated", r.url());
+    else if (!r.ok()) errors.push(r.status() + " " + r.url());
   });
   const key = (k) => p.keyboard.press(k),
-    btn = (id) => p.locator('[data-id="' + id + '"]').click({ timeout: 2500 }),
+    btn = (id) =>
+      p.locator('aside [data-id="' + id + '"]').click({ timeout: 2500 }),
     state = () => p.evaluate(() => JSON.parse(localStorage.pin1)),
     tip = () => p.locator("footer").innerText();
-  // Observe the six spatial buses without changing any game state.
+  // Observe the ten spatial buses without changing any game state.
   await p.addInitScript(() => {
     window.buses = [];
     const connect = AudioNode.prototype.connect;
@@ -47,7 +49,7 @@ try {
     await tick();
     await p.screenshot({
       animations: "disabled",
-      path: "review/pass2/" + n + ".png",
+      path: "review/pass3/story/" + n + ".png",
     });
   };
   const walk = async (k, ms) => {
@@ -78,6 +80,8 @@ try {
       );
     })
   );
+  await key("Escape");
+  await btn("switch");
   await shot("note");
   await key("e");
   await shot("entrance");
@@ -295,8 +299,9 @@ try {
       const gains = await p.evaluate(() =>
         window.buses.map((g) => g.gain.value)
       );
-      assert.equal(gains.length, 6);
-      assert(gains.every((v) => v < 0.001));
+      assert.equal(gains.length, 10);
+      assert(gains.slice(0, 6).every((v) => v < 0.001));
+      assert(gains.slice(6).every((v) => v > 0.001));
       await walk("a", 940);
       await walk("w", 780);
       await shot("shortcut");

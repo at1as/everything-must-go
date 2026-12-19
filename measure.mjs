@@ -14,8 +14,9 @@ try {
     };
   });
   await p.goto(process.env.TEST_URL || "http://127.0.0.1:4173/");
-  await p.keyboard.press("e");
-  await p.waitForTimeout(1200);
+  await p.locator("#wide").click();
+  await p.locator("#controls [data-id=home]").waitFor({ state: "visible" });
+  await p.waitForTimeout(500);
   await p.keyboard.down("w");
   const stats = await p.evaluate(async () => {
     const values = [],

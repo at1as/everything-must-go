@@ -108,24 +108,26 @@ export function effect(id: string, i = 5) {
     note(3500, 0.09, 0.2, 0.028, "noise");
   }
   if (id === "wind") note(860, 1.1, 0.055, 0, "triangle", out, 84);
-  if (id === "gate") {
-    if (i < 3) note([136, 98, 177][i], 1.75, 0.09, 0, "triangle", d, 32);
-    if (i === 0) note(2300, 0.37, 0.13, 0.31, "noise", d);
-    if (i === 2)
-      for (let j = 0; j < 14; j++)
-        note(2900, 0.075, 0.14, j * 0.049, "noise", d);
-    if (i === 3) {
-      note(3300, 0.09, 0.24, 2.68, "noise", d);
-      note(1870, 0.11, 0.098, 2.68, "triangle", d);
-    }
-    if (i >= 4) note(i === 5 ? 1150 : 430, 0.23, 0.13, 0, "sine", d);
-    for (let j = 0; j < 28; j++) {
-      note(1800, 0.17, 0.14, 0.45 + j * 0.066, "noise", d);
-      note(133 + (j % 3) * 22, 0.15, 0.09, 0.46 + j * 0.066, "triangle", d);
-    }
-    for (let j = 0; j < 2; j++) {
-      note(120, 0.51, 0.29, 2.28 + j * 0.12, "triangle", d, 42);
-      note(3200, 0.34, 0.25, 2.28 + j * 0.12, "noise", d);
+  if (id === "stamp" || id === "land") {
+    note(143, 0.37, 0.26, 0, "triangle", d, 36);
+    note(2400, 0.21, 0.18, 0.018, "noise", d);
+    if (i === 3) note(1880, 0.13, 0.06, 0.21, "triangle", d);
+  }
+  if (id === "bell") {
+    note(1100, 0.85, 0.074, 0, "sine", d);
+    note(1650, 0.94, 0.043, 0.045, "sine", d);
+  }
+  if (id === "gate" || id === "lift") {
+    const up = id === "lift";
+    const tone = [136, 98, 177, 720, 430, 1150, 280, 810, 362, 940][i];
+    note(up ? 66 : tone, 1.23, 0.08, 0, "triangle", d, up ? tone : 52);
+    if (i === 0 || i === 6 || i === 8) note(1700, 0.44, 0.16, 0.16, "noise", d);
+    if (i === 7) effect("stamp", i);
+    if (i === 9) effect("bell", i);
+    for (let j = 0; j < 22; j++) {
+      const k = up ? 21 - j : j;
+      note(1850, 0.14, 0.099, 0.09 + j * 0.067, "noise", d);
+      note(110 + (k % 3) * 20, 0.12, 0.056, 0.108 + j * 0.067, "triangle", d);
     }
   }
   if (id === "door") {
@@ -238,6 +240,17 @@ export function sound(
     if (k === 15) note(3300, 0.46, 0.18, delay, "noise", channels[2].gain);
 
     if (k === 7) note(360, 1.5, 0.046, delay, "triangle", channels[5].gain, 75);
+    if (k === 3 || k === 19)
+      note(3200, 0.37, 0.068, delay, "noise", channels[6].gain);
+    if (k === 5) {
+      note(185, 0.19, 0.11, delay, "triangle", channels[7].gain, 43);
+      note(1650, 0.16, 0.17, delay, "noise", channels[7].gain);
+    }
+    if (k === 11)
+      for (let j = 0; j < 7; j++)
+        note(2100, 0.16, 0.07, delay + 0.08 * j, "noise", channels[8].gain);
+    if (k % 4 === 0) note(6400, 2, 0.043, delay, "noise", channels[9].gain);
+    if (k === 29) note(1040, 0.68, 0.04, delay, "sine", channels[9].gain);
     if (beat % 128 === 80) note(126, 5, 0.33, delay, "noise");
     beat++;
     next += [0.266, 0.216, 0.324][tr];

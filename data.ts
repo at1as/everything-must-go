@@ -5,6 +5,10 @@ export const shops = [
   ["Électronique Minuit", "◷", "#80baff", "Clock", "tick", "watch"],
   ["Face B", "♫", "#78d9af", "Music", "hook", "station"],
   ["Vidéo du Pin", "▶", "#ff934f", "Video", "tape", "shelf"],
+  ["Librairie Lune", "❧", "#ceb0ff", "Books", "paper", "books"],
+  ["Bureau de poste", "✉", "#ff8482", "Email", "stamp", "mail"],
+  ["Presse du soir", "▤", "#b0e27e", "News", "press", "paper"],
+  ["Chez Rita", "♨", "#ffc261", "Uber Eats", "grill", "diner"],
 ].map(([name, mark, color, app, sound, action], i) => ({
   name,
   mark,
@@ -14,8 +18,26 @@ export const shops = [
   action,
   i,
   side: i % 2 ? 1 : -1,
-  z: Math.floor(i / 2) * 6 - 8,
+  // Keep Pass 1 and 2 IDs stable. New pairs extend the hall toward the métro.
+  z: i < 6 ? Math.floor(i / 2) * 6 - 8 : -14 - Math.floor((i - 6) / 2) * 6,
 }));
+export const directoryOrder = [...shops].sort(
+  (a, b) => a.z - b.z || a.side - b.side
+);
+export const tour = [5, 4, 2, 3, 1, 0, 6, 7, 9, 8];
+export const farEnd = directoryOrder[0].z - 2.8;
+export const experiences = [
+  "Plan a trip",
+  "Play Verglas",
+  "Take a photo strip",
+  "Wind the watch",
+  "Try the headphones",
+  "Browse the tapes",
+  "Read a book",
+  "Send a postcard",
+  "Read the evening edition",
+  "Order at the counter",
+];
 export const tracks = ["Rue des Pins", "Taxi de nuit", "Décembre en juin"];
 export const films = [
   [
@@ -100,6 +122,15 @@ export const films = [
 }));
 export const fresh = () => ({
   version: 1,
+  book: 0,
+  page: 0,
+  letter: 0,
+  sent: -1,
+  dish: 0,
+  order: -1,
+  delivery: -1,
+  edition: 0,
+  destination: -1,
   spent: 0,
   paidFrom: 1500,
   best: -1,
@@ -121,7 +152,8 @@ export const fresh = () => ({
   playing: false,
 });
 export type State = ReturnType<typeof fresh>;
-export function restore(raw: string) {
+export const walkSave = () => ({ ...fresh(), adult: true });
+export function restore(raw: string, walk = false) {
   try {
     const s: State = JSON.parse(raw);
     if (
@@ -140,7 +172,7 @@ export function restore(raw: string) {
       s.plays.every(Number.isFinite) &&
       Array.isArray(s.apps) &&
       s.apps.every((i) => Number.isInteger(i) && !!shops[i]) &&
-      (!s.adult || s.rental >= 0) &&
+      (walk ? s.adult && s.rental === -1 : !s.adult || s.rental >= 0) &&
       (!s.playing || s.song >= 0) &&
       new Set(s.apps).size === s.apps.length &&
       (s.adult || !s.apps.length) &&
@@ -148,6 +180,21 @@ export function restore(raw: string) {
       s.carry !== 1
     ) {
       const result = { ...fresh(), ...s };
+      for (const k of [
+        "dish",
+        "book",
+        "letter",
+        "sent",
+        "order",
+        "delivery",
+        "edition",
+        "destination",
+        "page",
+      ] as const) {
+        const first = fresh()[k];
+        if (!Number.isInteger(result[k]) || result[k] < first || result[k] > 2)
+          result[k] = first;
+      }
       for (const k of ["strip", "recent", "snap"] as const)
         if (
           typeof result[k] !== "string" ||
@@ -170,7 +217,7 @@ export function restore(raw: string) {
       return result;
     }
   } catch {}
-  return fresh();
+  return walk ? walkSave() : fresh();
 }
 export function install(s: State, i: number, clear: boolean) {
   if (
@@ -186,6 +233,13 @@ export function install(s: State, i: number, clear: boolean) {
     if (s.song < 0) s.song = s.favourite;
     s.playing = true;
   }
+  return true;
+}
+export function uninstall(s: State, i: number) {
+  const slot = s.apps.indexOf(i);
+  if (!s.adult || slot < 0) return false;
+  s.apps.splice(slot, 1);
+  if (i === 4) s.playing = false;
   return true;
 }
 export const done = (s: State) =>

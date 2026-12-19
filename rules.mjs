@@ -2,6 +2,10 @@ import assert from "node:assert/strict";
 import {
   fresh,
   install,
+  uninstall,
+  directoryOrder,
+  tour,
+  walkSave,
   restore,
   done,
   spend,
@@ -23,7 +27,7 @@ const s = fresh();
 assert(!install(s, 4, true));
 Object.assign(s, { rental: 2, adult: true, favourite: 2 });
 assert(!install(s, 5, false));
-assert(!install(s, 6, true));
+assert(!install(s, shops.length, true));
 assert(install(s, 5, true));
 assert(!install(s, 5, true));
 assert(!done(s));
@@ -47,9 +51,30 @@ assert.deepEqual(
     ["Clock", 1, -2],
     ["Music", -1, 4],
     ["Video", 1, 4],
+    ["Books", -1, -14],
+    ["Email", 1, -14],
+    ["News", -1, -20],
+    ["Uber Eats", 1, -20],
   ]
 );
-for (let mask = 0; mask < 64; mask++) {
+assert.deepEqual(
+  directoryOrder.map((s) => s.i),
+  [8, 9, 6, 7, 0, 1, 2, 3, 4, 5]
+);
+assert.deepEqual(
+  [...tour].sort((a, b) => a - b),
+  shops.map((s) => s.i)
+);
+assert.deepEqual(restore("{}", true), walkSave());
+assert.deepEqual(
+  restore(
+    JSON.stringify({ ...walkSave(), book: "x", letter: -1, sent: 6, page: 54 }),
+    true
+  ),
+  walkSave()
+);
+assert.deepEqual(restore(JSON.stringify(s), true), walkSave());
+for (let mask = 0; mask < 2 ** shops.length; mask++) {
   const run = {
     ...fresh(),
     adult: true,
@@ -67,6 +92,26 @@ for (let mask = 0; mask < 64; mask++) {
     assert(!install(run, i, false));
     assert(install(run, i, true));
     assert(!install(run, i, true));
+  }
+  const walk = { ...walkSave(), page: 2, book: 1, sent: 2, order: 0 };
+  for (const i of ids) assert(install(walk, i, true));
+  assert.deepEqual(restore(JSON.stringify(walk), true), walk);
+  assert.deepEqual(walk.apps, ids);
+  for (const { i } of shops) {
+    const open = restore(JSON.stringify(walk), true);
+    const wasInstalled = ids.includes(i);
+    assert.equal(uninstall(open, i), wasInstalled);
+    assert(!uninstall(open, i));
+    if (i === 4) assert(!open.playing);
+    assert.deepEqual(
+      open.apps,
+      ids.filter((j) => j !== i)
+    );
+    assert(install(open, i, true));
+    assert.equal(open.page, 2);
+    assert.equal(open.sent, 2);
+    assert.equal(open.order, 0);
+    assert.deepEqual(restore(JSON.stringify(open), true), open);
   }
   assert.deepEqual(run.apps, ids);
   assert(done(run));
@@ -102,4 +147,6 @@ for (const k of [
 ])
   delete legacy[k];
 assert.deepEqual(restore(JSON.stringify(legacy)), s);
-console.log("PASS floor plan, 64 subsets, legacy save, cash reserve");
+console.log(
+  "PASS floor plan, 1024 subsets in each mode and all reversible transitions, legacy save, cash reserve"
+);

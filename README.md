@@ -1,69 +1,59 @@
 # Everything Must Go
 
-Friday night at Les Galeries du Pin, Montréal. A local first-person game for desktop Chrome with WebGL2.
+You’re standing outside a video store in Montréal. Install Video and watch the shop close. How much of Les Galeries du Pin belongs on your phone?
 
 ## Play
 
-Use Node 22.14 and the installed Google Chrome. From this checkout run
+Use desktop Chrome with WebGL2. Start with **Install Video**. The sign lands on the phone, the lights go out and a shutter drops. Try **Next shop** to cross the hall, or **Uninstall Video** to bring the store back. Choose **Go inside** to look around. Click a case, sleeve or counter. **Step outside** takes you back to the sign.
+
+The phone follows the same floor plan as the directory at the entrance. An outline is a shop you can walk to. A coloured square opens the app. Choose **Phone → Uninstall…** and pick any app to walk to its old address and reopen the shop. **View mall** takes you back to the entrance at any time. You can leave any combination of shops open.
+
+| Key | Action |
+| --- | --- |
+| E | Install or uninstall at a storefront, interact inside |
+| N | Walk to the next shop |
+| B | Enter an open shop or step outside |
+| WASD | Walk freely |
+| Mouse drag or arrow keys | Look around |
+| Tab | Open or lower the phone or the 1998 note |
+| F / R / C | Flip a case, read the large print or revisit a carried tape |
+| Esc | Back or pause |
+
+Use the menu in the top right for **Friday Night, 1998**, the original story with Jo. You have $15, a movie to rent and a bus to catch. It has a separate save. Settings include mute, captions, reduced motion, quality and sensitivity.
+
+## Shops
+
+| Toward the métro | On the phone | Try this |
+| --- | --- | --- |
+| Vidéo du Pin | Video | Find the one tape that’s always out |
+| Face B | Music | Try the headphones and take a mixtape |
+| Photo Minute | Camera | Keep a strip, then shoot the same view after the shutters fall |
+| Électronique Minuit | Clock | Wind the watch and stop it blind at ten seconds |
+| Arcade 25¢ | Games | Brake a bus on ice in Verglas |
+| Voyages Atlas | Maps | Pick a rail ticket and follow the shortcut on the map |
+| Librairie Lune | Books | Turn a page of *Under the City* and find your bookmark on the phone |
+| Bureau de poste | Email | Stamp a postcard and check Jo’s reply |
+| Chez Rita | Uber Eats | Try the poutine, then send Jo a meal |
+| Presse du soir | News | Compare headlines before and after closing the shops |
+
+Everything happens in the game. Messages, orders, tickets, media and photographs are local simulations. No account, network service, webcam or payment is involved.
+
+## Run locally
+
+Use Node 22.14, npm and an installed copy of Google Chrome.
 
 ```sh
 npm ci
 npm run build
-npm run preview -- --host 127.0.0.1 --strictPort
+npm run preview -- --host 127.0.0.1 --port 4173 --strictPort
 ```
 
-Open [the production preview](http://127.0.0.1:4173/). For development use `npm run dev -- --host 127.0.0.1`. The static build lives in `dist/` with relative paths. Serve it over HTTP. Saves belong to the browser origin, so changing ports gives you a different save.
+Open [the preview](http://127.0.0.1:4173/). For development use `npm run dev -- --host 127.0.0.1`. To make a portable HTML file after building, run `node standalone.mjs` and open `dist/Everything-Must-Go.html` in Chrome. The browser stores progress separately for each origin. A file opened directly can have its own save.
 
-Walk straight to the first pair of shops. On your right, look under NOUVEAUTÉS. Aim the small dot at a cover, press E, and flip it with F. Carry a favourite and keep looking. When you're ready, find CAISSE by the window. Across the hall, aim at a sleeve to listen.
+## Test
 
-| Control | Action |
-| --- | --- |
-| WASD | Walk |
-| Drag on the scene or use arrow keys | Look |
-| Click empty space | Capture mouse if Chrome allows it |
-| E or click | Interact with the object under the centre dot |
-| F, drag or left/right arrows | Turn case |
-| R | Toggle large print |
-| C | Revisit carried case |
-| Tab | Note or phone |
-| Esc | Back out, release mouse or pause |
-
-Use the pause menu for audio, captions, motion, rendering quality, sensitivity and starting over. The first gesture starts sound.
-
-## Checks
-
-With the production preview still running, use a second terminal with the same Node PATH.
-
-```sh
-npm test
-node measure.mjs
-node --experimental-strip-types rules.mjs
-```
-
-The first command drives local Chrome via Playwright, advances the browser clock for repeatable movement, and writes 1440 × 900 screenshots to review/pass2. It uses a disposable profile. The second takes a short real-time frame and Web Audio sample while walking and checks mute. The third exercises save recovery and install rules with Node 22. See the handoff for scope and results.
+With the preview running, run `npm test` and `node measure.mjs`. Set `TEST_URL` to use a different preview, including the trailing slash. The browser tests use disposable profiles and write screenshots to `review/pass3/`.
 
 ## Credits
 
-Three.js is bundled under the [MIT licence](public/THREE-LICENSE.txt). Vite, TypeScript, type declarations and Playwright are development and test tools. The drawings, texture generation, music and sounds are original to this project. Fonts use the local browser's system faces. No asset service or runtime network dependency is required.
-
-## Pass 2 review
-
-To keep the previous build running, use Node 22 as above and a separate output folder and port.
-
-```sh
-npm run build -- --outDir dist-pass2
-npm run preview -- --host 127.0.0.1 --port 4174 --strictPort --outDir dist-pass2
-```
-
-In another terminal with the same PATH, run
-
-```sh
-export TEST_URL=http://127.0.0.1:4174/
-node --experimental-strip-types rules.mjs
-npm test
-node measure.mjs
-```
-
-Both Chrome checks default to port 4173 when TEST_URL is unset. Include the trailing slash. The browser suite writes captures under review/pass2. The saved game on 4173 remains separate.
-
-Walk past the music and video stores and turn toward either counter. Aim at the merchandise and press E. At the arcade, Space or a click starts a round and brakes once per stop. At Minuit, click the crown and pushers or use the buttons beneath the watch. Space starts and stops it. The blind challenge starts immediately. On the map, choose a destination and keep the diagram in view as you walk. Reopen the map to put it away. Tab brings back keepsakes with the note or on the phone.
+Three.js is bundled under the [MIT licence](public/THREE-LICENSE.txt). Vite, TypeScript, type declarations and Playwright are development and test tools. Drawings, texture generation, music and sounds are original to this project. Fonts come from the browser. The restaurant app is a fictional use of the name Uber Eats and has no connection to the service.

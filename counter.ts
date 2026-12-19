@@ -1,4 +1,5 @@
-import { shops, spend, balance, type State } from "./data";
+import { shops, directoryOrder, spend, balance, type State } from "./data";
+import { removeButton, travel } from "./neighbours";
 import { effect } from "./audio";
 import { cam, draw, renderer, held } from "./world";
 import { ice, dial, plan } from "./toys";
@@ -24,7 +25,7 @@ bell.id = "alarm";
 document.body.append(bell);
 let id = -1,
   app = false,
-  goal = 6,
+  goal = shops.length,
   guiding = false,
   started = -1,
   heat = 0,
@@ -43,10 +44,19 @@ let exposure = -1,
   strip = document.createElement("canvas");
 strip.width = 440;
 strip.height = 960;
+export function removeTool(i: number) {
+  if (i === 3) {
+    alarm = running = -1;
+    elapsed = 0;
+    blind = false;
+    bell.textContent = "";
+  }
+  if (i === 0) guiding = false;
+}
 export function resetTools() {
   alarm = -1;
   bell.textContent = "";
-  goal = 6;
+  goal = shops.length;
   guiding = false;
   running = started = exposure = -1;
   elapsed = seconds = winding = 0;
@@ -150,6 +160,7 @@ function paint(s: State) {
   if (app) title = shops[id].app;
   if (id === 0) {
     h =
+      travel(s, app) +
       '<canvas width="500" height="640"></canvas><div class="dest">' +
       [...shops.map((a) => a.name), "Bus stop"]
         .map((n, j) => btn("go" + j, (goal === j ? "✓ " : "") + n))
@@ -227,7 +238,8 @@ function paint(s: State) {
     h +
     '<div id="feedback"></div>' +
     (app ? btn("home", "Home") : "") +
-    btn("close", "Close");
+    btn("close", "Close") +
+    (app ? removeButton(id) : "");
   if (id === 3 && !app) {
     ui.querySelector("canvas")!.onclick = (e) => {
       const rect = (e.target as HTMLCanvasElement).getBoundingClientRect();
@@ -250,7 +262,11 @@ function paint(s: State) {
       const u = (e.clientX - rect.left) / rect.width,
         v = (e.clientY - rect.top) / rect.height;
       const index =
-        v > 0.9 ? 6 : 2 * Math.floor((v * 640 - 36) / 150) + Number(u > 0.5);
+        v > 0.9
+          ? shops.length
+          : directoryOrder[
+              2 * Math.floor((v * 640 - 41) / 96) + Number(u > 0.5)
+            ]?.i;
       if (v > 0.9 || u < 0.32 || u > 0.68)
         ui.querySelector<HTMLButtonElement>(
           "[data-id=go" + index + "]"
@@ -284,8 +300,12 @@ export function toolAction(a: string, s: State, save: () => void) {
   const t = time();
   if (["old", "recent", "showPic"].includes(a))
     album = a === "showPic" ? "snap" : a;
+  if (a.startsWith("trip")) {
+    s.destination = +a.slice(-1);
+    effect(app ? "chime" : "print");
+  }
   if (a.startsWith("go")) {
-    goal = +a.slice(-1);
+    goal = Number(a.slice(2));
     effect(app ? "chime" : "fold");
     if (app) guiding = true;
   }

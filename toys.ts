@@ -214,7 +214,7 @@ export function plan(
   c.fillStyle = paper ? "#f7e9bf" : "#132532";
   c.fillRect(0, 0, 500, 640);
   const X = (x: number) => 250 + x * 32,
-    Z = (z: number) => 310 + z * 25;
+    Z = (z: number) => 409 + z * 16;
   function line(points: number[][], color: string, w: number) {
     c.beginPath();
     for (const [x, z] of points) c.lineTo(X(x), Z(z));
@@ -233,9 +233,9 @@ export function plan(
     const u = s.side === 1 ? 344 : 6,
       y = Z(s.z);
     c.fillStyle = apps.includes(s.i) ? "#858686" : s.color;
-    c.fillRect(u, y - 60, 150, 120);
-    text(s.mark, u + 75, y - 1, 39, "#182336");
-    text(s.name, u + 75, y + 32, 19, "#182336");
+    c.fillRect(u, y - 42, 150, 84);
+    text(s.mark, u + 75, y - 3, 34, "#182336");
+    text(s.name, u + 75, y + 26, 18, "#182336");
   }
   line(
     [
@@ -245,8 +245,8 @@ export function plan(
     ink,
     10
   );
-  text("Répertoire", 78, 502, 18);
-  text("Raccourci", 80, 548, 21, path);
+  text("Répertoire", 78, 540, 18);
+  text("Raccourci", 80, 595, 21, path);
   line(
     [
       [-3.5, 9.32],

@@ -1,7 +1,25 @@
-import { balance } from "./data";
+import { balance, experiences, uninstall, walkSave } from "./data";
+import { browse, browseAction, removeButton } from "./neighbours";
+import {
+  initWalk,
+  go,
+  drawWalk,
+  slots,
+  nextShop,
+  destination,
+  advance,
+  insideShop,
+  transfer,
+  walking,
+  viewingHall,
+  freeLook,
+  listenWalk,
+} from "./walk";
+import "./walk.css";
 import {
   openTool,
   resetTools,
+  removeTool,
   toolFrame,
   toolAction,
   keepsakes,
@@ -32,7 +50,8 @@ function load(k: string) {
     return "";
   }
 }
-let s = restore(load("pin1")),
+let story = load("pinMode") === "story",
+  s = story ? restore(load("pin1")) : restore(load("pinWalk"), true),
   opt = {
     mute: false,
     captions: false,
@@ -48,7 +67,8 @@ try {
 opt.sensitivity = Math.max(0.25, Math.min(2, opt.sensitivity));
 function save() {
   try {
-    localStorage.setItem("pin1", JSON.stringify(s));
+    localStorage.setItem(story ? "pin1" : "pinWalk", JSON.stringify(s));
+    localStorage.setItem("pinMode", story ? "story" : "walk");
     localStorage.setItem("pinSettings", JSON.stringify(opt));
   } catch {}
 }
@@ -80,9 +100,15 @@ function caption(t: string) {
 let unfold = false;
 function reset() {
   resetTools();
+  initWalk(s);
   unfold = true;
   closing.clear();
   places.forEach((p, i) => (p.progress = s.apps.includes(i) ? 1 : 0));
+  if (!story) {
+    syncPose();
+    show("");
+    return;
+  }
   pos.set(0, 1.58, 10.48);
   yaw = 0;
   pitch = -0.045;
@@ -113,28 +139,12 @@ const receipt = () =>
   "\nRENDU           $" +
   ((s.paidFrom - 349) / 100).toFixed(2) +
   "\n\nRETOUR      20 DÉC 1998\n ||| || ||||| | ||| ||\n       MERCI !</pre>";
-const clear = () => Math.abs(pos.x) < 2.13 && pos.z < 10.9 && pos.z > -10;
-const home = () =>
-  "<section>" +
-  shops
-    .map(({ i, mark, color, app }) =>
-      s.apps.includes(i)
-        ? '<button style="background:' +
-          color +
-          '" data-id="app' +
-          i +
-          '">' +
-          mark +
-          "<small>" +
-          app +
-          "</small></button>"
-        : "<span></span>"
-    )
-    .join("") +
-  "</section>";
+const clear = () => Math.abs(pos.x) < 2.55 && pos.z < 11.7 && pos.z > -23;
+const home = (removing = false) => slots(s, false, removing, story);
 const player = () =>
   s.song >= 0 ? btn("play", (s.playing ? "Ⅱ  " : "▶  ") + tracks[s.song]) : "";
 function show(m: string) {
+  if (m === "app" && app >= 6) m = "neighbour";
   if (m === "app" && app < 4) m = "tool";
   if (m === "tool") hint = 0;
   if (m !== "note") unfold = false;
@@ -148,6 +158,7 @@ function show(m: string) {
   if (m && m !== "note" && document.pointerLockElement)
     document.exitPointerLock();
   ui.className = "";
+  ui.scrollTop = 0;
   let h = "",
     back = btn("back", "Back"),
     close = btn("close", "Close");
@@ -191,7 +202,9 @@ function show(m: string) {
           f.note +
           "</i></p>"
         : "<b>" + avail + "</b><br>") +
+      (!story ? btn("prevFilm", "←") : "") +
       btn("flip", m === "read" ? "Case" : "Flip · F") +
+      (!story ? btn("nextFilm", "→") : "") +
       (m === "read" ? "" : btn("read", "Large type · R")) +
       btn(
         "take",
@@ -240,7 +253,11 @@ function show(m: string) {
         : "<small>Lise’s pick   /   Rue des Pins</small>") +
       btn("close", "Hang up");
   }
-  if (["message", "home", "offers", "offer", "app", "reveal"].includes(m)) {
+  if (
+    ["message", "home", "manage", "offers", "offer", "app", "reveal"].includes(
+      m
+    )
+  ) {
     ui.className = "phone" + (m === "reveal" ? " align" : "");
     const shop = shops[app];
     h = "<header><strong>18:42</strong> Fri 18 Dec 2026　 ▰</header>";
@@ -253,9 +270,21 @@ function show(m: string) {
           : "") +
         btn("home", "Home") +
         close;
+    if (m === "manage")
+      h +=
+        '<div class="homeTitle">Uninstall an app</div><small>Pick an app to reopen its shop.</small>' +
+        home(true) +
+        btn("home", "Cancel") +
+        close;
     if (m === "home")
       h +=
+        '<div class="homeTitle">Les Galeries du Pin</div><small>' +
+        (story
+          ? "Choose a shop to get its app."
+          : "Tap a shop to walk there or an app to open it.") +
+        "</small>" +
         home() +
+        (s.apps.length ? btn("manage", "Uninstall…") : "") +
         (s.apps.includes(4)
           ? player()
           : s.mix >= 0
@@ -263,10 +292,12 @@ function show(m: string) {
             : "") +
         (s.movie >= 0 ? "<small>▶ " + films[s.movie].title + "</small>" : "") +
         "<p>" +
-        (s.apps.length < 6 ? btn("offers", "Get apps") : "") +
+        (story && s.apps.length < shops.length
+          ? btn("offers", "Get apps")
+          : "") +
         keepsakes(s) +
         (s.pocket && !s.apps.includes(0) ? btn("atlas", "Pocket map") : "") +
-        btn("message", "Jo") +
+        (story ? btn("message", "Jo") : btn("hall", "View the mall")) +
         close +
         "</p>";
     if (m === "offers")
@@ -294,11 +325,18 @@ function show(m: string) {
               "Shoot here or revisit the old angle.",
               "Precision stopwatch and blind ten-second challenge.",
             ][app]
-          : app === 4
-            ? "Identify & play<br>“" +
-              tracks[s.favourite] +
-              "” in full fidelity."
-            : "Watch any film instantly.<br>Even Below the Sound.") +
+          : app >= 6
+            ? [
+                "Your bookmark, on any page.",
+                "Send Jo a note in seconds.",
+                "Local headlines as they happen.",
+                "Order from Rita’s without leaving home.",
+              ][app - 6]
+            : app === 4
+              ? "Identify & play<br>“" +
+                tracks[s.favourite] +
+                "” in full fidelity."
+              : "Watch any film instantly.<br>Even Below the Sound.") +
         "</p>" +
         (clear()
           ? btn("install", "Install")
@@ -321,6 +359,7 @@ function show(m: string) {
           .join("") +
         "<p>" +
         (app === 4 ? player() : "") +
+        removeButton(app) +
         btn("home", "Home") +
         close +
         "</p>";
@@ -350,7 +389,11 @@ function show(m: string) {
   } else ui.style.background = "";
   if (m === "pause")
     h =
-      "<h2>Les Galeries du Pin</h2><p>WASD walk · Mouse or arrows look<br>E interact · Tab " +
+      "<h2>Everything Must Go</h2>" +
+      (story
+        ? "<p>Friday Night · " + (s.adult ? "2026" : "1998") + "</p>"
+        : "<p>Install a shop’s app to close it. Uninstall it to bring the shop back.</p><small>N next shop · B go inside or step out</small>") +
+      "<p>WASD walk · Mouse or arrows look<br>E interact · Tab " +
       (s.adult ? "phone" : "note") +
       " · C carried tape</p>" +
       (["mute", "captions", "reduced", "low"] as const)
@@ -366,10 +409,14 @@ function show(m: string) {
       opt.sensitivity +
       '"></label>' +
       btn("close", "Resume") +
+      btn("switch", story ? "Walk the mall" : "Friday Night, 1998 · Story") +
       btn("new", "New game…");
   if (m === "new")
     h =
-      "Start over in 1998?<p>" +
+      (story
+        ? "Start over in 1998?"
+        : "Reopen all shops and reset this walk? Your story save stays safe.") +
+      "<p>" +
       btn("reset", "Erase & restart") +
       back +
       "</p>";
@@ -381,6 +428,7 @@ function show(m: string) {
       btn("again", "Replay 2026");
   }
   ui.innerHTML = h;
+  if (m === "neighbour") browse(s, app, s.apps.includes(app));
   if (m === "tool") {
     openTool(s, app, s.apps.includes(app));
     save();
@@ -392,11 +440,95 @@ function inspect(i: number) {
   rotation = angle = -0.12;
   show("inspect");
 }
-function act(a: string) {
+function syncPose() {
+  yaw = cam.rotation.y;
+  pitch = cam.rotation.x;
+}
+function route(i: number, enter = false, callback?: () => void) {
+  show("");
+  if (document.pointerLockElement) document.exitPointerLock();
+  go(i, enter, opt.reduced, callback);
+  syncPose();
+}
+function change(i: number, add: boolean) {
+  const since = closing.get(i);
+  if (
+    !(add ? install(s, i, story ? clear() : insideShop() < 0) : uninstall(s, i))
+  )
+    return false;
+  const duration = opt.reduced ? 0.22 : 1.7;
+  // Smoothstep is symmetric, so reversing mid-shutter retains its position.
+  closing.set(
+    i,
+    since === undefined
+      ? clock
+      : clock - Math.max(0, duration - (clock - since))
+  );
+  effect(add ? "gate" : "lift", i);
+  caption((add ? "Shutter lowering · " : "Shutter rising · ") + shops[i].name);
+  if (i === 4) restart();
+  if (!add) removeTool(i);
+  if (!story) transfer(i, add, opt.reduced);
+  save();
+  return true;
+}
+function browseRoom(i: number): void {
+  const pointed = aim();
+  if (pointed) return use(pointed);
+  if (i === 4) return act("track0");
+  if (i === 5) return inspect(s.carry >= 0 ? s.carry : 0);
+  if (i >= 0) act(shops[i].action);
+}
+function act(a: string): void {
   const j = Number(a.slice(-1));
+  if (a === "switch") {
+    save();
+    story = !story;
+    s = story ? restore(load("pin1")) : restore(load("pinWalk"), true);
+    save();
+    reset();
+    return;
+  }
+  if (a.startsWith("remove")) {
+    if (!s.apps.includes(j)) return;
+    if (story) {
+      change(j, false);
+      return show("");
+    }
+    return route(j, false, () => change(j, false));
+  }
+  if (!story) {
+    const i = destination(yaw);
+    if (a === "hall") return route(-1);
+    if (a.startsWith("visit")) return route(j);
+    if (a === "next" || a === "previous")
+      return route(nextShop(yaw, a === "next" ? 1 : -1));
+    if (a === "toggle" && i >= 0 && !closing.has(i)) {
+      const add = !s.apps.includes(i);
+      return route(i, false, () => change(i, add));
+    }
+    if (a === "enter" && i >= 0 && !s.apps.includes(i) && !closing.has(i))
+      return route(i, true);
+    if (a === "stepout" && insideShop() >= 0) return route(insideShop());
+    if (a === "browse") return browseRoom(insideShop());
+    if (a === "use") return use(aim());
+  } else if (a.startsWith("visit")) {
+    app = j;
+    return show("offer");
+  }
+  if (mode === "neighbour" && !["back", "close", "home"].includes(a)) {
+    browseAction(s, app, a);
+    save();
+    return;
+  }
   if (mode === "tool" && !["back", "close", "home"].includes(a))
     return toolAction(a, s, save);
   const shop = shops.find((sh) => sh.action === a);
+  if (shop && shop.i >= 6) {
+    app = shop.i;
+    effect("fold");
+    return show("neighbour");
+  }
   if (shop && shop.i < 4) {
     app = shop.i;
     effect(app === 0 ? "fold" : "push");
@@ -415,6 +547,10 @@ function act(a: string) {
     if (mode === "inspect" || mode === "read") effect("close");
     return show("");
   }
+  if (a === "prevFilm" || a === "nextFilm")
+    return inspect(
+      (item + films.length + (a === "prevFilm" ? -1 : 1)) % films.length
+    );
   if (a === "flip") {
     if (mode === "read") return show("inspect");
     angle += Math.PI;
@@ -465,12 +601,7 @@ function act(a: string) {
     return show("app");
   }
   if (a === "install") {
-    if (mode === "offer" && install(s, app, clear())) {
-      closing.set(app, clock);
-      if (app === 4) restart();
-      save();
-      return show("app");
-    }
+    if (mode === "offer" && change(app, true)) return show("app");
     return;
   }
   if (a.startsWith("pick")) {
@@ -517,7 +648,7 @@ function act(a: string) {
   }
   if (a === "again" || a === "reset") {
     const { rental, favourite, paidFrom, best, strip, wound, pocket } = s;
-    s = fresh();
+    s = story ? fresh() : walkSave();
     if (a === "again")
       Object.assign(s, {
         rental,
@@ -550,6 +681,7 @@ function act(a: string) {
   }
   show(a);
 }
+listenWalk(act);
 ui.onclick = (e) => {
   const b = (e.target as HTMLElement).closest("button");
   if (b) act(b.dataset.id!);
@@ -559,8 +691,8 @@ ui.oninput = (e) => {
   opt.sensitivity = +(e.target as HTMLInputElement).value;
   save();
 };
-function use() {
-  const a = aim();
+function use(a = aim()) {
+  if (!story && a === "exit") return show("home");
   if (!a) return;
   if (/^\d$/.test(a)) inspect(+a);
   else if (a === "exit") show("leave");
@@ -582,7 +714,19 @@ onkeydown = (e) => {
     k.startsWith("arrow")
   )
     e.preventDefault();
-  if (e.repeat) return;
+  if (e.repeat || (!story && walking())) return;
+  if (!mode && !story) {
+    const room = insideShop();
+    if (k === "n") return act("next");
+    if (k === "b") return act(room >= 0 ? "stepout" : "enter");
+    if (k === "e") {
+      if (room >= 0) return browseRoom(room);
+      if (aim() && destination(yaw) < 0) return use();
+      if (destination(yaw) < 0) return show("home");
+      return act("toggle");
+    }
+    if ("wasd".includes(k) || k.startsWith("arrow")) freeLook();
+  }
   if (k === "tab" && mode !== "end") {
     if (["lower", "reveal"].includes(mode))
       return show(mode === "lower" ? "reveal" : "lower");
@@ -626,7 +770,7 @@ onblur = () => {
 };
 onpointerdown = (e) => {
   gesture();
-  if (e.target !== canvas) return;
+  if (e.target !== canvas || (!story && walking())) return;
   if (mode === "inspect") {
     drag = true;
     return;
@@ -639,9 +783,20 @@ onpointerdown = (e) => {
     wait = 0;
   }
 };
-onpointerup = () => {
+onpointerup = (e) => {
   if (look && !mode && wait < 5) {
-    if (aim()) use();
+    if (!story) {
+      const pick = aim(
+        (e.clientX / innerWidth) * 2 - 1,
+        1 - (e.clientY / innerHeight) * 2
+      );
+      if (pick) use(pick);
+      else if (insideShop() >= 0) browseRoom(insideShop());
+      else if (destination(yaw) >= 0)
+        act(
+          s.apps.includes(destination(yaw)) ? "app" + destination(yaw) : "enter"
+        );
+    } else if (aim()) use();
     else canvas.requestPointerLock()?.catch(() => {});
   }
   look = drag = false;
@@ -652,6 +807,7 @@ onmousemove = (e) => {
     return;
   }
   if (!mode && (document.pointerLockElement || look)) {
+    if (!story) freeLook();
     wait += Math.abs(e.movementX) + Math.abs(e.movementY);
     yaw -= e.movementX * 0.002 * opt.sensitivity;
     pitch -= e.movementY * 0.002 * opt.sensitivity;
@@ -666,29 +822,27 @@ function frame(now: number) {
     if (started) hint -= dt;
     if (unfold && mode === "note" && hint < 4) show("");
     for (const [i, when] of closing) {
-      const elapsed = clock - when;
-      if (elapsed > 0.9) {
-        if (!places[i].progress) {
-          effect("gate", i);
-          caption(
-            "Steel shutter rattles · " +
-              ((shops[i].side * 4 - pos.x) * Math.cos(yaw) -
-                (shops[i].z - pos.z) * Math.sin(yaw) >
-              0
-                ? "right"
-                : "left")
-          );
-        }
-        places[i].progress = Math.min(
-          1,
-          0.001 + Math.max(0, elapsed - 1.34) / 1.84
-        );
-        if (places[i].progress === 1) closing.delete(i);
+      const add = s.apps.includes(i);
+      const f = Math.min(1, (clock - when) / (opt.reduced ? 0.22 : 1.7));
+      const eased = f * f * (3 - 2 * f);
+      places[i].progress = add ? eased : 1 - eased;
+      if (f === 1) {
+        closing.delete(i);
+        effect(add ? "land" : "chime", i);
       }
     }
   }
   const key = (k: string) => Number(keys.has(k));
-  if (!mode) {
+  if (!mode && !story && walking()) {
+    const { x, z } = pos;
+    advance(dt);
+    syncPose();
+    stride += Math.hypot(pos.x - x, pos.z - z);
+    if (stride > 1.15 && !opt.reduced) {
+      effect("step");
+      stride = 0;
+    }
+  } else if (!mode) {
     yaw += (key("arrowleft") - key("arrowright")) * dt * 1.6;
     pitch += (key("arrowup") - key("arrowdown")) * dt * 1.3;
     const f = key("w") - key("s"),
@@ -728,26 +882,32 @@ function frame(now: number) {
     closing.has(1)
   );
   animate(clock, s.adult, s.wound);
-  toolFrame(s, mode === "tool", !mode, save);
+  toolFrame(s, mode === "tool", !mode && (story || !viewingHall()), save);
   draw();
   const a = mode ? "" : aim();
   const prompt = a
     ? films[+a]?.title ||
       (
         {
-          atlas: "Unfold pocket map",
+          atlas: "Tickets & pocket map",
           arcade: "Verglas · Brake on ice",
           booth: "Three exposures",
           watch: "Pick up chronograph",
           map: "Directory",
           pay: "Checkout",
-          exit: "Bus stop",
+          exit: story ? "Bus stop" : "Phone",
+          books: experiences[6],
+          mail: experiences[7],
+          paper: experiences[8],
+          diner: experiences[9],
         } as Record<string, string>
       )[a] ||
       "Listen · " + tracks[+a.slice(-1)]
     : "";
-  tip.textContent =
-    mode === "lower"
+  drawWalk(s, mode, yaw, prompt, closing, dt, story);
+  tip.textContent = !story
+    ? ""
+    : mode === "lower"
       ? "Tab   Raise phone"
       : prompt
         ? "E   " + prompt
@@ -756,9 +916,10 @@ function frame(now: number) {
             films[s.carry].title +
             "   ·   Scan at CAISSE or swap on the shelf"
           : "";
-  $("#dot").style.display = mode ? "none" : "block";
+  $("#dot").style.display =
+    mode || (!story && insideShop() < 0) ? "none" : "block";
   intro.textContent =
-    (!mode || mode === "note") && hint > 0
+    story && (!mode || mode === "note") && hint > 0
       ? (s.adult ? "2026" : "18 Dec 1998") +
         "   ·   18:42     /     WASD walk   ·   Drag or arrows look   ·   E interact   ·   Tab " +
         (s.adult ? "phone" : "note") +
