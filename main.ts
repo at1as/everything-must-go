@@ -1,4 +1,14 @@
-import { balance, experiences, uninstall, walkSave } from "./data";
+import {
+  activity,
+  appName,
+  chooseLanguage,
+  dollars,
+  filmText,
+  language,
+  say,
+  type Language,
+} from "./language";
+import { balance, uninstall, walkSave } from "./data";
 import { browse, browseAction, removeButton } from "./neighbours";
 import {
   initWalk,
@@ -18,6 +28,7 @@ import {
 import "./walk.css";
 import {
   openTool,
+  refreshTool,
   resetTools,
   removeTool,
   toolFrame,
@@ -36,7 +47,7 @@ import {
   places,
   free,
 } from "./world";
-import { albums, directory } from "./art";
+import { albums, directory, refreshPrint } from "./art";
 import { sound, start, effect, restart } from "./audio";
 const $ = (s: string) => document.querySelector<HTMLElement>(s)!,
   ui = $("aside"),
@@ -134,15 +145,55 @@ const btn = (id: string, t: string, disabled = false) =>
 const receipt = () =>
   "<pre>    ▶ VIDÉO DU PIN\n    Montréal, QC\n18 DÉC 1998       18:42\n------------------------\n" +
   films[s.rental]?.title +
-  "\n\nLOCATION TTC     $ 3.49\nCOMPTANT        $" +
-  (s.paidFrom / 100).toFixed(2) +
-  "\nRENDU           $" +
-  ((s.paidFrom - 349) / 100).toFixed(2) +
+  "\n\nLOCATION TTC    " +
+  dollars(349).padStart(8) +
+  "\nCOMPTANT        " +
+  dollars(s.paidFrom).padStart(8) +
+  "\nRENDU           " +
+  dollars(s.paidFrom - 349).padStart(8) +
   "\n\nRETOUR      20 DÉC 1998\n ||| || ||||| | ||| ||\n       MERCI !</pre>";
 const clear = () => Math.abs(pos.x) < 2.55 && pos.z < 11.7 && pos.z > -23;
 const home = (removing = false) => slots(s, false, removing, story);
 const player = () =>
   s.song >= 0 ? btn("play", (s.playing ? "Ⅱ  " : "▶  ") + tracks[s.song]) : "";
+function updateLanguage(next?: Language) {
+  if (next && next === language) return;
+  if (next) chooseLanguage(next);
+  document.documentElement.lang = say("en-CA", "fr-CA");
+  document.title = $(".brand").textContent = say(
+    "Everything Must Go",
+    "Tout doit disparaître"
+  );
+  $("#language").setAttribute("aria-label", say("Language", "Langue"));
+  for (const button of document.querySelectorAll<HTMLElement>(
+    "[data-language]"
+  ))
+    button.setAttribute(
+      "aria-pressed",
+      String(button.dataset.language === language)
+    );
+  $("#wide").textContent = say("View mall", "Voir les Galeries");
+  $("#top [data-id=pause]").setAttribute(
+    "aria-label",
+    say("Pause and settings", "Pause et réglages")
+  );
+  if (!next) return;
+  refreshPrint();
+  $("#cc").textContent = "";
+  captionTime = 0;
+  const scroll = ui.scrollTop;
+  if (mode === "tool") refreshTool(s);
+  else if (mode) show(mode);
+  ui.scrollTop = scroll;
+}
+$("#language").onclick = (e) => {
+  const button = (e.target as HTMLElement).closest("button");
+  if (button) {
+    updateLanguage(button.dataset.language as Language);
+    button.blur();
+  }
+};
+
 function show(m: string) {
   if (m === "app" && app >= 6) m = "neighbour";
   if (m === "app" && app < 4) m = "tool";
@@ -153,6 +204,9 @@ function show(m: string) {
     save();
   }
   mode = m;
+  $("#top").classList.toggle("dialog", !!mode);
+  $("#wide").hidden = story || !!mode;
+  $("#top [data-id=pause]").hidden = !!mode;
   drag = look = false;
   keys.clear();
   if (m && m !== "note" && document.pointerLockElement)
@@ -160,18 +214,21 @@ function show(m: string) {
   ui.className = "";
   ui.scrollTop = 0;
   let h = "",
-    back = btn("back", "Back"),
-    close = btn("close", "Close");
+    back = btn("back", say("Back", "Retour")),
+    close = btn("close", say("Close", "Fermer"));
   if (m === "note") {
     ui.className = "paper";
     h =
-      "I’ve got the pizza. You pick the movie. Please, no more submarines.<br>— Jo<br>" +
-      btn("close", "Fold   ·   E") +
+      say(
+        "I’ve got the pizza. You pick the movie. Please, no more submarines.<br>— Jo<br>",
+        "Je m’occupe de la pizza. Choisis le film. Plus de sous-marins, s’il te plaît.<br>— Jo<br>"
+      ) +
+      btn("close", say("Fold   ·   E", "Plier   ·   E")) +
       "   " +
-      ("$" + (balance(s) / 100).toFixed(2)) +
+      dollars(balance(s)) +
       keepsakes(s) +
-      (s.pocket ? btn("atlas", "Pocket map") : "") +
-      (s.rental >= 0 ? btn("receipt", "Receipt") : "");
+      (s.pocket ? btn("atlas", say("Pocket map", "Plan de poche")) : "") +
+      (s.rental >= 0 ? btn("receipt", say("Receipt", "Reçu")) : "");
   }
   if (m === "map")
     h =
@@ -180,16 +237,16 @@ function show(m: string) {
       '"><br>' +
       close;
   if (m === "inspect" || m === "read") {
-    const f = films[item];
+    const f = { ...films[item], ...filmText(item) };
     ui.className = m;
     const avail =
       item === 1
-        ? "Out on loan"
+        ? say("Out on loan", "Déjà loué")
         : s.adult
-          ? "Available · Free"
+          ? say("Available · Free", "Disponible · Gratuit")
           : s.rental >= 0
-            ? "Rental paid"
-            : "Available · $3.49";
+            ? say("Rental paid", "Location payée")
+            : say("Available · $3.49", "Disponible · 3,49 $");
     h =
       (m === "read"
         ? "<strong>" +
@@ -203,18 +260,23 @@ function show(m: string) {
           "</i></p>"
         : "<b>" + avail + "</b><br>") +
       (!story ? btn("prevFilm", "←") : "") +
-      btn("flip", m === "read" ? "Case" : "Flip · F") +
+      btn(
+        "flip",
+        m === "read" ? say("Case", "Boîtier") : say("Flip · F", "Retourner · F")
+      ) +
       (!story ? btn("nextFilm", "→") : "") +
-      (m === "read" ? "" : btn("read", "Large type · R")) +
+      (m === "read"
+        ? ""
+        : btn("read", say("Large type · R", "Gros caractères · R"))) +
       btn(
         "take",
         item === 1
-          ? "Out on loan"
+          ? say("Out on loan", "Déjà loué")
           : s.carry === item
-            ? "Put back"
+            ? say("Put back", "Replacer")
             : s.carry >= 0
-              ? "Swap tape"
-              : "Carry · E",
+              ? say("Swap tape", "Échanger")
+              : say("Carry · E", "Prendre · E"),
         item === 1 || (!s.adult && s.rental >= 0)
       ) +
       close;
@@ -223,22 +285,39 @@ function show(m: string) {
     h =
       "<h2>Vidéo du Pin</h2>" +
       (s.carry < 0
-        ? "Choose a tape from the back wall first."
+        ? say(
+            "Choose a tape from the back wall first.",
+            "Choisis d’abord une cassette sur le mur du fond."
+          )
         : "<p>" +
           films[s.carry].title +
           "</p>" +
-          btn("scan", s.adult ? "Borrow · Free" : "Scan tape · $3.49")) +
+          btn(
+            "scan",
+            s.adult
+              ? say("Borrow · Free", "Emprunter · Gratuit")
+              : say("Scan tape · $3.49", "Louer · 3,49 $")
+          )) +
       close;
   if (m === "receipt")
-    h = receipt() + "<small>Jo is waiting at the bus stop.</small>" + close;
+    h =
+      receipt() +
+      say(
+        "<small>Jo is waiting at the bus stop.</small>",
+        "<small>Jo t’attend à l’arrêt d’autobus.</small>"
+      ) +
+      close;
   if (m === "borrow")
     h =
       "<p>" +
       films[s.tape].title +
-      "</p><p>“You can keep it till Sunday.” — M.</p>" +
+      say(
+        "</p><p>“You can keep it till Sunday.” — M.</p>",
+        "</p><p>« Tu peux le garder jusqu’à dimanche. » — M.</p>"
+      ) +
       close;
   if (m === "station") {
-    caption("Headphones · " + tracks[track]);
+    caption(say("Headphones · ", "Casque d’écoute · ") + tracks[track]);
     h =
       "<h2>Face B   /   Casque 02</h2>" +
       albums.map((a) => '<img src="' + a.image.toDataURL() + '">').join("") +
@@ -248,10 +327,19 @@ function show(m: string) {
         .join("") +
       "</p>" +
       (s.adult
-        ? "<small>“I kept side B for you.” — Lise</small>" +
-          btn("mix", "Take mixtape · Free")
-        : "<small>Lise’s pick   /   Rue des Pins</small>") +
-      btn("close", "Hang up");
+        ? say(
+            "<small>“I kept side B for you.” — Lise</small>",
+            "<small>« Je t’ai gardé la face B. » — Lise</small>"
+          ) +
+          btn(
+            "mix",
+            say("Take mixtape · Free", "Prendre la compilation · Gratuit")
+          )
+        : say(
+            "<small>Lise’s pick   /   Rue des Pins</small>",
+            "<small>Le choix de Lise   /   Rue des Pins</small>"
+          )) +
+      btn("close", say("Hang up", "Raccrocher"));
   }
   if (
     ["message", "home", "manage", "offers", "offer", "app", "reveal"].includes(
@@ -260,31 +348,55 @@ function show(m: string) {
   ) {
     ui.className = "phone" + (m === "reveal" ? " align" : "");
     const shop = shops[app];
-    h = "<header><strong>18:42</strong> Fri 18 Dec 2026　 ▰</header>";
+    h = say(
+      "<header><strong>18:42</strong> Fri 18 Dec 2026　 ▰</header>",
+      "<header><strong>18 h 42</strong> Ven. 18 déc. 2026　 ▰</header>"
+    );
     if (m === "message")
       h +=
-        "<h3>Jo</h3>I’ve got the pizza. You pick the movie. Put something on while I’m on the way?" +
+        say(
+          "<h3>Jo</h3>I’ve got the pizza. You pick the movie. Put something on while I’m on the way?",
+          "<h3>Jo</h3>Je m’occupe de la pizza. Choisis le film. Peux-tu mettre de la musique en m’attendant ?"
+        ) +
         receipt() +
         (s.rental === 2
-          ? "Still can’t believe they filed that under Legal Thrillers.<br>"
+          ? say(
+              "Still can’t believe they filed that under Legal Thrillers.<br>",
+              "J’en reviens pas qu’ils aient classé ça dans les polars judiciaires.<br>"
+            )
           : "") +
-        btn("home", "Home") +
+        btn("home", say("Home", "Accueil")) +
         close;
     if (m === "manage")
       h +=
-        '<div class="homeTitle">Uninstall an app</div><small>Pick an app to reopen its shop.</small>' +
+        '<div class="homeTitle">' +
+        say("Uninstall an app", "Désinstaller une appli") +
+        "</div><small>" +
+        say(
+          "Pick an app to reopen its shop.",
+          "Choisis une appli pour rouvrir sa boutique."
+        ) +
+        "</small>" +
         home(true) +
-        btn("home", "Cancel") +
+        btn("home", say("Cancel", "Annuler")) +
         close;
     if (m === "home")
       h +=
         '<div class="homeTitle">Les Galeries du Pin</div><small>' +
         (story
-          ? "Choose a shop to get its app."
-          : "Tap a shop to walk there or an app to open it.") +
+          ? say(
+              "Choose a shop to get its app.",
+              "Choisis une boutique pour obtenir son appli."
+            )
+          : say(
+              "Tap a shop to walk there or an app to open it.",
+              "Touche une boutique pour t’y rendre ou une appli pour l’ouvrir."
+            )) +
         "</small>" +
         home() +
-        (s.apps.length ? btn("manage", "Uninstall…") : "") +
+        (s.apps.length
+          ? btn("manage", say("Uninstall…", "Désinstaller…"))
+          : "") +
         (s.apps.includes(4)
           ? player()
           : s.mix >= 0
@@ -293,61 +405,95 @@ function show(m: string) {
         (s.movie >= 0 ? "<small>▶ " + films[s.movie].title + "</small>" : "") +
         "<p>" +
         (story && s.apps.length < shops.length
-          ? btn("offers", "Get apps")
+          ? btn("offers", say("Get apps", "Obtenir des applis"))
           : "") +
         keepsakes(s) +
-        (s.pocket && !s.apps.includes(0) ? btn("atlas", "Pocket map") : "") +
-        (story ? btn("message", "Jo") : btn("hall", "View the mall")) +
+        (s.pocket && !s.apps.includes(0)
+          ? btn("atlas", say("Pocket map", "Plan de poche"))
+          : "") +
+        (story
+          ? btn("message", "Jo")
+          : btn("hall", say("View the mall", "Voir les Galeries"))) +
         close +
         "</p>";
     if (m === "offers")
       h +=
-        "<h2>Get apps</h2>" +
+        say("<h2>Get apps</h2>", "<h2>Obtenir des applis</h2>") +
         shops
 
           .filter((a) => !s.apps.includes(a.i))
-          .map((a) => btn("offer" + a.i, a.mark + "  " + a.app))
+          .map((a) => btn("offer" + a.i, a.mark + "  " + appName(a.i)))
           .join("") +
         "<p>" +
-        btn("home", "Home") +
+        btn("home", say("Home", "Accueil")) +
         "</p>";
     if (m === "offer")
       h +=
         "<h2>" +
         shop.mark +
         " " +
-        shop.app +
+        appName(app) +
         "</h2><p>" +
         (app < 4
           ? [
-              "Live directions, right down to the side passage.",
-              "Verglas · Free play, wherever you are.",
-              "Shoot here or revisit the old angle.",
-              "Precision stopwatch and blind ten-second challenge.",
+              say(
+                "Live directions, right down to the side passage.",
+                "Suis ton trajet en direct, même dans le passage de côté."
+              ),
+              say(
+                "Verglas · Free play, wherever you are.",
+                "Verglas · Joue gratuitement où tu veux."
+              ),
+              say(
+                "Shoot here or revisit the old angle.",
+                "Prends une photo ici ou retrouve l’angle de 1998."
+              ),
+              say(
+                "Precision stopwatch and blind ten-second challenge.",
+                "Chronomètre de précision et défi de dix secondes à l’aveugle."
+              ),
             ][app]
           : app >= 6
             ? [
-                "Your bookmark, on any page.",
-                "Send Jo a note in seconds.",
-                "Local headlines as they happen.",
-                "Order from Rita’s without leaving home.",
+                say(
+                  "Your bookmark, on any page.",
+                  "Retrouve ta page grâce à ton signet."
+                ),
+                say(
+                  "Send Jo a note in seconds.",
+                  "Envoie un mot à Jo en quelques secondes."
+                ),
+                say(
+                  "Local headlines as they happen.",
+                  "Les nouvelles du quartier en direct."
+                ),
+                say(
+                  "Order from Rita’s without leaving home.",
+                  "Commande chez Rita sans sortir de chez toi."
+                ),
               ][app - 6]
             : app === 4
-              ? "Identify & play<br>“" +
+              ? say("Identify & play<br>“", "Reconnais et écoute<br>« ") +
                 tracks[s.favourite] +
-                "” in full fidelity."
-              : "Watch any film instantly.<br>Even Below the Sound.") +
+                say("” in full fidelity.", " » en haute fidélité.")
+              : say(
+                  "Watch any film instantly.<br>Even Below the Sound.",
+                  "Regarde le film de ton choix.<br>Même Below the Sound."
+                )) +
         "</p>" +
         (clear()
-          ? btn("install", "Install")
-          : "<p>Step into the centre of the hall to install.</p>") +
+          ? btn("install", say("Install", "Installer"))
+          : say(
+              "<p>Step into the centre of the hall to install.</p>",
+              "<p>Place-toi au milieu du couloir pour installer l’appli.</p>"
+            )) +
         back;
     if (m === "app")
       h +=
         "<h3>" +
         shop.mark +
         " " +
-        shop.app +
+        appName(app) +
         "</h3>" +
         (app === 4 ? tracks : films.map((f) => f.title))
           .map((n, i) =>
@@ -360,72 +506,106 @@ function show(m: string) {
         "<p>" +
         (app === 4 ? player() : "") +
         removeButton(app) +
-        btn("home", "Home") +
+        btn("home", say("Home", "Accueil")) +
         close +
         "</p>";
     if (m === "reveal")
       h +=
         home().replaceAll("<button", "<button disabled") +
-        "<p>Jo　 I’m outside." +
-        (s.movie === 1 ? " Oh, come on." : "") +
+        say("<p>Jo　 I’m outside.", "<p>Jo　 Je suis dehors.") +
+        (s.movie === 1 ? say(" Oh, come on.", " Ah ben là !") : "") +
         "</p>" +
-        btn("lower", "Lower · Tab") +
-        btn("end", "Step outside");
+        btn("lower", say("Lower · Tab", "Baisser · Tab")) +
+        btn("end", say("Step outside", "Sortir"));
   }
   if (m === "leave")
     h =
       "<p>" +
       (done(s)
-        ? "Meet Jo outside?"
+        ? say("Meet Jo outside?", "Rejoindre Jo dehors ?")
         : s.adult
-          ? "Pick a movie and a song for Jo."
-          : "Rent a movie for Jo first.") +
+          ? say(
+              "Pick a movie and a song for Jo.",
+              "Choisis un film et une chanson pour Jo."
+            )
+          : say(
+              "Rent a movie for Jo first.",
+              "Loue d’abord un film pour Jo."
+            )) +
       "</p>" +
-      (done(s) ? btn("leave", "Go to the bus stop") : "") +
+      (done(s)
+        ? btn("leave", say("Go to the bus stop", "Aller à l’arrêt"))
+        : "") +
       close;
   if (m === "snow") {
     ui.style.background = "transparent";
-    h = receipt() + btn("next", "Catch the bus");
+    h = receipt() + btn("next", say("Catch the bus", "Prendre l’autobus"));
   } else ui.style.background = "";
   if (m === "pause")
     h =
-      "<h2>Everything Must Go</h2>" +
+      "<h2>" +
+      document.title +
+      "</h2>" +
       (story
-        ? "<p>Friday Night · " + (s.adult ? "2026" : "1998") + "</p>"
-        : "<p>Install a shop’s app to close it. Uninstall it to bring the shop back.</p><small>N next shop · B go inside or step out</small>") +
-      "<p>WASD walk · Mouse or arrows look<br>E interact · Tab " +
-      (s.adult ? "phone" : "note") +
-      " · C carried tape</p>" +
+        ? say("<p>Friday Night · ", "<p>Vendredi soir · ") +
+          (s.adult ? "2026" : "1998") +
+          "</p>"
+        : say(
+            "<p>Install a shop’s app to close it. Uninstall it to bring the shop back.</p><small>N next shop · B go inside or step out</small>",
+            "<p>Installe une appli pour fermer la boutique. Désinstalle-la pour la rouvrir.</p><small>N boutique suivante · B entrer ou sortir</small>"
+          )) +
+      say(
+        "<p>WASD walk · Mouse or arrows look<br>E interact · Tab ",
+        "<p>WASD pour marcher · Souris ou flèches pour regarder<br>E interagir · Tab "
+      ) +
+      (s.adult ? say("phone", "téléphone") : say("note", "mot")) +
+      say(" · C carried tape</p>", " · C cassette en main</p>") +
       (["mute", "captions", "reduced", "low"] as const)
         .map((k, j) =>
           btn(
             k,
-            ["Mute", "Captions", "Reduced motion", "Low quality"][j] +
-              (opt[k] ? " ✓" : " –")
+            [
+              say("Mute", "Couper le son"),
+              say("Captions", "Sous-titres"),
+              say("Reduced motion", "Réduire les animations"),
+              say("Low quality", "Qualité réduite"),
+            ][j] + (opt[k] ? " ✓" : " –")
           )
         )
         .join("") +
-      '<label>Sensitivity <input type=range min=.25 max=2 step=.05 value="' +
+      "<label>" +
+      say("Sensitivity", "Sensibilité") +
+      ' <input type=range min=.25 max=2 step=.05 value="' +
       opt.sensitivity +
       '"></label>' +
-      btn("close", "Resume") +
-      btn("switch", story ? "Walk the mall" : "Friday Night, 1998 · Story") +
-      btn("new", "New game…");
+      btn("close", say("Resume", "Reprendre")) +
+      btn(
+        "switch",
+        story
+          ? say("Walk the mall", "Visiter les Galeries")
+          : say("Friday Night, 1998 · Story", "Vendredi soir, 1998 · Histoire")
+      ) +
+      btn("new", say("New game…", "Nouvelle partie…"));
   if (m === "new")
     h =
       (story
-        ? "Start over in 1998?"
-        : "Reopen all shops and reset this walk? Your story save stays safe.") +
+        ? say("Start over in 1998?", "Recommencer en 1998 ?")
+        : say(
+            "Reopen all shops and reset this walk? Your story save stays safe.",
+            "Rouvrir toutes les boutiques et recommencer la visite ? Ta partie en mode histoire sera conservée."
+          )) +
       "<p>" +
-      btn("reset", "Erase & restart") +
+      btn("reset", say("Erase & restart", "Effacer et recommencer")) +
       back +
       "</p>";
   if (m === "end") {
     ui.className = "end";
     h =
-      "<h1>Everything Must Go</h1><p>Les Galeries du Pin  ·  Montréal</p>" +
-      btn("reset", "Replay 1998") +
-      btn("again", "Replay 2026");
+      "<h1>" +
+      document.title +
+      "</h1><p>Les Galeries du Pin  ·  Montréal</p>" +
+      btn("reset", say("Replay 1998", "Rejouer en 1998")) +
+      btn("again", say("Replay 2026", "Rejouer en 2026"));
   }
   ui.innerHTML = h;
   if (m === "neighbour") browse(s, app, s.apps.includes(app));
@@ -465,7 +645,11 @@ function change(i: number, add: boolean) {
       : clock - Math.max(0, duration - (clock - since))
   );
   effect(add ? "gate" : "lift", i);
-  caption((add ? "Shutter lowering · " : "Shutter rising · ") + shops[i].name);
+  caption(
+    (add
+      ? say("Shutter lowering · ", "La grille descend · ")
+      : say("Shutter rising · ", "La grille remonte · ")) + shops[i].name
+  );
   if (i === 4) restart();
   if (!add) removeTool(i);
   if (!story) transfer(i, add, opt.reduced);
@@ -576,7 +760,12 @@ function act(a: string): void {
     }
     s.carry = -1;
     effect("pay");
-    caption("Scanner chirps · printer ratchets");
+    caption(
+      say(
+        "Scanner chirps · printer ratchets",
+        "Bip du lecteur · crépitement de l’imprimante"
+      )
+    );
     save();
     return show(s.adult ? "borrow" : "receipt");
   }
@@ -621,7 +810,12 @@ function act(a: string): void {
   }
   if (a === "leave") {
     effect("door");
-    caption("Doors slide apart · wind from outside");
+    caption(
+      say(
+        "Doors slide apart · wind from outside",
+        "Les portes coulissent · le vent s’engouffre"
+      )
+    );
     if (!s.adult) {
       pos.set(0, 1.56, 12.4);
       yaw = Math.PI;
@@ -714,6 +908,10 @@ onkeydown = (e) => {
     k.startsWith("arrow")
   )
     e.preventDefault();
+  if (!e.repeat && k === "l" && !(e.target instanceof HTMLInputElement)) {
+    updateLanguage(language === "fr" ? "en" : "fr");
+    return;
+  }
   if (e.repeat || (!story && walking())) return;
   if (!mode && !story) {
     const room = insideShop();
@@ -889,44 +1087,56 @@ function frame(now: number) {
     ? films[+a]?.title ||
       (
         {
-          atlas: "Tickets & pocket map",
-          arcade: "Verglas · Brake on ice",
-          booth: "Three exposures",
-          watch: "Pick up chronograph",
-          map: "Directory",
-          pay: "Checkout",
-          exit: story ? "Bus stop" : "Phone",
-          books: experiences[6],
-          mail: experiences[7],
-          paper: experiences[8],
-          diner: experiences[9],
+          atlas: say("Tickets & pocket map", "Billets et plan de poche"),
+          arcade: say(
+            "Verglas · Brake on ice",
+            "Verglas · Freiner sur la glace"
+          ),
+          booth: say("Three exposures", "Trois poses"),
+          watch: say("Pick up chronograph", "Examiner le chronographe"),
+          map: say("Directory", "Répertoire"),
+          pay: say("Checkout", "Caisse"),
+          exit: story
+            ? say("Bus stop", "Arrêt d’autobus")
+            : say("Phone", "Téléphone"),
+          books: activity(6),
+          mail: activity(7),
+          paper: activity(8),
+          diner: activity(9),
         } as Record<string, string>
       )[a] ||
-      "Listen · " + tracks[+a.slice(-1)]
+      say("Listen · ", "Écouter · ") + tracks[+a.slice(-1)]
     : "";
   drawWalk(s, mode, yaw, prompt, closing, dt, story);
   tip.textContent = !story
     ? ""
     : mode === "lower"
-      ? "Tab   Raise phone"
+      ? say("Tab   Raise phone", "Tab   Lever le téléphone")
       : prompt
         ? "E   " + prompt
         : !mode && s.carry >= 0 && pos.x > 3 && pos.z > 1
           ? "C   " +
             films[s.carry].title +
-            "   ·   Scan at CAISSE or swap on the shelf"
+            say(
+              "   ·   Scan at CAISSE or swap on the shelf",
+              "   ·   Passe à la CAISSE ou change de cassette"
+            )
           : "";
   $("#dot").style.display =
     mode || (!story && insideShop() < 0) ? "none" : "block";
   intro.textContent =
     story && (!mode || mode === "note") && hint > 0
-      ? (s.adult ? "2026" : "18 Dec 1998") +
-        "   ·   18:42     /     WASD walk   ·   Drag or arrows look   ·   E interact   ·   Tab " +
-        (s.adult ? "phone" : "note") +
-        "   ·   Esc pause"
+      ? (s.adult ? "2026" : say("18 Dec 1998", "18 déc. 1998")) +
+        say(
+          "   ·   18:42     /     WASD walk   ·   Drag or arrows look   ·   E interact   ·   Tab ",
+          "   ·   18 h 42     /     WASD pour marcher   ·   Souris pour regarder   ·   E pour interagir   ·   Tab "
+        ) +
+        (s.adult ? say("phone", "téléphone") : say("note", "mot")) +
+        say("   ·   Esc pause", "   ·   Échap pause")
       : "";
   if ((captionTime -= dt) < 0) $("#cc").textContent = "";
   requestAnimationFrame(frame);
 }
+updateLanguage();
 reset();
 requestAnimationFrame(frame);

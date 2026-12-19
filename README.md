@@ -4,13 +4,18 @@ You’re standing outside a video store in Montréal. Install Video and watch th
 
 ## Play
 
-Use desktop Chrome with WebGL2. Start with **Install Video**. The sign lands on the phone, the lights go out and a shutter drops. Try **Next shop** to cross the hall, or **Uninstall Video** to bring the store back. Choose **Go inside** to look around. Click a case, sleeve or counter. **Step outside** takes you back to the sign.
+Use desktop Chrome with WebGL2. Choose **EN** or **FR** at the top of the screen, or press **L** at any time. English is the default. The browser remembers the language across both the walk and the story.
+
+**Pour jouer en français**, choisis **FR** en haut de l’écran. Clique sur **Installer Vidéo** pour voir la boutique fermer. Choisis **Désinstaller Vidéo** pour la rouvrir, puis **Entrer** pour parcourir les cassettes. Pour retrouver une autre boutique, ouvre **Téléphone → Désinstaller…** et choisis son appli.
+
+Start with **Install Video**. The sign lands on the phone, the lights go out and a shutter drops. Try **Next shop** to cross the hall, or **Uninstall Video** to bring the store back. Choose **Go inside** to look around. Click a case, sleeve or counter. **Step outside** takes you back to the sign.
 
 The phone follows the same floor plan as the directory at the entrance. An outline is a shop you can walk to. A coloured square opens the app. Choose **Phone → Uninstall…** and pick any app to walk to its old address and reopen the shop. **View mall** takes you back to the entrance at any time. You can leave any combination of shops open.
 
 | Key | Action |
 | --- | --- |
 | E | Install or uninstall at a storefront, interact inside |
+| L | Switch between English and Canadian French |
 | N | Walk to the next shop |
 | B | Enter an open shop or step outside |
 | WASD | Walk freely |

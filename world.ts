@@ -1,7 +1,16 @@
 import { ice, dial } from "./toys";
 import * as T from "three";
 import { shops, films, farEnd } from "./data";
-import { print, art, label, directory, albums, covers } from "./art";
+import { say } from "./language";
+import {
+  print,
+  art,
+  translatedArt,
+  label,
+  directory,
+  albums,
+  covers,
+} from "./art";
 export const scene = new T.Scene(),
   cam = new T.PerspectiveCamera(68, 1, 0.016, 60),
   renderer = new T.WebGLRenderer({
@@ -1788,7 +1797,7 @@ function fitOut(p: Parent, i: number, accent: string, action: string) {
         0.59,
         0.84,
         0,
-        art(300, 430, (c) => {
+        translatedArt(300, 430, (c) => {
           c.fillStyle = [teal, "#542454", cherry][j % 3];
           c.fillRect(0, 0, 300, 430);
           c.fillStyle = paper;
@@ -1800,7 +1809,11 @@ function fitOut(p: Parent, i: number, accent: string, action: string) {
             c.fillRect(18 + k * 23, 306 - k * 12, 23, 80 + k * 12);
           print(
             c,
-            ["THE LAST", "UNDER", "TABLE FOR"][j % 3],
+            [
+              say("THE LAST", "LE DERNIER"),
+              say("UNDER", "SOUS"),
+              say("TABLE FOR", "UNE TABLE"),
+            ][j % 3],
             150,
             54,
             39,
@@ -1810,7 +1823,11 @@ function fitOut(p: Parent, i: number, accent: string, action: string) {
           );
           print(
             c,
-            ["ESCALATOR", "THE CITY", "TWO"][j % 3],
+            [
+              say("ESCALATOR", "ESCALIER ROULANT"),
+              say("THE CITY", "LA VILLE"),
+              say("TWO", "POUR DEUX"),
+            ][j % 3],
             150,
             99,
             40,

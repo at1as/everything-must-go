@@ -1,3 +1,4 @@
+import { appName, decimal, dollars, say } from "./language";
 import { shops, directoryOrder, spend, balance, type State } from "./data";
 import { removeButton, travel } from "./neighbours";
 import { effect } from "./audio";
@@ -30,7 +31,7 @@ let id = -1,
   started = -1,
   heat = 0,
   braked = -1,
-  result = "",
+  result = () => "",
   roundBest = Infinity;
 let running = -1,
   elapsed = 0,
@@ -61,7 +62,8 @@ export function resetTools() {
   running = started = exposure = -1;
   elapsed = seconds = winding = 0;
   blind = false;
-  result = album = "";
+  result = () => "";
+  album = "";
   id = -1;
 }
 function photo(booth: boolean, n = 0, s?: State) {
@@ -95,7 +97,11 @@ function photo(booth: boolean, n = 0, s?: State) {
     c.fillStyle = "#23335a";
     c.font = "italic 18px Georgia";
     c.fillText(
-      ["I’ve got the pizza.", "You pick the movie.", "No submarines. — Jo"][n],
+      [
+        say("I’ve got the pizza.", "J’ai la pizza."),
+        say("You pick the movie.", "Choisis le film."),
+        say("No submarines. — Jo", "Pas de sous-marins. — Jo"),
+      ][n],
       8,
       24,
       162
@@ -124,8 +130,8 @@ function flash() {
 }
 export function keepsakes(s: State) {
   return (
-    (s.strip ? btn("old", "Strip · 1998") : "") +
-    (s.recent ? btn("recent", "Strip · 2026") : "")
+    (s.strip ? btn("old", say("Strip · 1998", "Photos · 1998")) : "") +
+    (s.recent ? btn("recent", say("Strip · 2026", "Photos · 2026")) : "")
   );
 }
 export function openTool(s: State, i: number, digital: boolean, view = "") {
@@ -140,16 +146,31 @@ export function openTool(s: State, i: number, digital: boolean, view = "") {
   album = view;
   if (id === 1) {
     started = -1;
-    result = "";
+    result = () => "";
   }
   paint(s);
 }
 function age(s: State) {
   return s.adult ? "2026" : "1998";
 }
+// Change copy without starting a new round, moving the watch hands or
+// interrupting a print in progress.
+export function refreshTool(s: State) {
+  const value = ui.querySelector("input")?.value;
+  const open = ui.querySelector("details")?.open;
+  const feedback = !!ui.querySelector("#feedback")?.textContent;
+  paint(s);
+  if (value !== undefined) ui.querySelector("input")!.value = value;
+  if (open !== undefined) ui.querySelector("details")!.open = open;
+  if (feedback) short();
+  if (exposure >= 0 && id === 2 && frame > 0)
+    ui.querySelector("img")!.src = strip.toDataURL("image/jpeg", 0.84);
+}
 function paint(s: State) {
   const cost = (v: string) =>
-    s.adult ? "Free" : v + "   ·   $" + (balance(s) / 100).toFixed(2) + " left";
+    s.adult
+      ? say("Free", "Gratuit")
+      : v + "   ·   " + dollars(balance(s)) + say(" left", " en poche");
   let h = "",
     title = [
       "Plan de poche",
@@ -157,16 +178,21 @@ function paint(s: State) {
       "Photo Minute",
       "Orée   /   17 rubis",
     ][id];
-  if (app) title = shops[id].app;
+  if (app) title = appName(id);
   if (id === 0) {
     h =
       travel(s, app) +
       '<canvas width="500" height="640"></canvas><div class="dest">' +
-      [...shops.map((a) => a.name), "Bus stop"]
+      [...shops.map((a) => a.name), say("Bus stop", "Arrêt d’autobus")]
         .map((n, j) => btn("go" + j, (goal === j ? "✓ " : "") + n))
         .join("") +
       "</div>" +
-      btn("guide", guiding ? "Put away" : "Keep in view");
+      btn(
+        "guide",
+        guiding
+          ? say("Put away", "Ranger le plan")
+          : say("Keep in view", "Garder le plan ouvert")
+      );
     if (!app) s.pocket = true;
   }
   if (id === 1) {
@@ -176,11 +202,16 @@ function paint(s: State) {
         "brake",
         started < 0
           ? app
-            ? "Retry / Start"
-            : "Play · " + cost("25¢")
-          : "BRAKE   ·   Space"
+            ? say("Retry / Start", "Jouer ou rejouer")
+            : say("Play · ", "Jouer · ") + cost("25¢")
+          : braked >= 0
+            ? say("Sliding…", "Dérapage…")
+            : say("BRAKE   ·   Space", "FREINER   ·   Espace")
       ) +
-      "<small>Four stops in 20 s. Tap once per stop.<br>Line up the doors with the yellow stripe.</small>";
+      say(
+        "<small>Four stops in 20 s. Tap once per stop.<br>Line up the doors with the yellow stripe.</small>",
+        "<small>Quatre arrêts en 20 s. Freine une fois par arrêt.<br>Aligne les portes sur la ligne jaune.</small>"
+      );
   }
   if (id === 2) {
     if (exposure >= 0)
@@ -204,10 +235,16 @@ function paint(s: State) {
         : "";
       if (app)
         h +=
-          btn("snap", "Shoot") +
-          btn("match", "1998 angle") +
-          (s.snap && album !== "snap" ? btn("showPic", "Last photo") : "");
-      if (!archive && !app) h += btn("pose", "Three poses · " + cost("$2"));
+          btn("snap", say("Shoot", "Photographier")) +
+          btn("match", say("1998 angle", "Angle de 1998")) +
+          (s.snap && album !== "snap"
+            ? btn("showPic", say("Last photo", "Dernière photo"))
+            : "");
+      if (!archive && !app)
+        h += btn(
+          "pose",
+          say("Three poses · ", "Trois poses · ") + cost(say("$2", "2 $"))
+        );
       if (!archive) h += keepsakes(s);
     }
   }
@@ -215,20 +252,36 @@ function paint(s: State) {
     h =
       (app ? "" : '<canvas width="600" height="600"></canvas>') +
       "<output></output>";
-    if (!app) h += btn("wind", "Wind ↻");
+    if (!app) h += btn("wind", say("Wind ↻", "Remonter ↻"));
     else
       h +=
-        '<div><input aria-label="Seconds" type="number" min="1" max="3600" value="' +
+        '<div><input aria-label="' +
+        say("Seconds", "Secondes") +
+        '" type="number" min="1" max="3600" value="' +
         duration +
         '"> s ' +
-        btn("alarm", alarm < 0 ? "Set timer" : "Cancel") +
+        btn(
+          "alarm",
+          alarm < 0 ? say("Set timer", "Minuteur") : say("Cancel", "Annuler")
+        ) +
         '<small id="count"></small></div>';
     if (app || winding > 0)
       h +=
-        btn("push", running >= 0 ? "Stop" : elapsed ? "Resume" : "Start") +
-        btn("zero", "Reset") +
-        btn("blind", "Blind 10 s");
-    else h += "<small>Turn the crown to start the movement</small>";
+        btn(
+          "push",
+          running >= 0
+            ? say("Stop", "Arrêter")
+            : elapsed
+              ? say("Resume", "Reprendre")
+              : say("Start", "Démarrer")
+        ) +
+        btn("zero", say("Reset", "Remise à zéro")) +
+        btn("blind", say("Blind 10 s", "10 s à l’aveugle"));
+    else
+      h += say(
+        "<small>Turn the crown to start the movement</small>",
+        "<small>Tourne la couronne pour remonter la montre.</small>"
+      );
   }
   ui.className = (app ? "phone " : "") + "tool t" + id;
   ui.innerHTML =
@@ -237,8 +290,8 @@ function paint(s: State) {
     "</strong>" +
     h +
     '<div id="feedback"></div>' +
-    (app ? btn("home", "Home") : "") +
-    btn("close", "Close") +
+    (app ? btn("home", say("Home", "Accueil")) : "") +
+    btn("close", say("Close", "Fermer")) +
     (app ? removeButton(id) : "");
   if (id === 3 && !app) {
     ui.querySelector("canvas")!.onclick = (e) => {
@@ -291,7 +344,14 @@ function finish(s: State) {
     score = Math.round(Math.abs(error) * 5);
   roundBest = Math.min(score, roundBest);
   if (s.best < 0 || score < s.best) s.best = score;
-  result = score ? score + " cm " + (error < 0 ? "short" : "past") : "Perfect!";
+  result = () =>
+    score
+      ? score +
+        " cm " +
+        (error < 0
+          ? say("short", "avant la ligne")
+          : say("past", "après la ligne"))
+      : say("Perfect!", "Pile sur la ligne !");
   braked = -1;
   heat++;
   effect("chime");
@@ -313,7 +373,10 @@ export function toolAction(a: string, s: State, save: () => void) {
   if (a === "brake") {
     if (started >= 0) {
       brake(t);
-      ui.querySelector("[data-id=brake]")!.textContent = "Sliding…";
+      ui.querySelector("[data-id=brake]")!.textContent = say(
+        "Sliding…",
+        "Dérapage…"
+      );
       return;
     }
     if (!spend(s, 25)) return short();
@@ -321,7 +384,7 @@ export function toolAction(a: string, s: State, save: () => void) {
     heat = 0;
     braked = -1;
     roundBest = Infinity;
-    result = "";
+    result = () => "";
     effect("coin");
   }
   if (a === "pose") {
@@ -374,9 +437,12 @@ export function toolAction(a: string, s: State, save: () => void) {
   }
   save();
   paint(s);
-  function short() {
-    ui.querySelector("#feedback")!.textContent = "Keep $3.49 for the rental.";
-  }
+}
+function short() {
+  ui.querySelector("#feedback")!.textContent = say(
+    "Keep $3.49 for the rental.",
+    "Garde 3,49 $ pour la location."
+  );
 }
 export function toolFrame(
   s: State,
@@ -411,7 +477,7 @@ export function toolFrame(
       img.style.clipPath =
         "inset(0 0 " + Math.max(0, 100 - (dt - 2.5) * 70) + "% 0)";
       ui.querySelector("output")!.textContent =
-        frame === 3 ? "Developing…" : frame + 1 + " / 3";
+        frame === 3 ? say("Developing…", "Développement…") : frame + 1 + " / 3";
     }
     if (frame === 3 && dt > 4.1) {
       exposure = -1;
@@ -424,7 +490,7 @@ export function toolFrame(
   if (alarm >= 0 && t >= alarm) {
     alarm = -1;
     effect("chime");
-    bell.textContent = "Timer · " + duration + " s";
+    bell.textContent = say("Timer · ", "Minuteur · ") + duration + " s";
     setTimeout(() => (bell.textContent = ""), 3000);
     if (active && id === 3 && app) paint(s);
   }
@@ -436,10 +502,14 @@ export function toolFrame(
     while (started >= 0 && t - started >= 5 * (heat + 1)) {
       finish(s);
       save();
-      ui.querySelector("[data-id=brake]")!.textContent = "BRAKE · Space";
+      ui.querySelector("[data-id=brake]")!.textContent = say(
+        "BRAKE · Space",
+        "FREINER · Espace"
+      );
       if (heat === 4) {
         started = -1;
-        result = "Round best " + roundBest + " cm";
+        result = () =>
+          say("Round best ", "Meilleur arrêt · ") + roundBest + " cm";
         paint(s);
         return;
       }
@@ -450,8 +520,10 @@ export function toolFrame(
       (started < 0
         ? ""
         : heat + 1 + "/4   " + Math.ceil(20 - (t - started)) + " s   ") +
-      result +
-      (s.best >= 0 ? "   •   Best " + s.best + " cm" : "");
+      result() +
+      (s.best >= 0
+        ? say("   •   Best ", "   •   Record · ") + s.best + " cm"
+        : "");
   }
   if (id === 3) {
     const v = elapsed + (running < 0 ? 0 : t - running),
@@ -476,13 +548,15 @@ export function toolFrame(
       );
     } else if (alarm >= 0) {
       ui.querySelector("#count")!.textContent =
-        (alarm - t).toFixed(2) + " s remaining";
+        decimal(alarm - t) + say(" s remaining", " s restantes");
     }
     out.textContent = hidden
-      ? "Stop at ten…"
-      : (app || running < 0 ? v.toFixed(3) + " s" : "") +
+      ? say("Stop at ten…", "Arrête à dix…")
+      : (app || running < 0 ? decimal(v, 3) + " s" : "") +
         (blind && running < 0
-          ? "   /   " + Math.abs(10 - v).toFixed(3) + " s off"
+          ? "   /   " +
+            decimal(Math.abs(10 - v), 3) +
+            say(" s off", " s d’écart")
           : "");
   }
 }

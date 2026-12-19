@@ -584,8 +584,7 @@ aside .choices button,
     height: 24px;
     width: 24px;
   }
-  .mast span,
-  #wide {
+  .mast span {
     display: none;
   }
 }
@@ -668,5 +667,183 @@ aside .choices button,
   aside.phone button {
     padding: 8px 9px;
     font-size: 14px;
+  }
+}
+
+/* Keep language within reach while a game, book or phone is open. */
+#top {
+  z-index: 4;
+  align-items: center;
+  color: var(--cream);
+}
+#top button {
+  margin: 0;
+  color: inherit;
+  border-radius: 12px;
+  font: 600 14px/1.3 system-ui;
+  height: 40px;
+}
+#top.dialog {
+  left: 3vw;
+  right: auto;
+}
+#language {
+  display: flex;
+  background: #161922e8;
+  padding: 4px;
+  border-radius: 13px;
+  box-shadow:
+    inset 0 0 0 1px #fff4,
+    0 2px 12px #140e1333;
+  backdrop-filter: blur(10px);
+}
+#language button {
+  background: transparent;
+  box-shadow: none;
+  height: 32px;
+  border-radius: 9px;
+  font: 650 12px/1 system-ui;
+  letter-spacing: 0.045em;
+  padding: 0 10px;
+}
+#language button[aria-pressed="true"] {
+  background: var(--cream);
+  color: var(--ink);
+}
+#language button[aria-pressed="false"]:hover {
+  background: #fff2;
+}
+#top button:focus-visible {
+  outline: 2px solid var(--cream);
+  outline-offset: 2px;
+}
+body #intro {
+  max-width: calc(100vw - 340px);
+  white-space: normal;
+}
+#hint {
+  white-space: normal;
+  text-wrap: balance;
+}
+#dock {
+  width: min(760px, 92vw);
+}
+#controls {
+  max-width: 100%;
+}
+#controls button {
+  white-space: normal;
+  text-wrap: balance;
+}
+#pocket button.raise {
+  white-space: nowrap;
+}
+#pocket:lang(fr) button.raise {
+  font-size: 11px;
+}
+#controls .changing {
+  white-space: normal;
+}
+@media (max-width: 1040px) {
+  #dock {
+    left: 43%;
+    width: min(70vw, 660px);
+  }
+  #controls button,
+  #controls button.main {
+    font-size: 14px;
+    padding: 0 10px;
+  }
+  #controls button.previous {
+    padding: 0 10px;
+  }
+}
+@media (max-width: 760px) {
+  #dock {
+    left: 50%;
+    width: 96vw;
+  }
+  #top {
+    gap: 5px;
+  }
+  #controls button,
+  #controls button.main {
+    font-size: 13px;
+    padding: 0 8px;
+  }
+  #pocket:lang(fr) button.raise {
+    font-size: 10px;
+  }
+  #pocket:lang(fr) button.raise kbd {
+    font-size: 9px;
+  }
+  body #intro {
+    font-size: 12px;
+  }
+  #top.dialog {
+    top: 9px;
+    left: 9px;
+  }
+  .tool:not(.phone),
+  aside.neighbour:not(.phone),
+  aside.read {
+    max-height: 80vh;
+  }
+}
+@media (max-width: 620px) {
+  #wide {
+    display: none;
+  }
+  .mast {
+    left: 12px;
+  }
+  .brand {
+    font-size: clamp(17px, 4.75vw, 24px);
+  }
+  #language button {
+    padding: 0 8px;
+  }
+  #top [data-id="pause"] {
+    width: 36px;
+    padding: 0;
+  }
+  #controls {
+    white-space: normal;
+    gap: 2px;
+    padding: 4px;
+  }
+  #controls button,
+  #controls button.main {
+    padding: 0 6px;
+    font-size: 12px;
+  }
+  #controls kbd {
+    display: none;
+  }
+  #controls button.previous {
+    padding: 0 6px;
+  }
+  #hand {
+    bottom: 29%;
+  }
+  aside.phone {
+    max-height: calc(94vh - 52px);
+  }
+}
+@media (max-width: 980px) {
+  body #intro {
+    top: 76px;
+    max-width: 94%;
+    width: max-content;
+  }
+}
+@media (max-width: 490px) {
+  body aside.paper {
+    font-size: 19px;
+    line-height: 31px;
+    padding: 21px;
+  }
+  #pocket button.raise {
+    white-space: normal;
   }
 }

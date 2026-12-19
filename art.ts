@@ -1,4 +1,5 @@
 import * as T from "three";
+import { filmText } from "./language";
 import { films, tracks, directoryOrder } from "./data";
 export function art(
   w: number,
@@ -118,9 +119,24 @@ export const albums = tracks.map((t, i) =>
     grain(c, 18000);
   })
 );
+// Redraw only translated print. Meshes keep their original texture references.
+const redraws: (() => void)[] = [];
+export function translatedArt(w: number, h: number, draw: (c: C) => void) {
+  const texture = art(w, h, draw);
+  redraws.push(() => {
+    const c = texture.image.getContext("2d");
+    c.resetTransform();
+    draw(c);
+    texture.needsUpdate = true;
+  });
+  return texture;
+}
+export function refreshPrint() {
+  for (const draw of redraws) draw();
+}
 export const covers = films.map((f, i) =>
   [false, true].map((back) =>
-    art(600, 900, (c) => {
+    (back ? translatedArt : art)(600, 900, (c) => {
       const { a, b } = f,
         g = c.createLinearGradient(0, 0, 100, 830);
       g.addColorStop(0, a);
@@ -143,12 +159,13 @@ export const covers = films.map((f, i) =>
         rect(18, 20, 564, 862, cream);
         wrap(c, f.title.toUpperCase(), 95, 49, a);
         print(c, f.meta, 300, 241, 32, ink);
-        wrap(c, f.copy, 321, 33, ink, "Georgia");
+        const text = filmText(i);
+        wrap(c, text.copy, 321, 31, ink, "Georgia");
         c.save();
         c.translate(0, 627);
         c.rotate(-0.05);
         rect(37, 0, 520, 130, "#ffdf73");
-        wrap(c, f.note, 53, 29, "#24345a", "Georgia");
+        wrap(c, text.note, 53, 28, "#24345a", "Georgia");
         c.restore();
         for (let j = 0; j < 78; j++)
           rect(55 + j * 3, 789, Math.random() * 4, 60, ink);

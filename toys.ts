@@ -1,3 +1,4 @@
+import { say } from "./language";
 import { shops } from "./data";
 type C = CanvasRenderingContext2D;
 const tau = Math.PI * 2;
@@ -245,8 +246,8 @@ export function plan(
     ink,
     10
   );
-  text("Répertoire", 78, 540, 18);
-  text("Raccourci", 80, 595, 21, path);
+  text(paper ? "Répertoire" : say("Directory", "Répertoire"), 78, 540, 18);
+  text(paper ? "Raccourci" : say("Shortcut", "Raccourci"), 80, 595, 21, path);
   line(
     [
       [-3.5, 9.32],
@@ -257,7 +258,7 @@ export function plan(
     path,
     3
   );
-  text("AUTOBUS", 250, 624, 23);
+  text(paper ? "AUTOBUS" : say("BUS STOP", "AUTOBUS"), 250, 624, 23);
   const s = shops[goal],
     end = s ? s.z : 11.62,
     side = s ? s.side * 2.55 : 0;

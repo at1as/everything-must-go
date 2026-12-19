@@ -1,4 +1,5 @@
-import { directoryOrder, shops, tour, experiences, type State } from "./data";
+import { activity, appName, language, say } from "./language";
+import { directoryOrder, shops, tour, type State } from "./data";
 import { cam, signPoint } from "./world";
 
 const el = (id: string) => document.getElementById(id)!;
@@ -19,15 +20,16 @@ export function slots(
   return (
     '<div class="slots">' +
     directoryOrder
-      .map(({ i, color, name, mark, app }) => {
+      .map(({ i, color, name, mark }) => {
+        const app = appName(i);
         const installed = s.apps.includes(i);
         const label = installed
           ? removing
-            ? "Uninstall " + app
-            : "Open " + app
+            ? say("Uninstall ", "Désinstaller ") + app
+            : say("Open ", "Ouvrir ") + app
           : story
-            ? "Get " + app
-            : "Walk to " + name;
+            ? say("Get ", "Obtenir ") + app
+            : say("Walk to ", "Aller à ") + name;
         return (
           "<button " +
           (removing && !installed ? "disabled" : "") +
@@ -314,14 +316,19 @@ export function drawWalk(
     flyer.hidden = true;
     return;
   }
-  const ids = s.apps.join(",");
+  const ids = language + ":" + s.apps.join(",");
   if (phoneState !== ":" + ids) {
     phoneState = ":" + ids;
     pocket.innerHTML =
       '<div class="signal">18:42 <span>▮▮▮　▰</span></div>' +
       slots(s, true) +
-      button("home", "Phone　<kbd>Tab</kbd>", "raise");
-    status.textContent = s.apps.length + " / " + shops.length + " apps";
+      button(
+        "home",
+        say("Phone　<kbd>Tab</kbd>", "Téléphone　<kbd>Tab</kbd>"),
+        "raise"
+      );
+    status.textContent =
+      s.apps.length + " / " + shops.length + say(" apps", " applis");
   }
   renderFlight(dt);
   if (hud.hidden) return;
@@ -349,16 +356,42 @@ export function drawWalk(
   hud.classList.toggle("overview", overview);
   hud.classList.toggle("first", first);
   el("hint").innerHTML = first
-    ? "Install an app and its shop disappears. Uninstall to bring it back."
+    ? say(
+        "Install an app and its shop disappears. Uninstall to bring it back.",
+        "Installe une appli et la boutique disparaît. Désinstalle-la pour la retrouver."
+      )
     : all
-      ? "The whole mall fits in your pocket."
+      ? say(
+          "The whole mall fits in your pocket.",
+          "Tout le centre commercial tient dans ta poche."
+        )
       : overview
-        ? "Pick a shop on your phone to walk there."
+        ? say(
+            "Pick a shop on your phone to walk there.",
+            "Choisis une boutique sur ton téléphone pour t’y rendre."
+          )
         : room >= 0
-          ? "Click an object or press E. Drag to look around."
+          ? say(
+              "Click an object or press E. Drag to look around.",
+              "Clique sur un objet ou appuie sur E. Fais glisser la souris pour regarder autour de toi."
+            )
           : closed && shop && !busy.has(id)
-            ? "Uninstall " + shop.app + " to bring back " + shop.name + "."
-            : "WASD walk　 ·　 Drag to look　 ·　 Tab phone";
+            ? say(
+                "Uninstall " +
+                  appName(id) +
+                  " to bring back " +
+                  shop.name +
+                  ".",
+                "Désinstalle " +
+                  appName(id) +
+                  " pour retrouver " +
+                  shop.name +
+                  "."
+              )
+            : say(
+                "WASD walk　 ·　 Drag to look　 ·　 Tab phone",
+                "WASD pour marcher　 ·　 Souris pour regarder　 ·　 Tab pour le téléphone"
+              );
   for (const slot of pocket.querySelectorAll<HTMLElement>("[data-slot]"))
     slot.classList.toggle("here", Number(slot.dataset.slot) === id);
   if (moving) {
@@ -370,19 +403,31 @@ export function drawWalk(
   }
   controls.style.setProperty("--accent", shop?.color ?? "#ffd28a");
   const previousButton = button("previous", "←", "previous");
-  const next = button("next", "Next shop　→", "next");
+  const next = button(
+    "next",
+    say("Next shop　→", "Boutique suivante　→"),
+    "next"
+  );
   const tourEnd =
-    all && !overview ? button("hall", "See the whole mall　→", "next") : next;
+    all && !overview
+      ? button(
+          "hall",
+          say("See the whole mall　→", "Voir les Galeries　→"),
+          "next"
+        )
+      : next;
   if (room >= 0) {
     controls.innerHTML =
-      button("stepout", "← Step outside") +
-      button("browse", "<kbd>E</kbd> " + (prompt || experiences[room]), "main");
+      button("stepout", say("← Step outside", "← Sortir")) +
+      button("browse", "<kbd>E</kbd> " + (prompt || activity(room)), "main");
   } else if (!shop) {
     controls.innerHTML =
       (prompt ? button("use", "<kbd>E</kbd> " + prompt) : "") +
       button(
         all ? "manage" : "home",
-        all ? "Uninstall an app" : "Find a shop",
+        all
+          ? say("Uninstall an app", "Désinstaller une appli")
+          : say("Find a shop", "Trouver une boutique"),
         "main"
       ) +
       next;
@@ -390,31 +435,37 @@ export function drawWalk(
     const changing = busy.has(id);
     const primary = changing
       ? '<span class="changing">' +
-        (closed ? "Installing " : "Reopening ") +
-        (closed ? shop.app : shop.name) +
+        (closed
+          ? say("Installing ", "Installation de ")
+          : say("Reopening ", "Réouverture de ")) +
+        (closed ? appName(id) : shop.name) +
         "…</span>"
       : button(
           "toggle",
-          "<kbd>E</kbd> " + (closed ? "Uninstall " : "Install ") + shop.app,
+          "<kbd>E</kbd> " +
+            (closed
+              ? say("Uninstall ", "Désinstaller ")
+              : say("Install ", "Installer ")) +
+            appName(id),
           "main"
         );
     controls.innerHTML =
       previousButton +
       (closed
-        ? button("app" + id, "Open " + shop.app)
+        ? button("app" + id, say("Open ", "Ouvrir ") + appName(id))
         : changing
           ? ""
-          : button("enter", "Go inside")) +
+          : button("enter", say("Go inside", "Entrer"))) +
       primary +
       tourEnd;
   }
   controls
     .querySelector(".previous")
-    ?.setAttribute("aria-label", "Previous shop");
+    ?.setAttribute("aria-label", say("Previous shop", "Boutique précédente"));
 }
 export function listenWalk(act: (a: string) => void) {
-  hud.onclick = (e) => {
+  hud.onclick = el("top").onclick = (e) => {
     const btn = (e.target as HTMLElement).closest("button");
-    if (btn && !walking()) act(btn.dataset.id!);
+    if (btn?.dataset.id && !walking()) act(btn.dataset.id);
   };
 }
