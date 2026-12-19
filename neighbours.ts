@@ -1,3 +1,4 @@
+import { nord, nordAction } from "./nord";
 import { appName, say } from "./language";
 import { shops, type State } from "./data";
 import { effect } from "./audio";
@@ -247,7 +248,7 @@ function issue(s: State) {
   const n = shops.length - s.apps.length;
   if (s.edition === 0)
     return [
-      n === 10
+      n === shops.length
         ? say(
             "Every light on at Les Galeries",
             "Les Galeries brillent de mille feux"
@@ -341,7 +342,8 @@ export function browse(s: State, i: number, digital: boolean) {
   ];
   const shop = shops[i];
   let body = "";
-  if (i === 6) {
+  if (i >= 10) body = nord(s, i, digital, button);
+  else if (i === 6) {
     const book = books[s.book];
     body =
       choices(
@@ -484,6 +486,10 @@ export function browse(s: State, i: number, digital: boolean) {
     (digital ? removeButton(i) : "");
 }
 export function browseAction(s: State, i: number, action: string) {
+  if (i >= 10) {
+    nordAction(s, action);
+    return browse(s, i, s.apps.includes(i));
+  }
   if (action.startsWith("choice")) {
     const n = +action.slice(-1);
     if (i === 6 && s.book !== n) {

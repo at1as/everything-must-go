@@ -847,3 +847,216 @@ body #intro {
     white-space: normal;
   }
 }
+
+aside.last {
+  width: min(560px, 94vw);
+  bottom: 4vh;
+  background: linear-gradient(#111a24ee, #0f151ef5);
+  border: 1px solid #eac38760;
+  color: #ffefd6;
+  padding: 18px;
+  box-shadow: 0 12px 55px #08091480;
+}
+.last h2 {
+  font: italic 29px Georgia;
+  margin: 3px 0 14px;
+}
+.last .returns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 12px;
+}
+.last button {
+  color: inherit;
+  background: none;
+  font-size: 14px;
+}
+.last .returns button {
+  text-align: left;
+  margin: 0;
+  padding: 8px;
+  background: #ffeac509;
+  border-radius: 4px;
+}
+.last i {
+  display: inline-block;
+  width: 32px;
+  text-align: center;
+  font: 20px Georgia;
+  vertical-align: middle;
+}
+.last button:hover,
+.last button:focus-visible {
+  background: #fff2;
+}
+.last > button {
+  margin: 12px 0 0;
+  font-weight: 400;
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+.jacket {
+  position: static;
+  transform: none;
+  display: block;
+  margin: 12px auto;
+  width: 180px;
+  height: 235px;
+  box-shadow:
+    -6px 3px #382443,
+    0 12px 18px #120a2277;
+}
+article.jacket {
+  background: #23185a;
+  color: #fff7cd;
+  padding: 15px;
+  font: 15px/1.35 Georgia;
+}
+.panes {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  background: #161537;
+  margin: 15px auto;
+  width: 206px;
+  padding: 9px;
+  border-radius: 5px;
+}
+.panes button {
+  height: 50px;
+  font-size: 20px;
+}
+aside.neighbour .panes button.lit {
+  background: #ffcf72 !important;
+  color: #762c32 !important;
+  box-shadow: 0 0 11px #ff9838;
+}
+aside.neighbour .panes button.dark {
+  background: #38496b !important;
+  color: white !important;
+}
+.ledger {
+  background: repeating-linear-gradient(#fff9d9 0 30px, #abc2af 31px);
+  margin: 20px 0;
+  padding: 16px 6px;
+  color: #124137;
+  font: 14px/31px monospace;
+  border-top: 9px solid #235346;
+  box-shadow: 0 4px 10px #0004;
+}
+.ledger b {
+  background: none;
+  display: inline-block;
+  border: 2px solid #a23832;
+  color: #a23832;
+  transform: rotate(-7deg);
+  padding: 0 6px;
+}
+.n11 .stub {
+  margin: 12px auto;
+  background: white;
+  border-block: 2px dashed #965931;
+  width: 150px;
+  font: bold 19px/2.3 monospace;
+}
+@media (max-width: 530px) {
+  .last .returns {
+    gap: 3px;
+  }
+  .last .returns button {
+    font-size: 12px;
+    padding: 4px;
+  }
+  .last i {
+    width: 20px;
+  }
+}
+@media (max-height: 900px) {
+  aside.phone .slots {
+    gap: 2px;
+    margin: 6px 0;
+  }
+  aside.phone .slots i {
+    height: 32px;
+    width: 32px;
+    font-size: 20px;
+  }
+  aside.phone .slots span {
+    margin-top: 2px;
+  }
+}
+@media (min-width: 1080px) {
+  aside.last {
+    left: auto;
+    transform: none;
+    right: 3vw;
+    width: min(45vw, 502px);
+  }
+}
+@keyframes punch {
+  from {
+    transform: scale(1.38) rotate(-12deg);
+    opacity: 0.15;
+  }
+}
+@keyframes issue {
+  from {
+    translate: 0 -12px;
+    opacity: 0.1;
+  }
+}
+body:not(.still) .n11:not(.phone) .ledger b {
+  animation: punch 0.22s ease-out;
+}
+body:not(.still) .n11 .stub {
+  animation: issue 0.32s ease-out;
+}
+body:not(.still) .jacket {
+  animation: issue 0.21s ease-out;
+}
+body:not(.still) aside.last {
+  animation: issue 0.52s ease-out;
+}
+#walk.cutaway .mast,
+#walk.cutaway #dock,
+#walk.cutaway .raise,
+#walk.cutaway #status {
+  display: none;
+}
+#walk.cutaway #hand {
+  left: 3vw;
+  right: auto;
+}
+.n11 .ledger.inserted {
+  box-shadow:
+    0 -12px #856239,
+    0 -18px #162b28,
+    0 6px 10px #0003;
+  transform: perspective(560px) rotateX(14deg);
+}
+body:not(.still) .ledger.inserted {
+  animation: issue 0.28s ease-out;
+}
+.cat {
+  background: #111733;
+  color: #ffdc75;
+  position: relative;
+  margin: 23px auto 6px;
+  width: 56px;
+  border-radius: 14px 14px 24px 24px;
+  font: 15px/35px monospace;
+}
+.cat:before,
+.cat:after {
+  content: "";
+  position: absolute;
+  top: -13px;
+  border-bottom: 20px solid #111733;
+}
+.cat:before {
+  left: 0;
+  border-right: 16px solid transparent;
+}
+.cat:after {
+  right: 0;
+  border-left: 16px solid transparent;
+}

@@ -119,7 +119,9 @@ export function effect(id: string, i = 5) {
   }
   if (id === "gate" || id === "lift") {
     const up = id === "lift";
-    const tone = [136, 98, 177, 720, 430, 1150, 280, 810, 362, 940][i];
+    const tone = [136, 98, 177, 720, 430, 1150, 280, 810, 362, 940, 525, 265][
+      i
+    ];
     note(up ? 66 : tone, 1.23, 0.08, 0, "triangle", d, up ? tone : 52);
     if (i === 0 || i === 6 || i === 8) note(1700, 0.44, 0.16, 0.16, "noise", d);
     if (i === 7) effect("stamp", i);
@@ -251,7 +253,25 @@ export function sound(
         note(2100, 0.16, 0.07, delay + 0.08 * j, "noise", channels[8].gain);
     if (k % 4 === 0) note(6400, 2, 0.043, delay, "noise", channels[9].gain);
     if (k === 29) note(1040, 0.68, 0.04, delay, "sine", channels[9].gain);
-    if (beat % 128 === 80) note(126, 5, 0.33, delay, "noise");
+    // Short voiced syllables and breath through the local shop bus.
+    for (const { i } of shops) {
+      if (closed[i] || (beat + 7 * i) % (23 + i) !== 0) continue;
+      const bus = channels[i].gain,
+        base = 123 + ((i * 41) % 105);
+      for (let j = 0; j < 2 + (i % 3); j++) {
+        const f = base * (1 + 0.13 * Math.sin(j * 4 + i)),
+          start = delay + j * 0.165;
+        note(f, 0.24, 0.044, start, "triangle", bus, f * 0.91);
+        note(f * 3, 0.19, 0.015, start, "sine", bus, f * 2.74);
+        note(2550, 0.12, 0.018, start, "noise", bus);
+      }
+    }
+    if (k === 14)
+      note(760, 0.23, 0.052, delay, "triangle", channels[10].gain, 1140);
+    if (k === 22)
+      note(125, 0.19, 0.12, delay, "triangle", channels[11].gain, 43);
+    if (beat % 128 === 80 && closed.some((c) => !c))
+      note(126, 5, 0.33, delay, "noise");
     beat++;
     next += [0.266, 0.216, 0.324][tr];
   }

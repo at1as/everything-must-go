@@ -1,3 +1,4 @@
+import { resetNord } from "./nord";
 import {
   activity,
   appName,
@@ -11,6 +12,8 @@ import {
 import { balance, uninstall, walkSave } from "./data";
 import { browse, browseAction, removeButton } from "./neighbours";
 import {
+  outside,
+  place,
   initWalk,
   go,
   drawWalk,
@@ -35,7 +38,16 @@ import {
   toolAction,
   keepsakes,
 } from "./counter";
-import { shops, films, tracks, restore, fresh, done, install } from "./data";
+import {
+  directoryOrder,
+  shops,
+  films,
+  tracks,
+  restore,
+  fresh,
+  done,
+  install,
+} from "./data";
 import {
   cam,
   renderer,
@@ -109,7 +121,16 @@ function caption(t: string) {
   }
 }
 let unfold = false;
+let lastLight = -1,
+  cutaway = -1;
+function question() {
+  lastLight = -1;
+  route(-1, false, () => show("last"));
+}
 function reset() {
+  lastLight = -1;
+  cutaway = -1;
+  resetNord();
   resetTools();
   initWalk(s);
   unfold = true;
@@ -117,7 +138,7 @@ function reset() {
   places.forEach((p, i) => (p.progress = s.apps.includes(i) ? 1 : 0));
   if (!story) {
     syncPose();
-    show("");
+    show(s.apps.length === shops.length ? "last" : "");
     return;
   }
   pos.set(0, 1.58, 10.48);
@@ -127,6 +148,7 @@ function reset() {
   show(s.adult ? "message" : s.rental >= 0 ? "" : "note");
 }
 function size() {
+  document.body.classList.toggle("still", opt.reduced);
   cam.aspect = innerWidth / innerHeight;
   cam.updateProjectionMatrix();
   renderer.setPixelRatio(opt.low ? 0.72 : Math.min(devicePixelRatio, 1.4));
@@ -152,7 +174,7 @@ const receipt = () =>
   "\nRENDU           " +
   dollars(s.paidFrom - 349).padStart(8) +
   "\n\nRETOUR      20 DÉC 1998\n ||| || ||||| | ||| ||\n       MERCI !</pre>";
-const clear = () => Math.abs(pos.x) < 2.55 && pos.z < 11.7 && pos.z > -23;
+const clear = () => Math.abs(pos.x) < 2.55 && pos.z < 11.7 && pos.z > -29;
 const home = (removing = false) => slots(s, false, removing, story);
 const player = () =>
   s.song >= 0 ? btn("play", (s.playing ? "Ⅱ  " : "▶  ") + tracks[s.song]) : "";
@@ -185,6 +207,8 @@ function updateLanguage(next?: Language) {
   if (mode === "tool") refreshTool(s);
   else if (mode) show(mode);
   ui.scrollTop = scroll;
+  // Keep the walk controls in sync with the title even between WebGL frames.
+  if (!story) drawPrompts(0, false);
 }
 $("#language").onclick = (e) => {
   const button = (e.target as HTMLElement).closest("button");
@@ -203,6 +227,7 @@ function show(m: string) {
     restart();
     save();
   }
+  if (mode !== "neighbour" && m === "neighbour") resetNord();
   mode = m;
   $("#top").classList.toggle("dialog", !!mode);
   $("#wide").hidden = story || !!mode;
@@ -471,6 +496,8 @@ function show(m: string) {
                   "Order from Rita’s without leaving home.",
                   "Commande chez Rita sans sortir de chez toi."
                 ),
+                say("Play Nuit polaire.", "Joue à Nuit polaire."),
+                say("See your savings.", "Consulte ton épargne."),
               ][app - 6]
             : app === 4
               ? say("Identify & play<br>“", "Reconnais et écoute<br>« ") +
@@ -607,6 +634,29 @@ function show(m: string) {
       btn("reset", say("Replay 1998", "Rejouer en 1998")) +
       btn("again", say("Replay 2026", "Rejouer en 2026"));
   }
+  if (m === "last") {
+    ui.className = "last";
+    h =
+      "<h2>" +
+      say(
+        "Which one would you bring back?",
+        "Quelle boutique ferais-tu revenir ?"
+      ) +
+      '</h2><div class="returns">' +
+      directoryOrder
+        .map(({ i, name, mark, color }) =>
+          btn(
+            "remove" + i,
+            '<i style="color:' + color + '">' + mark + "</i>" + name
+          )
+        )
+        .join("") +
+      "</div>" +
+      btn(
+        "close",
+        say("Stay in the empty mall", "Rester dans les Galeries vides")
+      );
+  }
   ui.innerHTML = h;
   if (m === "neighbour") browse(s, app, s.apps.includes(app));
   if (m === "tool") {
@@ -652,7 +702,14 @@ function change(i: number, add: boolean) {
   );
   if (i === 4) restart();
   if (!add) removeTool(i);
-  if (!story) transfer(i, add, opt.reduced);
+  transfer(i, add, opt.reduced);
+  if (!story) {
+    lastLight =
+      add && s.apps.length === shops.length
+        ? clock + (opt.reduced ? 0.52 : 2.26)
+        : -1;
+    if (lastLight >= 0) s.playing = false;
+  } else cutaway = i;
   save();
   return true;
 }
@@ -664,7 +721,7 @@ function browseRoom(i: number): void {
   if (i >= 0) act(shops[i].action);
 }
 function act(a: string): void {
-  const j = Number(a.slice(-1));
+  const j = Number(a.match(/\d+$/)?.[0]);
   if (a === "switch") {
     save();
     story = !story;
@@ -683,6 +740,10 @@ function act(a: string): void {
   }
   if (!story) {
     const i = destination(yaw);
+    if (a === "question" || (a === "hall" && s.apps.length === shops.length)) {
+      if (closing.size) return show("");
+      return question();
+    }
     if (a === "hall") return route(-1);
     if (a.startsWith("visit")) return route(j);
     if (a === "next" || a === "previous")
@@ -702,6 +763,8 @@ function act(a: string): void {
   }
   if (mode === "neighbour" && !["back", "close", "home"].includes(a)) {
     browseAction(s, app, a);
+    if (a === "ticket") caption(say("Ticket printer", "Imprimante à billets"));
+    if (a === "credit") caption(say("Deposit confirmed", "Dépôt confirmé"));
     save();
     return;
   }
@@ -841,7 +904,18 @@ function act(a: string): void {
     return;
   }
   if (a === "again" || a === "reset") {
-    const { rental, favourite, paidFrom, best, strip, wound, pocket } = s;
+    const {
+      rental,
+      favourite,
+      paidFrom,
+      best,
+      strip,
+      wound,
+      pocket,
+      game,
+      stars,
+      stamps,
+    } = s;
     s = story ? fresh() : walkSave();
     if (a === "again")
       Object.assign(s, {
@@ -852,6 +926,9 @@ function act(a: string): void {
         strip,
         wound,
         pocket,
+        game,
+        stars,
+        stamps,
         adult: true,
       });
     save();
@@ -913,6 +990,7 @@ onkeydown = (e) => {
     return;
   }
   if (e.repeat || (!story && walking())) return;
+  if (mode === "last" && k === "tab") return show("home");
   if (!mode && !story) {
     const room = insideShop();
     if (k === "n") return act("next");
@@ -1030,6 +1108,15 @@ function frame(now: number) {
       }
     }
   }
+  if (
+    !story &&
+    lastLight >= 0 &&
+    !mode &&
+    !walking() &&
+    !closing.size &&
+    clock >= lastLight
+  )
+    question();
   const key = (k: string) => Number(keys.has(k));
   if (!mode && !story && walking()) {
     const { x, z } = pos;
@@ -1075,13 +1162,36 @@ function frame(now: number) {
     yaw,
     mode === "station" ? track : s.playing ? s.song : -1,
     s.adult ? s.favourite : 0,
-    places.map((p) => p.progress > 0),
+    places.map((p) => p.progress > 0.15),
     opt.mute || mode === "pause" || mode === "end",
     closing.has(1)
   );
-  animate(clock, s.adult, s.wound);
+  // A brief reverse angle leaves the story player's walking position intact.
+  const shot =
+    story &&
+    closing.has(cutaway) &&
+    !opt.reduced &&
+    (!mode || ui.classList.contains("phone"));
+  const saved = shot ? pos.clone() : null;
+  if (shot) {
+    place(outside(cutaway));
+    cam.updateMatrixWorld();
+  }
+  animate(clock, s.adult, s.wound, opt.reduced, s.stamps);
   toolFrame(s, mode === "tool", !mode && (story || !viewingHall()), save);
   draw();
+  if (shot) drawWalk(s, mode, yaw, "", closing, dt, true, true);
+  if (saved) {
+    pos.copy(saved);
+    cam.rotation.set(pitch, yaw, 0, "YXZ");
+    cam.updateMatrixWorld();
+  }
+  drawPrompts(dt, shot);
+  if ((captionTime -= dt) < 0) $("#cc").textContent = "";
+  requestAnimationFrame(frame);
+}
+
+function drawPrompts(dt: number, shot: boolean) {
   const a = mode ? "" : aim();
   const prompt = a
     ? films[+a]?.title ||
@@ -1103,11 +1213,13 @@ function frame(now: number) {
           mail: activity(7),
           paper: activity(8),
           diner: activity(9),
+          boxes: activity(10),
+          passbook: activity(11),
         } as Record<string, string>
       )[a] ||
       say("Listen · ", "Écouter · ") + tracks[+a.slice(-1)]
     : "";
-  drawWalk(s, mode, yaw, prompt, closing, dt, story);
+  if (!shot) drawWalk(s, mode, yaw, prompt, closing, dt, story);
   tip.textContent = !story
     ? ""
     : mode === "lower"
@@ -1134,8 +1246,6 @@ function frame(now: number) {
         (s.adult ? say("phone", "téléphone") : say("note", "mot")) +
         say("   ·   Esc pause", "   ·   Échap pause")
       : "";
-  if ((captionTime -= dt) < 0) $("#cc").textContent = "";
-  requestAnimationFrame(frame);
 }
 updateLanguage();
 reset();

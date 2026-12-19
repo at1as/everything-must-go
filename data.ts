@@ -9,6 +9,8 @@ export const shops = [
   ["Bureau de poste", "✉", "#ff8482", "Email", "stamp", "mail"],
   ["Presse du soir", "▤", "#b0e27e", "News", "press", "paper"],
   ["Chez Rita", "♨", "#ffc261", "Uber Eats", "grill", "diner"],
+  ["Pixels Nord", "◆", "#88e4ff", "App Store", "chip", "boxes"],
+  ["Caisse du Pin", "▥", "#ffdc85", "Mobile Banking", "coins", "passbook"],
 ].map(([name, mark, color, app, sound, action], i) => ({
   name,
   mark,
@@ -24,7 +26,7 @@ export const shops = [
 export const directoryOrder = [...shops].sort(
   (a, b) => a.z - b.z || a.side - b.side
 );
-export const tour = [5, 4, 2, 3, 1, 0, 6, 7, 9, 8];
+export const tour = [5, 4, 2, 3, 1, 0, 6, 7, 9, 8, 10, 11];
 export const farEnd = directoryOrder[0].z - 2.8;
 export const experiences = [
   "Plan a trip",
@@ -37,6 +39,8 @@ export const experiences = [
   "Send a postcard",
   "Read the evening edition",
   "Order at the counter",
+  "Turn over a box",
+  "Take a number",
 ];
 export const tracks = ["Rue des Pins", "Taxi de nuit", "Décembre en juin"];
 export const films = [
@@ -150,6 +154,9 @@ export const fresh = () => ({
   tape: -1,
   mix: -1,
   playing: false,
+  game: 0,
+  stars: 0,
+  stamps: 0,
 });
 export type State = ReturnType<typeof fresh>;
 export const walkSave = () => ({ ...fresh(), adult: true });
@@ -181,6 +188,7 @@ export function restore(raw: string, walk = false) {
     ) {
       const result = { ...fresh(), ...s };
       for (const k of [
+        "game",
         "dish",
         "book",
         "letter",
@@ -213,6 +221,8 @@ export function restore(raw: string, walk = false) {
         result.paidFrom > 1500
       )
         result.paidFrom = 1500;
+      for (const k of ["stars", "stamps"] as const)
+        if (!Number.isSafeInteger(result[k]) || result[k] < 0) result[k] = 0;
       if (!Number.isFinite(result.best)) result.best = -1;
       return result;
     }

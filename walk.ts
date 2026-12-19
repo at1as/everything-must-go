@@ -67,7 +67,7 @@ type Step = Pose & { duration: number };
 const pos = cam.position;
 const wrap = (r: number) => Math.atan2(Math.sin(r), Math.cos(r));
 const smooth = (x: number) => x * x * (3 - 2 * x);
-const outside = (i: number): Pose => {
+export const outside = (i: number): Pose => {
   const { side, z } = shops[i];
   // Frame the entire fascia with breathing room on the phone side.
   return {
@@ -309,10 +309,13 @@ export function drawWalk(
   prompt: string,
   busy: Map<number, number>,
   dt: number,
-  story: boolean
+  story: boolean,
+  shot = false
 ) {
-  hud.hidden = story || !!mode;
-  if (story) {
+  hud.hidden = !shot && (story || !!mode);
+  hud.classList.toggle("cutaway", shot);
+  hud.inert = shot;
+  if (story && !shot) {
     flyer.hidden = true;
     return;
   }
@@ -331,7 +334,11 @@ export function drawWalk(
       s.apps.length + " / " + shops.length + say(" apps", " applis");
   }
   renderFlight(dt);
-  if (hud.hidden) return;
+  if (hud.hidden || shot) {
+    hud.classList.remove("moving");
+    previous = "";
+    return;
+  }
   const id = destination(yaw),
     shop = shops[id],
     closed = s.apps.includes(id),
@@ -411,7 +418,7 @@ export function drawWalk(
   const tourEnd =
     all && !overview
       ? button(
-          "hall",
+          "question",
           say("See the whole mall　→", "Voir les Galeries　→"),
           "next"
         )
@@ -424,9 +431,9 @@ export function drawWalk(
     controls.innerHTML =
       (prompt ? button("use", "<kbd>E</kbd> " + prompt) : "") +
       button(
-        all ? "manage" : "home",
+        all ? "question" : "home",
         all
-          ? say("Uninstall an app", "Désinstaller une appli")
+          ? say("Bring a shop back", "Faire revenir une boutique")
           : say("Find a shop", "Trouver une boutique"),
         "main"
       ) +

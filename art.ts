@@ -78,11 +78,11 @@ export const directory = art(800, 1000, (c) => {
   print(c, "↑   MÉTRO   ↑", 400, 179, 34, "#373339");
   for (const [i, s] of directoryOrder.entries()) {
     const x = 205 + 390 * (s.i % 2),
-      y = 202 + 137 * Math.floor(i / 2);
+      y = 202 + 116 * Math.floor(i / 2);
     c.fillStyle = "#343338";
-    c.fillRect(x - 175, y, 350, 125);
-    print(c, s.mark, x, y + 61, 58, s.color);
-    print(c, s.name, x, y + 104, 32, "ivory", "Arial", 330);
+    c.fillRect(x - 175, y, 350, 106);
+    print(c, s.mark, x, y + 53, 51, s.color);
+    print(c, s.name, x, y + 91, 32, "ivory", "Arial", 330);
   }
   print(c, "●   VOUS ÊTES ICI", 400, 945, 39, "#952332");
   grain(c, 34000, 800, 1000);

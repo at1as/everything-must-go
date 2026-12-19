@@ -318,7 +318,7 @@ function paint(s: State) {
         v > 0.9
           ? shops.length
           : directoryOrder[
-              2 * Math.floor((v * 640 - 41) / 96) + Number(u > 0.5)
+              2 * Math.floor((v * 640 - 49) / 78) + Number(u > 0.5)
             ]?.i;
       if (v > 0.9 || u < 0.32 || u > 0.68)
         ui.querySelector<HTMLButtonElement>(

@@ -55,11 +55,13 @@ assert.deepEqual(
     ["Email", 1, -14],
     ["News", -1, -20],
     ["Uber Eats", 1, -20],
+    ["App Store", -1, -26],
+    ["Mobile Banking", 1, -26],
   ]
 );
 assert.deepEqual(
   directoryOrder.map((s) => s.i),
-  [8, 9, 6, 7, 0, 1, 2, 3, 4, 5]
+  [10, 11, 8, 9, 6, 7, 0, 1, 2, 3, 4, 5]
 );
 assert.deepEqual(
   [...tour].sort((a, b) => a - b),
@@ -74,6 +76,15 @@ assert.deepEqual(
   walkSave()
 );
 assert.deepEqual(restore(JSON.stringify(s), true), walkSave());
+const priorTen = {
+  ...walkSave(),
+  apps: Array.from({ length: 10 }, (_, i) => i),
+};
+for (const key of ["stamps", "game", "stars"]) delete priorTen[key];
+assert.deepEqual(restore(JSON.stringify(priorTen), true), {
+  ...walkSave(),
+  apps: priorTen.apps,
+});
 for (let mask = 0; mask < 2 ** shops.length; mask++) {
   const run = {
     ...fresh(),
@@ -148,5 +159,5 @@ for (const k of [
   delete legacy[k];
 assert.deepEqual(restore(JSON.stringify(legacy)), s);
 console.log(
-  "PASS floor plan, 1024 subsets in each mode and all reversible transitions, legacy save, cash reserve"
+  "PASS floor plan, 4096 subsets in each mode and all reversible transitions, legacy save, cash reserve"
 );

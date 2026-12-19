@@ -39,7 +39,11 @@ const state = () =>
   page.evaluate(() => JSON.parse(localStorage.getItem("pinWalk")));
 const screen = async (name) => {
   await page.mouse.move(1, 1);
-  await page.screenshot({ path: "review/pass3/" + name + ".jpg", quality: 86 });
+  await page.screenshot({
+    path: "review/pass4/" + name + ".jpg",
+    quality: 86,
+    animations: "disabled",
+  });
 };
 const controls = () => page.locator("#controls").innerText();
 const finishWalk = async () => {
@@ -62,9 +66,32 @@ const apps = [
   "Email",
   "News",
   "Uber Eats",
+  "App Store",
+  "Mobile Banking",
 ];
-const tour = [5, 4, 2, 3, 1, 0, 6, 7, 9, 8];
+const tour = [5, 4, 2, 3, 1, 0, 6, 7, 9, 8, 10, 11];
 const chapter = async (i, app) => {
+  if (i === 10) {
+    await screen(app ? "app-shelf" : "box-front");
+    await click("choice1");
+    await click("turn");
+    await screen("insert");
+    await click("choice0");
+    await click("demo");
+    for (const n of [0, 4, 8]) await click("pane" + n);
+    assert.equal((await state()).stars, 3);
+    await screen("solved");
+    await click("demo");
+  }
+  if (i === 11) {
+    if (!app) {
+      await click("ticket");
+      await click("insert");
+      await screen("teller");
+    }
+    await click("credit");
+    assert.equal((await state()).stamps, app ? 2 : 1);
+  }
   if (i === 5) {
     if (app) await click("pick2");
     else {
@@ -78,6 +105,8 @@ const chapter = async (i, app) => {
     if (!app) await page.locator(".trips summary").click({ timeout: 2500 });
     await click("trip1");
     await click("go10");
+    await click("go11");
+    await click("go12");
   }
   if (i === 6) {
     if (!app) {
@@ -112,9 +141,36 @@ try {
   await page.clock.pauseAt(new Date("2026-12-18T18:42:08Z"));
   await tick();
   assert.match(await controls(), /Install Video/);
+  // Sample the teal coat between the shelf and the checkout. The frame
+  // must change before the shutter reaches their shoulders, then recover.
+  const crowd = async () => {
+    const pixels = await page.screenshot({
+      clip: { x: 465, y: 438, width: 47, height: 66 },
+    });
+    return page.evaluate(async (encoded) => {
+      const img = new Image();
+      img.src = "data:image/png;base64," + encoded;
+      await img.decode();
+      const ctx = document.createElement("canvas").getContext("2d");
+      ctx.drawImage(img, 0, 0);
+      const data = ctx.getImageData(0, 0, 47, 66).data;
+      let count = 0;
+      for (let k = 0; k < data.length; k += 4)
+        if (data[k + 2] > data[k] * 1.25 && data[k + 1] > data[k] * 1.25)
+          count++;
+      return count;
+    }, pixels.toString("base64"));
+  };
   await screen("start");
+  const before = await crowd();
+  await tick(1160);
+  await screen("debate");
+  assert(before > 150);
   await key("e");
-  await tick(630);
+  await tick(445);
+  await screen("empty-beat");
+  assert((await crowd()) < before * 0.5);
+  await tick(185);
   assert(await page.locator("#flyer").isVisible());
   await screen("transfer");
   await tick(1200);
@@ -125,6 +181,7 @@ try {
   await tick(1800);
   assert.deepEqual((await state()).apps, []);
   await screen("returned");
+  assert((await crowd()) > 150);
   await click("hall");
   await finishWalk();
   await screen("all-open");
@@ -136,7 +193,7 @@ try {
   for (const i of tour) {
     const label = apps[i];
     assert.match(await controls(), new RegExp("Install " + label));
-    if (i >= 6) await screen("store" + i);
+    await screen("store" + i);
     await click("enter");
     await finishWalk();
     assert.match(await controls(), /Step outside/);
@@ -168,22 +225,50 @@ try {
       await screen("three-closed");
       await click("visit3", "#pocket");
       await finishWalk();
-    } else if (closed.length < 10) {
+    } else if (closed.length < 12) {
       await click("next");
       await finishWalk();
     }
   }
-  await click("hall");
+  await tick(700);
   await finishWalk();
+  assert.match(
+    await page.locator("aside").innerText(),
+    /Which one would you bring back/
+  );
+  assert.equal(await page.locator(".returns button").count(), 12);
+  await screen("question");
+  await click("close");
   await screen("all-closed");
   const gains = await page.evaluate(() =>
     window.channels.map((g) => g.gain.value)
   );
-  assert.equal(gains.length, 10);
+  assert.equal(gains.length, 12);
   assert(gains.every((g) => g < 0.001));
   await page.reload();
   await tick(180);
   assert.deepEqual((await state()).apps, tour);
+  await click("remove11", "aside");
+  await finishWalk();
+  await tick(870);
+  await screen("return-flight");
+  await tick(620);
+  await screen("return-people");
+  await tick(350);
+  assert.equal((await state()).apps.length, 11);
+  await click("enter");
+  await finishWalk();
+  await click("browse");
+  assert.match(await page.locator("aside").innerText(), /0.50/);
+  await click("close");
+  await click("stepout");
+  await finishWalk();
+  await click("toggle");
+  await tick(2500);
+  await finishWalk();
+  await click("close");
+  await click("question");
+  await click("close");
   await key("Tab");
   await screen("complete-phone");
   await click("manage");

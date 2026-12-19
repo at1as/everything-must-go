@@ -25,7 +25,7 @@ try {
       p.locator('aside [data-id="' + id + '"]').click({ timeout: 2500 }),
     state = () => p.evaluate(() => JSON.parse(localStorage.pin1)),
     tip = () => p.locator("footer").innerText();
-  // Observe the ten spatial buses without changing any game state.
+  // Observe the twelve spatial buses without changing any game state.
   await p.addInitScript(() => {
     window.buses = [];
     const connect = AudioNode.prototype.connect;
@@ -49,7 +49,7 @@ try {
     await tick();
     await p.screenshot({
       animations: "disabled",
-      path: "review/pass3/story/" + n + ".png",
+      path: "review/pass4/story/" + n + ".png",
     });
   };
   const walk = async (k, ms) => {
@@ -80,6 +80,7 @@ try {
       );
     })
   );
+  await tick(240);
   await key("Escape");
   await btn("switch");
   await shot("note");
@@ -202,7 +203,12 @@ try {
     await btn("offer" + i);
     await btn("install");
     assert.deepEqual((await state()).apps, [...prev, i]);
-    if (i === 5) await btn("pick1");
+    if (i === 5) {
+      await tick(480);
+      assert(await p.locator("#flyer").isVisible());
+      await shot("story-transfer");
+      await btn("pick1");
+    }
     await btn("close");
   };
   for (const [music, video] of [
@@ -299,7 +305,7 @@ try {
       const gains = await p.evaluate(() =>
         window.buses.map((g) => g.gain.value)
       );
-      assert.equal(gains.length, 10);
+      assert.equal(gains.length, 12);
       assert(gains.slice(0, 6).every((v) => v < 0.001));
       assert(gains.slice(6).every((v) => v > 0.001));
       await walk("a", 940);

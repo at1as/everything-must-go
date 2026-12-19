@@ -40,7 +40,7 @@ const lang = async (l) => {
       exact: true,
     })
     .click();
-  await tick();
+  // With the clock paused there is no animation frame to finish a translation.
   assert.equal(await p.locator("html").getAttribute("lang"), l + "-CA");
   assert.equal(
     await p.locator("[data-language=" + l + "]").getAttribute("aria-pressed"),
@@ -48,7 +48,7 @@ const lang = async (l) => {
   );
 };
 const shot = async (name) =>
-  p.screenshot({ path: "review/pass3/language-" + name + ".jpg", quality: 84 });
+  p.screenshot({ path: "review/pass4/language-" + name + ".jpg", quality: 84 });
 const text = async (re, where = "aside") =>
   assert.match(await p.locator(where).innerText(), re);
 const save = () => p.evaluate(() => localStorage.pinWalk);
@@ -65,6 +65,7 @@ try {
     [390, 844],
     [752, 894],
     [1024, 768],
+    [1280, 720],
     [1440, 900],
   ]) {
     await p.setViewportSize({ width, height });
@@ -128,10 +129,37 @@ try {
     "Courriel",
     "Actualités",
     "Uber Eats",
+    "App Store",
+    "Banque mobile",
   ].entries()) {
     await click("visit" + i, "#pocket");
     await text(new RegExp("Installer " + app), "#controls");
     if (i === 2) await shot("camera");
+    if (i >= 10) {
+      await click("enter");
+      await click("browse");
+      if (i === 10) {
+        await click("turn");
+        await click("demo");
+        await click("pane0");
+        await lang("en");
+        await text(/1 move/);
+        await lang("fr");
+        await click("pane4");
+        await click("pane8");
+        await text(/rentré/);
+      } else {
+        await click("ticket");
+        await click("insert");
+        await lang("en");
+        await text(/Stamp/);
+        await lang("fr");
+        await click("credit");
+        await text(/0,25/);
+      }
+      await click("close");
+      await key("b");
+    }
     if (i === 1 || i === 6) {
       await click("enter");
       await click("browse");
@@ -141,6 +169,8 @@ try {
         await text(/BRAKE/);
         await lang("fr");
         await text(/FREINER/);
+        // The score is drawn with the next arcade frame.
+        await tick();
         await text(/1\/4/, "output");
       } else {
         await click("choice1");
@@ -177,13 +207,26 @@ try {
     }
     await click("close");
   }
-  await click("hall");
+  await tick(720);
+  await text(/Quelle boutique ferais-tu revenir/);
+  await shot("question");
+  await lang("en");
+  await text(/Which one/);
+  await lang("fr");
+  await click("close");
   await text(/Tout le centre commercial/, "#hint");
   const all = await save();
   await p.reload();
   await tick(250);
   assert.equal(await p.locator("html").getAttribute("lang"), "fr-CA");
   assert.equal(await save(), all);
+  await click("remove10", "aside");
+  await tick(350);
+  await text(/Installer App Store/, "#controls");
+  await click("toggle");
+  await tick(700);
+  await text(/Quelle boutique/);
+  await click("close");
   await key("Tab");
   await shot("closed");
   await key("Tab");
@@ -203,7 +246,10 @@ try {
   await key("e");
   await key("Escape");
   await click("switch");
-  assert.equal(await save(), all);
+  // Reinstalling the App Store puts it last. All other saved details survive.
+  const expected = JSON.parse(all);
+  expected.apps = [...expected.apps.filter((i) => i !== 10), 10];
+  assert.deepEqual(JSON.parse(await save()), expected);
   assert.deepEqual(errors, []);
   console.log(
     "PASS both languages, every app, transitions, game, VHS, book, timer, reload, separate story"

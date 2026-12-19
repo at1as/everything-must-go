@@ -1,3 +1,5 @@
+import { stage } from "./people";
+import { jackets } from "./nord";
 import { ice, dial } from "./toys";
 import * as T from "three";
 import { shops, films, farEnd } from "./data";
@@ -150,19 +152,19 @@ const tile = art(512, 512, (c) => {
   c.strokeRect(0, 0, 512, 512);
 });
 tile.wrapS = tile.wrapT = T.RepeatWrapping;
-tile.repeat.set(14, 38);
-const floor = box(scene, 0, 0, -6, 14, 38, 0, tile);
+tile.repeat.set(14, 44);
+const floor = box(scene, 0, 0, -9, 14, 44, 0, tile);
 floor.rotation.x = -Math.PI / 2;
 floor.material = new T.MeshStandardMaterial({ map: tile, roughness: 0.48 });
 for (const side of [-1, 1]) {
   for (const x of [2.14, 2.36])
-    box(scene, x * side, 0, -6, x === 2.14 ? 0.22 : 0.04, 0.012, 38, red);
+    box(scene, x * side, 0, -9, x === 2.14 ? 0.22 : 0.04, 0.012, 44, red);
   box(scene, side * 3.5, 2, 10, 1, 4, 6, wood);
-  box(scene, side * 3.4, 2, -24, 1, 4, 2, wood);
+  box(scene, side * 3.4, 2, -30, 1, 4, 2, wood);
 }
 box(scene, 0, 3.35, 10.7, 7, 0.3, 4.6, "#695344");
-box(scene, 0, 5, -6, 18, 0.2, 41, "#658193");
-for (let j = -23; j <= 7; j += 2) {
+box(scene, 0, 5, -9, 18, 0.2, 47, "#658193");
+for (let j = -29; j <= 7; j += 2) {
   box(scene, 0, 4.66, j, 7, 0.28, 0.16, "#635046");
   for (let x = -2; x <= 2; x++) box(scene, x, 4.81, j, 0.04, 0.08, 2, dark);
   for (const x of [-2.55, 2.55]) {
@@ -171,22 +173,22 @@ for (let j = -23; j <= 7; j += 2) {
   }
 }
 for (let j = 0; j < 10; j++) {
-  box(scene, 0, j * 0.18, -23.4 - j * 0.32, 5, 0.21, 0.34, "#78706c");
-  box(scene, 0, j * 0.18 + 0.1, -23.24 - j * 0.32, 5, 0.02, 0.04, brass);
+  box(scene, 0, j * 0.18, -29.4 - j * 0.32, 5, 0.21, 0.34, "#78706c");
+  box(scene, 0, j * 0.18 + 0.1, -29.24 - j * 0.32, 5, 0.02, 0.04, brass);
 }
-box(scene, 0, 2, -26.6, 7, 5, 0.2, dark);
+box(scene, 0, 2, -32.6, 7, 5, 0.2, dark);
 box(
   scene,
   0,
   2.85,
-  -23,
+  -29,
   3,
   0.61,
   0,
   label("↓   MÉTRO   •   PIN", "#184481", "white")
 );
-for (let x of [-1.4, 1.4]) box(scene, x, 1, -23.4, 0.08, 0.08, 1.3, brass);
-box(scene, 0, 0.65, -23.16, 6, 0.06, 0.08, brass);
+for (let x of [-1.4, 1.4]) box(scene, x, 1, -29.4, 0.08, 0.08, 1.3, brass);
+box(scene, 0, 0.65, -29.16, 6, 0.06, 0.08, brass);
 const entry = group(scene, 0, 0, 12);
 entry.rotation.y = Math.PI;
 box(entry, 0, 0, -6, 30, 0.05, 12, "#d8edff");
@@ -273,14 +275,14 @@ for (const side of [-1, 1]) {
   for (let j = 0; j < 9; j++)
     box(scene, side * 2.997, j * 0.36, 10, 0.02, 0.02, 6, brass);
   box(scene, side * 2.97, 0.17, 10, 0.12, 0.34, 6, dark);
-  box(scene, side * 1.41, 1.19, -24.44, 0.058, 0.064, 3.1, brass).rotation.x =
+  box(scene, side * 1.41, 1.19, -30.44, 0.058, 0.064, 3.1, brass).rotation.x =
     0.52;
   for (let j = 0; j < 4; j++)
     box(
       scene,
       side * 1.41,
       0.46 + j * 0.36,
-      -23.42 - j * 0.64,
+      -29.42 - j * 0.64,
       0.048,
       1,
       0.048,
@@ -291,10 +293,10 @@ pool(scene, -1.49, 7.34, 2, 1.2, "black", 0.83);
 box(scene, 0, 3.06, 7.5, 5.94, 0.12, 0.34, brass);
 box(scene, 0, 2.95, 7.5, 4.8, 0.08, 0.23, label(" ", ivory, ivory));
 lamp(scene, 0, 3, 7.6, "#ffdda6", 4);
-for (let j = -23; j < 8; j += 0.25)
+for (let j = -29; j < 8; j += 0.25)
   box(scene, 0, 4.865, j, 5, 0.02, 0.02, "#425569");
 for (let j = -2; j < 2; j += 0.25)
-  box(scene, j, 4.86, -8, 0.02, 0.02, 32, "#425569");
+  box(scene, j, 4.86, -11, 0.02, 0.02, 38, "#425569");
 for (let j = 0; j < 23; j++) {
   const x = j * 1.12 - 12,
     h = 4 + Math.random() * 6;
@@ -343,7 +345,7 @@ function lightHall() {
   let index = 0;
   for (const { i, z, side, color } of shops) {
     const dz = Math.abs(cam.position.z - z);
-    if (dz >= 6 || places[i].progress > 0) continue;
+    if (dz >= 6 || places[i].progress > 0.25) continue;
     const [inside, window] = localLights[index++];
     const brightness = 1 - T.MathUtils.smoothstep(dz, 3.5, 6);
     inside.position.set(side * 4.85, 2.35, z);
@@ -356,9 +358,10 @@ function lightHall() {
   for (; index < localLights.length; index++) {
     for (const light of localLights[index]) light.intensity = 0;
   }
-  tvGlow.intensity = places[5].progress === 0 ? 6 : 0;
+  tvGlow.intensity = places[5].progress < 0.25 ? 6 : 0;
 }
 const busArt = art(600, 400, (c) => ice(c, 356, 0, false));
+let updateTeller: (stamps: number) => void;
 export const places = shops.map((s) => {
   const { side, z, i, color, name, mark } = s,
     g = group(scene, side * 3.25, 0, z);
@@ -384,6 +387,8 @@ export const places = shops.map((s) => {
       "#294461",
       "#284840",
       "#812624",
+      "#31235c",
+      "#153931",
     ][i]
   );
   box(g, 0, 3.22, -2, 6, 0.18, 4, dark);
@@ -1466,6 +1471,7 @@ export const places = shops.map((s) => {
   for (const x of [-2.786, 2.786])
     box(g, x, 1.34, 0.37, 0.095, 2.68, 0.07, "#514844");
   return {
+    people: stage(inside, i),
     motion,
     bottom,
     g,
@@ -1537,7 +1543,14 @@ export function select(j: number) {
     c.fillText(films[j].title, 0, 27, 980);
   });
 }
-export function animate(t: number, adult: boolean, wound: boolean) {
+export function animate(
+  t: number,
+  adult: boolean,
+  wound: boolean,
+  reduced = false,
+  stamps = 0
+) {
+  updateTeller(stamps);
   if (places[1].progress === 0 && Math.floor(t * 8) !== busArt.userData.frame) {
     busArt.userData.frame = Math.floor(t * 8);
     ice(busArt.image.getContext("2d"), (t * 117) % 710, t, false);
@@ -1549,8 +1562,10 @@ export function animate(t: number, adult: boolean, wound: boolean) {
   for (let j = 1; j < snow.length; j += 3) snow[j] = (snow[j] + 6.987) % 7;
   flakes.attributes.position.needsUpdate = true;
   places.forEach(
-    ({ bottom, slats, emblem, sign, progress: q, live, inside }, i) => {
-      places[i].motion(t, q, adult, wound);
+    ({ bottom, slats, emblem, sign, progress, live, inside }, i) => {
+      places[i].people(reduced ? 0 : t, progress, cam.position);
+      const q = Math.max(0, (progress - 0.34) / 0.66);
+      places[i].motion(reduced && i === 10 ? 0 : t, q, adult, wound);
       places[i].otherFace.visible = emblem.visible = q === 0;
       live.visible = q === 0;
       inside.visible = q < 1;
@@ -1675,7 +1690,9 @@ function fitOut(p: Parent, i: number, accent: string, action: string) {
     return m;
   };
   const line = i - 6,
-    counter = ["#643827", "#495d77", "#255246", cherry][line];
+    counter = ["#643827", "#495d77", "#255246", cherry, "#443073", "#244c40"][
+      line
+    ];
   box(
     p,
     0,
@@ -1684,7 +1701,7 @@ function fitOut(p: Parent, i: number, accent: string, action: string) {
     5.8,
     0.02,
     4,
-    ["#7c5745", "#aca88d", "#536864", "#ab8872"][line]
+    ["#7c5745", "#aca88d", "#536864", "#ab8872", "#414573", "#b5a78a"][line]
   );
   box(p, 0, 0.51, -2.88, 5.44, 1, 0.78, counter);
   for (let k = 0; k < 46; k++)
@@ -1706,6 +1723,8 @@ function fitOut(p: Parent, i: number, accent: string, action: string) {
     "CARTES POSTALES",
     "DERNIÈRE ÉDITION",
     "COMMANDEZ ICI",
+    "DÉMO   •   ESSAI GRATUIT",
+    "GUICHET   01",
   ][line];
   target(
     panel(0, 0.73, -2.45, 2.06, 0.32, ticket, paper, counter),
@@ -1724,6 +1743,8 @@ function fitOut(p: Parent, i: number, accent: string, action: string) {
     "POSTE    •    CANADA",
     "LA PRESSE DU SOIR",
     "Chez Rita",
+    "PIXELS   /   CD-ROM",
+    "CAISSE   •   1932",
   ][line];
   panel(
     0,
@@ -1752,6 +1773,8 @@ function fitOut(p: Parent, i: number, accent: string, action: string) {
         ["TIMBRES", "COLIS"],
         ["50 ¢", "ÉDITION DU SOIR"],
         ["PIZZA  2 POUR 1", "OUVERT TARD"],
+        ["GUIDES", "NOUVEAUTÉS"],
+        ["ÉPARGNE", "LIVRETS"],
       ][line][side < 0 ? 0 : 1],
       accent,
       ink
@@ -1763,6 +1786,178 @@ function fitOut(p: Parent, i: number, accent: string, action: string) {
   }
   const palette = [cherry, ink, teal, accent, "#e48e2a", paper, "#50375c"];
   let animateShop = (t: number, q: number) => {};
+  if (i === 10) {
+    for (const side of [-1, 1]) {
+      for (let row = 0; row < 2; row++) {
+        const y = 1.44 + row * 0.63;
+        box(p, side * 1.76, y - 0.31, -3.19, 1.98, 0.06, 0.62, wood);
+        for (let j = 0; j < 4; j++) {
+          const x = side * (1.04 + j * 0.48);
+          box(p, x, y, -3.08, 0.44, 0.57, 0.22, ink);
+          box(p, x, y, -2.96, 0.44, 0.57, 0, jackets[(j + row) % 3]);
+          panel(
+            x,
+            y - 0.29,
+            -2.86,
+            0.32,
+            0.096,
+            j % 2 ? "39,95 $" : "24,95 $",
+            accent,
+            ink
+          );
+        }
+      }
+      for (let j = 0; j < 3; j++) {
+        const x = side * (1.52 + j * 0.47);
+        box(p, x, 1.25, -0.49, 0.45, 0.63, 0.19, ink);
+        box(p, x, 1.25, -0.39, 0.45, 0.63, 0, jackets[j]);
+        for (let k = 0; k < 5; k++)
+          box(p, x, 0.94 + k * 0.043, -0.5, 0.46, 0.038, 0.42, palette[k]);
+      }
+    }
+    box(p, 0, 1.62, -3, 1.38, 1.04, 0.91, paper);
+    box(p, 0, 1.65, -2.53, 1.19, 0.86, 0.05, ink);
+    const attract = art(384, 276, (c) => {
+      c.drawImage(jackets[0].image, 0, 98, 360, 320, 0, 0, 384, 276);
+      print(c, "Nuit polaire", 192, 58, 52, ink, "Georgia");
+      print(c, "Nuit polaire", 190, 56, 52, ivory, "Georgia");
+      for (let j = 0; j < 276; j += 4) {
+        c.fillStyle = "#160d3044";
+        c.fillRect(0, j, 384, 1);
+      }
+    });
+    box(p, 0, 1.65, -2.49, 1.08, 0.78, 0, attract);
+    const cursor = panel(
+      0,
+      1.43,
+      -2.48,
+      0.58,
+      0.094,
+      "▶   ENTRÉE",
+      ink,
+      accent,
+      "monospace"
+    );
+    animateShop = (t, q) => {
+      cursor.visible = !q && t % 2 < 1.55;
+    };
+    panel(-1.94, 1.04, -0.24, 0.71, 0.16, "GUIDE   9,95 $", paper, ink);
+    panel(1.96, 1.04, -0.24, 0.71, 0.16, "PC   39,95 $", paper, ink);
+
+    for (let j = 0; j < 12; j++)
+      for (let k = 0; k < 3; k++)
+        box(
+          p,
+          (j - 5.5) * 0.078,
+          1.12,
+          -2.43 - k * 0.072,
+          0.072,
+          0.05,
+          0.064,
+          k ? ivory : accent
+        );
+    panel(
+      0.74,
+      1.33,
+      -2.44,
+      0.52,
+      0.24,
+      "★ Sam",
+      accent,
+      ink,
+      "Georgia"
+    ).rotation.z = 0.18;
+  }
+  if (i === 11) {
+    for (let x of [-2.56, -1.42, 0.86, 2.56])
+      box(p, x, 1.79, -2.85, 0.074, 1.48, 0.09, brass);
+    box(p, -0.28, 1.94, -2.85, 2.22, 1.15, 0.028, "#95ccb7", 0.18);
+    for (let j = -3; j <= 3; j++)
+      box(
+        p,
+        -0.28 + j * 0.052,
+        1.66,
+        -2.81,
+        0.018,
+        0.26 - 0.014 * j * j,
+        0.014,
+        brass
+      );
+    const numberBoard = panel(
+      -0.28,
+      2.21,
+      -2.81,
+      0.86,
+      0.27,
+      "Nº  042",
+      ink,
+      "#ff9757"
+    );
+    box(p, 1.68, 1.56, -3, 1.14, 0.88, 0.88, "#bdb594");
+    panel(
+      1.68,
+      1.59,
+      -2.55,
+      0.96,
+      0.61,
+      "> SOLDE  _",
+      "#08251e",
+      "#83fe89",
+      "monospace"
+    );
+    for (let k = 0; k < 7; k++)
+      box(p, 1.38 + k * 0.1, 1.14, -2.54, 0.083, 0.08, 0.19, ivory);
+    box(p, 0, 1.115, -2.65, 0.58, 0.035, 0.37, teal);
+    box(p, 0.49, 1.14, -2.59, 0.22, 0.08, 0.14, ink);
+    disk(0.49, 1.25, -2.59, 0.06, 0.16, cherry);
+    disk(0.49, 1.34, -2.59, 0.092, 0.05, cherry);
+    for (const x of [1.12, 2.45]) {
+      for (const z of [-1, -2]) {
+        disk(x, 0.49, z, 0.033, 0.96, brass);
+        disk(x, 0.05, z, 0.17, 0.06, brass);
+      }
+      box(p, x, 0.86, -1.5, 0.047, 0.078, 1, cherry);
+    }
+    box(p, 1.72, 1.18, -0.51, 0.54, 0.55, 0.43, cherry);
+    panel(1.72, 1.24, -0.28, 0.46, 0.21, "TICKET");
+    const ticketRoll = panel(1.72, 1.03, -0.26, 0.17, 0.19, "042", paper, ink);
+    let previous = 0;
+    updateTeller = (stamps) => {
+      if (previous === stamps) return;
+      previous = stamps;
+      const num = String(42 + stamps).padStart(3, "0");
+      for (const face of [numberBoard, ticketRoll]) {
+        const tex = (face.material as T.MeshBasicMaterial).map!;
+        const c = tex.image.getContext("2d") as CanvasRenderingContext2D;
+        const h = c.canvas.height,
+          board = face === numberBoard;
+        c.fillStyle = board ? ink : paper;
+        c.fillRect(0, 0, 512, h);
+        print(
+          c,
+          board ? "Nº  " + num : num,
+          256,
+          h * 0.74,
+          h * 0.67,
+          board ? "#ff9757" : ink,
+          "Arial",
+          482
+        );
+        tex.needsUpdate = true;
+      }
+    };
+    for (let j = 0; j < 9; j++)
+      box(
+        p,
+        -2.43 + j * 0.11,
+        1.12,
+        -0.46,
+        0.09,
+        0.46,
+        0.32,
+        j % 2 ? teal : ink
+      );
+  }
   if (i === 6) {
     // Floor-to-ceiling stacks, display copies and a green shaded reading lamp.
     for (let row = 0; row < 4; row++) {
