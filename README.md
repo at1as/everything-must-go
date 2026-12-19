@@ -4,7 +4,7 @@ You’re standing outside a video store in Montréal. Install Video and watch th
 
 ## Play
 
-Use desktop Chrome with WebGL2. Choose **EN** or **FR** at the top of the screen, or press **L** at any time. English is the default. The browser remembers the language across both the walk and the story.
+Use desktop Chrome with WebGL2. Choose **EN** or **FR** at the top of the screen, or press **L** at any time. English is the default. The browser remembers the language across both the walk and the story. Switch in place to read the signs, map, products, prices and receipts in either language. Les Galeries du Pin keeps its name, and photos you have already taken stay as you captured them.
 
 **Pour jouer en français**, choisis **FR** en haut de l’écran. Clique sur **Installer Vidéo** pour voir la boutique fermer. Choisis **Désinstaller Vidéo** pour la rouvrir, puis **Entrer** pour parcourir les cassettes. Pour retrouver une autre boutique, ouvre **Téléphone → Désinstaller…** et choisis son appli.
 
@@ -12,7 +12,7 @@ Start with **Install Video**. The sign lands on the phone, the lights go out and
 
 The phone follows the same floor plan as the directory at the entrance. An outline is a shop you can walk to. A coloured square opens the app. Choose **Phone → Uninstall…** and pick any app to walk to its old address and reopen the shop. **View mall** takes you back to the entrance at any time. You can leave any combination of shops open.
 
-Watch the two customers at Vidéo du Pin trade recommendations. Each of the twelve windows has a little scene. After the last shutter closes, choose a name to bring one shop back. You can also stay in the empty hall. Choose **Bring a shop back** at the entrance or **View mall** to return to the question.
+Watch the two customers at Pine Video trade recommendations. Each of the twelve windows has a little scene. After the last shutter closes, choose a name to bring one shop back. You can also stay in the empty hall. Choose **Bring a shop back** at the entrance or **View mall** to return to the question.
 
 Quand la dernière grille se ferme, choisis une boutique à faire revenir ou reste dans les Galeries vides. Pour retrouver la question, choisis **Voir les Galeries**.
 
@@ -32,20 +32,20 @@ Use the menu in the top right for **Friday Night, 1998**, the original story wit
 
 ## Shops
 
-| Toward the métro | On the phone | Try this |
-| --- | --- | --- |
-| Vidéo du Pin | Video | Find the one tape that’s always out |
-| Face B | Music | Try the headphones and take a mixtape |
-| Photo Minute | Camera | Keep a strip, then shoot the same view after the shutters fall |
-| Électronique Minuit | Clock | Wind the watch and stop it blind at ten seconds |
-| Arcade 25¢ | Games | Brake a bus on ice in Verglas |
-| Voyages Atlas | Maps | Pick a rail ticket and follow the shortcut on the map |
-| Librairie Lune | Books | Turn a page of *Under the City* and find your bookmark on the phone |
-| Bureau de poste | Email | Stamp a postcard and check Jo’s reply |
-| Chez Rita | Uber Eats | Try the poutine, then send Jo a meal |
-| Presse du soir | News | Compare headlines before and after closing the shops |
-| Pixels Nord | App Store | Flip the PC boxes and light every window in *Nuit polaire* |
-| Caisse du Pin | Mobile Banking | Pull a ticket and stamp your passbook, then claim a bonus on the phone |
+| English sign | Enseigne en français | On the phone | Try this |
+| --- | --- | --- | --- |
+| Pine Video | Vidéo du Pin | Video | Find the one tape that’s always out |
+| Side B Records | Face B | Music | Try the headphones and take a mixtape |
+| Minute Photo | Photo Minute | Camera | Keep a strip, then shoot the same view after the shutters fall |
+| Midnight Electronics | Électronique Minuit | Clock | Wind the watch and stop it blind at ten seconds |
+| 25¢ Arcade | Arcade 25¢ | Games | Brake a bus on ice in *Black Ice* |
+| Atlas Travel | Voyages Atlas | Maps | Pick a rail ticket and follow the shortcut on the map |
+| Moon Books | Librairie Lune | Books | Turn a page of *Under the City* and find your bookmark on the phone |
+| Post Office | Bureau de poste | Email | Stamp a postcard and check Jo’s reply |
+| Rita’s Diner | Chez Rita | Uber Eats | Try the poutine, then send Jo a meal |
+| Evening News | Presse du soir | News | Compare headlines before and after closing the shops |
+| North Pixel Games | Pixels Nord | App Store | Flip the PC boxes and light every window in *Polar Night* |
+| Pine Bank | Caisse du Pin | Mobile Banking | Pull a ticket and stamp your passbook, then claim a bonus on the phone |
 
 Each box opens a different puzzle. Click a window to switch it and its immediate neighbours above, below and on either side. The best move count follows you between the demo and the phone. The bank keeps a separate snow fund. Its 25¢ bonuses never touch the rental budget.
 

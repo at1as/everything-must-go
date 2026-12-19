@@ -1,13 +1,16 @@
 import { stage } from "./people";
-import { jackets } from "./nord";
+import { jackets, gameTitle } from "./nord";
 import { ice, dial } from "./toys";
 import * as T from "three";
 import { shops, films, farEnd } from "./data";
-import { say } from "./language";
+import { say, shopName, filmTitle, language } from "./language";
 import {
   print,
   art,
   translatedArt,
+  type Caption,
+  bilingual,
+  captionText,
   label,
   directory,
   albums,
@@ -185,7 +188,11 @@ box(
   3,
   0.61,
   0,
-  label("↓   MÉTRO   •   PIN", "#184481", "white")
+  label(
+    bilingual("↓   SUBWAY   •   PIN", "↓   MÉTRO   •   PIN"),
+    "#184481",
+    "white"
+  )
 );
 for (let x of [-1.4, 1.4]) box(scene, x, 1, -29.4, 0.08, 0.08, 1.3, brass);
 box(scene, 0, 0.65, -29.16, 6, 0.06, 0.08, brass);
@@ -206,7 +213,7 @@ box(
   1.35,
   0.38,
   0,
-  label("SORTIE", "#147047", "white", 3.5)
+  label(bilingual("EXIT", "SORTIE"), "#147047", "white", 3.5)
 );
 box(entry, 0, 2.4, -5, 5, 0.25, 2, "#edfaff");
 for (const x of [-2, 2]) box(entry, x, 1.12, -5, 0.09, 2.25, 0.09, dark);
@@ -236,7 +243,12 @@ box(
   2.1,
   0.16,
   0,
-  label("LOCATION GRATUITE   •   CE SOIR", ivory, red, 12)
+  label(
+    bilingual("FREE RENTALS   •   TONIGHT", "LOCATION GRATUITE   •   CE SOIR"),
+    ivory,
+    red,
+    12
+  )
 ).rotation.y = -Math.PI / 2;
 box(
   modern,
@@ -246,7 +258,12 @@ box(
   2.12,
   0.17,
   0,
-  label("30 ANS   /   1996 – 2026", dark, ivory, 11)
+  label(
+    bilingual("30 YEARS   /   1996 – 2026", "30 ANS   /   1996 – 2026"),
+    dark,
+    ivory,
+    11
+  )
 ).rotation.y = Math.PI / 2;
 const boot = art(100, 220, (c) => {
   c.fillStyle = "#2b2019";
@@ -363,7 +380,7 @@ function lightHall() {
 const busArt = art(600, 400, (c) => ice(c, 356, 0, false));
 let updateTeller: (stamps: number) => void;
 export const places = shops.map((s) => {
-  const { side, z, i, color, name, mark } = s,
+  const { side, z, i, color, mark } = s,
     g = group(scene, side * 3.25, 0, z);
   g.rotation.y = (-side * Math.PI) / 2;
   const inside = group(g),
@@ -408,7 +425,7 @@ export const places = shops.map((s) => {
     0.84,
     0,
     label(
-      mark + "  " + name,
+      () => mark + "  " + shopName(i),
       i === 5 ? "#b63816" : i === 4 ? "#14473e" : dark,
       i === 5 ? "#fff2ab" : color,
       6.55,
@@ -448,7 +465,7 @@ export const places = shops.map((s) => {
       z: number,
       w: number,
       h: number,
-      text: string,
+      text: Caption,
       bg = ink,
       fg = cream,
       font = "Arial"
@@ -520,7 +537,7 @@ export const places = shops.map((s) => {
         })
       );
       for (let j = -1; j <= 1; j++) {
-        const poster = art(480, 720, (c) => {
+        const poster = translatedArt(480, 720, (c) => {
           const grad = c.createLinearGradient(0, 0, 80, 720);
           grad.addColorStop(0, ["#14598c", "#cd5342", "#127488"][j + 1]);
           grad.addColorStop(0.62, "#ffd686");
@@ -583,7 +600,15 @@ export const places = shops.map((s) => {
             "Georgia",
             450
           );
-          print(c, "7 NUITS   /   " + (569 + j * 80) + " $", 240, 680, 40, ink);
+          const fare = 569 + j * 80;
+          print(
+            c,
+            say("7 NIGHTS   /   $" + fare, "7 NUITS   /   " + fare + " $"),
+            240,
+            680,
+            40,
+            ink
+          );
           c.rotate(-0.39);
           c.fillStyle = "#ffffff22";
           c.fillRect(120, 0, 68, 900);
@@ -595,7 +620,16 @@ export const places = shops.map((s) => {
       for (let j = -16; j <= 16; j++)
         box(p, j * 0.1, 0.51, -2.52, 0.03, 0.99, 0.04, brass);
       box(p, 0, 1.1, -2.84, 3.5, 0.1, 1.08, cream);
-      card(0, 0.81, -2.48, 1.48, 0.32, "PLANS GRATUITS", ink, color);
+      card(
+        0,
+        0.81,
+        -2.48,
+        1.48,
+        0.32,
+        bilingual("FREE MAPS", "PLANS GRATUITS"),
+        ink,
+        color
+      );
       const globe = ball(
         p,
         0.99,
@@ -686,13 +720,15 @@ export const places = shops.map((s) => {
           0.71,
           0,
           x
-            ? art(600, 400, (c) => {
+            ? translatedArt(600, 400, (c) => {
                 ice(c, x < 0 ? 498 : 182, 1, true);
                 c.fillStyle = "#170c35ad";
                 c.fillRect(0, 0, 600, 400);
                 print(
                   c,
-                  x < 0 ? "97  DU PIN" : "VERGLAS",
+                  x < 0
+                    ? say("97  PINE", "97  DU PIN")
+                    : say("BLACK ICE", "VERGLAS"),
                   300,
                   130,
                   72,
@@ -701,7 +737,7 @@ export const places = shops.map((s) => {
                 );
                 print(
                   c,
-                  x < 0 ? "DERNIER" : "APPUYEZ",
+                  x < 0 ? say("LAST BUS", "DERNIER") : say("PRESS", "APPUYEZ"),
                   300,
                   257,
                   54,
@@ -710,7 +746,9 @@ export const places = shops.map((s) => {
                 );
                 print(
                   c,
-                  x < 0 ? "23 h 42" : "SUR LE BOUTON",
+                  x < 0
+                    ? say("23:42", "23 h 42")
+                    : say("THE BUTTON", "SUR LE BOUTON"),
                   300,
                   333,
                   45,
@@ -730,14 +768,23 @@ export const places = shops.map((s) => {
           -2.33,
           1.36,
           0.28,
-          "★  VERGLAS  ★",
+          bilingual("★  BLACK ICE  ★", "★  VERGLAS  ★"),
           x ? "#442866" : "#ae185f",
           cream
         );
         box(p, x, 0.97, -2.23, 1.4, 0.16, 0.48, "#543466").rotation.x = 0.15;
         const button = ball(p, x, 1.07, -2.1, 0.102, "#ff3054");
         button.material.emissive.set("#bf071e");
-        const price = card(x, 0.74, -2.38, 0.66, 0.2, "JEU LIBRE", ink, color);
+        const price = card(
+          x,
+          0.74,
+          -2.38,
+          0.66,
+          0.2,
+          bilingual("FREE PLAY", "JEU LIBRE"),
+          ink,
+          color
+        );
         const prior = motion;
         motion = (t, q, a, w) => {
           prior(t, q, a, w);
@@ -746,7 +793,7 @@ export const places = shops.map((s) => {
             ? 0
             : 0.8 + 0.5 * Math.sin(4 * t);
         };
-        card(x, 0.74, -2.39, 0.4, 0.2, "25 ¢", red, cream);
+        card(x, 0.74, -2.39, 0.4, 0.2, bilingual("25¢", "25 ¢"), red, cream);
         hot(x, 1.45, -1.97, 1.39, 1.56);
         {
           const dot = ball(p, 0, 1.51, -2.29, 0.026, cream);
@@ -795,7 +842,15 @@ export const places = shops.map((s) => {
           3.24,
           0.19,
           0,
-          label("DÉVELOPPEMENT   •   35 mm", cream, red, 17)
+          label(
+            bilingual(
+              "FILM DEVELOPING   •   35 mm",
+              "DÉVELOPPEMENT   •   35 mm"
+            ),
+            cream,
+            red,
+            17
+          )
         );
         for (let j = -2; j <= 2; j++) {
           const sample = group(wall, j * 0.67, 1.56, 0.05);
@@ -835,7 +890,7 @@ export const places = shops.map((s) => {
         -2.3,
         2.98,
         0.32,
-        "PHOTO MINUTE   •   3 POSES",
+        () => shopName(2).toUpperCase() + "   •   3 POSES",
         red,
         cream,
         "Georgia"
@@ -844,8 +899,26 @@ export const places = shops.map((s) => {
       for (let j = 1; j <= 4; j++)
         ring(0.95, 1.78, -2.17, j * 0.054, j % 2 ? brass : ivory);
       ball(p, 0.95, 1.78, -2.19, 0.135, "#254355");
-      const tariff = card(0.95, 1.34, -2.21, 0.6, 0.21, "2,00 $", cream, red);
-      const gratis = card(0.95, 1.34, -2.2, 0.7, 0.21, "GRATUIT", cream, red);
+      const tariff = card(
+        0.95,
+        1.34,
+        -2.21,
+        0.6,
+        0.21,
+        bilingual("$2.00", "2,00 $"),
+        cream,
+        red
+      );
+      const gratis = card(
+        0.95,
+        1.34,
+        -2.2,
+        0.7,
+        0.21,
+        bilingual("FREE", "GRATUIT"),
+        cream,
+        red
+      );
       for (let j = 0; j < 4; j++) {
         box(
           p,
@@ -876,7 +949,7 @@ export const places = shops.map((s) => {
         -2.06,
         0.92,
         0.18,
-        "TIREZ   →",
+        bilingual("PULL   →", "TIREZ   →"),
         cream,
         red,
         "Georgia"
@@ -891,7 +964,16 @@ export const places = shops.map((s) => {
       };
       hot(0.95, 1.34, -2.08, 0.98, 2);
       for (let side of [-1, 1]) {
-        card(2.13 * side, 2.15, -3.7, 1.27, 0.39, "1 HEURE", cream, red);
+        card(
+          2.13 * side,
+          2.15,
+          -3.7,
+          1.27,
+          0.39,
+          bilingual("1 HOUR", "1 HEURE"),
+          cream,
+          red
+        );
         for (let k = 0; k < 5; k++)
           for (let j = -1; j <= 1; j++) {
             box(
@@ -930,7 +1012,12 @@ export const places = shops.map((s) => {
           2.54,
           0.24,
           0,
-          label("PIÈCES   •   ADAPTATEURS", ink, color, 11)
+          label(
+            bilingual("PARTS   •   ADAPTERS", "PIÈCES   •   ADAPTATEURS"),
+            ink,
+            color,
+            11
+          )
         );
         for (let j = -3; j <= 3; j++)
           for (let k = 0; k < 4; k++) {
@@ -988,13 +1075,22 @@ export const places = shops.map((s) => {
           "monospace"
         );
       }
-      card(0, 0.61, -2.27, 2, 0.27, "EN CONSIGNATION", ink, cream);
+      card(
+        0,
+        0.61,
+        -2.27,
+        2,
+        0.27,
+        bilingual("ON CONSIGNMENT", "EN CONSIGNATION"),
+        ink,
+        cream
+      );
       box(p, 0, 1.34, -2.57, 0.63, 0.24, 0.32, ink);
       const band = box(p, 0, 1.48, -2.4, 0.18, 0.51, 0.03, wood, 1, true);
       motion = (t, q, adult, wound) =>
         band.material.color.set(adult && wound ? "#166251" : wood);
       ring(0, 1.48, -2.36, 0.145, "#ffc198");
-      const face = art(600, 600, (c) => {
+      const face = translatedArt(600, 600, (c) => {
         dial(c, 0, 0, false, false, false);
         c.clearRect(0, 0, 600, 50);
         c.clearRect(0, 551, 600, 49);
@@ -1007,7 +1103,7 @@ export const places = shops.map((s) => {
         -2.33,
         0.54,
         0.18,
-        "Orée   175 $",
+        bilingual("Orée   $175", "Orée   175 $"),
         cream,
         ink,
         "Georgia"
@@ -1050,7 +1146,12 @@ export const places = shops.map((s) => {
           ).rotation.x = 1.09;
       }
       box(p, 0, 2.11, -3.72, 1.61, 1.34, 0.04, cream);
-      ["Réparations", "Pile   4 $", "Bracelet   9 $", "Soudure   6 $"].forEach(
+      [
+        bilingual("Repairs", "Réparations"),
+        bilingual("Battery   $4", "Pile   4 $"),
+        bilingual("Strap   $9", "Bracelet   9 $"),
+        bilingual("Soldering   $6", "Soudure   6 $"),
+      ].forEach(
         (v, j) =>
           (card(
             0,
@@ -1082,7 +1183,12 @@ export const places = shops.map((s) => {
         4.7,
         0.42,
         0,
-        label("★    NOUVEAUTÉS    ★", red, ivory, 9)
+        label(
+          bilingual("★    NEW RELEASES    ★", "★    NOUVEAUTÉS    ★"),
+          red,
+          ivory,
+          9
+        )
       );
       box(inside, 0, 1, -3.24, 3.46, 1.96, 0.11, dark);
       for (let k = -2; k <= 2; k++)
@@ -1111,7 +1217,9 @@ export const places = shops.map((s) => {
           0.072,
           0,
           label(
-            j === 1 ? "SORTI    •    21 DÉC." : "DISPONIBLE    3,49 $",
+            j === 1
+              ? bilingual("RENTED    •    DEC 21", "SORTI    •    21 DÉC.")
+              : bilingual("AVAILABLE    $3.49", "DISPONIBLE    3,49 $"),
             j === 1 ? red : ivory,
             j === 1 ? ivory : dark,
             10
@@ -1134,7 +1242,7 @@ export const places = shops.map((s) => {
           0.5,
           0.16,
           0,
-          label("CAISSE", dark, ivory, 3)
+          label(bilingual("CHECKOUT", "CAISSE"), dark, ivory, 3)
         ),
         "pay"
       );
@@ -1154,7 +1262,7 @@ export const places = shops.map((s) => {
         0.31,
         0.071,
         0,
-        label("3,49 $", "#172220", "#b4ea77", 4)
+        label(bilingual("$3.49", "3,49 $"), "#172220", "#b4ea77", 4)
       );
       for (let x = 0; x < 6; x++)
         for (let y = 0; y < 3; y++)
@@ -1177,7 +1285,7 @@ export const places = shops.map((s) => {
           0.64,
           0.16,
           0,
-          label("CAISSE   /   1", red, ivory, 4)
+          label(bilingual("CHECKOUT   /   1", "CAISSE   /   1"), red, ivory, 4)
         ),
         "pay"
       );
@@ -1206,7 +1314,7 @@ export const places = shops.map((s) => {
         0.69,
         0.49,
         0,
-        label("▶   LECTURE", "#459bff", "white", 3)
+        label(bilingual("▶   PLAY", "▶   LECTURE"), "#459bff", "white", 3)
       );
       tv.name = "tv";
       pool(live, 2, 0.62, 2, 3, "#499aff", 0.45);
@@ -1218,7 +1326,7 @@ export const places = shops.map((s) => {
         1.32,
         0.25,
         0,
-        label("CHUTE À VIDÉOS", red, ivory)
+        label(bilingual("TAPE RETURN", "CHUTE À VIDÉOS"), red, ivory)
       );
       box(inside, 2, 0.54, 0.05, 0.82, 0.09, 0.07, dark);
       for (let k = 0; k < 3; k++) {
@@ -1235,7 +1343,12 @@ export const places = shops.map((s) => {
         3.41,
         0.44,
         0,
-        label("♫   POSTE D’ÉCOUTE", color, dark, 7)
+        label(
+          bilingual("♫   LISTENING STATION", "♫   POSTE D’ÉCOUTE"),
+          color,
+          dark,
+          7
+        )
       );
       for (let j = 0; j < 3; j++)
         target(
@@ -1311,7 +1424,13 @@ export const places = shops.map((s) => {
         0.87,
         0.21,
         0,
-        label("Mon choix !  — Lise", ivory, dark, 4, "Georgia")
+        label(
+          bilingual("My pick!  — Lise", "Mon choix !  — Lise"),
+          ivory,
+          dark,
+          4,
+          "Georgia"
+        )
       ).rotation.z = 0.08;
       for (let x of [-2, 2]) {
         box(inside, x, 0.57, -0.72, 1.68, 1.14, 0.72, wood);
@@ -1402,7 +1521,7 @@ export const places = shops.map((s) => {
       1.6,
       0.24,
       0,
-      label("OUVERT LE DIMANCHE", ivory, red, 7)
+      label(bilingual("OPEN SUNDAYS", "OUVERT LE DIMANCHE"), ivory, red, 7)
     ).rotation.z = 0.045;
     for (let j = 0; j < 14; j++)
       box(inside, 0, 3.105, -j * 0.27, 5.8, 0.028, 0.023, brass);
@@ -1435,10 +1554,10 @@ export const places = shops.map((s) => {
     5.5,
     0.84,
     0,
-    art(660, 100, (c) => {
+    translatedArt(660, 100, (c) => {
       c.fillStyle = "#453b38";
       c.fillRect(0, 0, 660, 100);
-      print(c, name, 330, 71, 64, "#504440", "Arial", 602);
+      print(c, shopName(i), 330, 71, 64, "#504440", "Arial", 602);
       for (let k = 0; k < 13; k++) {
         c.fillStyle = "#332d2b";
         c.fillRect(5 + k * 54, 4, 3, 3);
@@ -1528,11 +1647,9 @@ box(held, -0.099, 0, 0, 0.011, 0.294, 0.036, "#454141");
 const spine = box(held, -0.105, 0, 0, 0.027, 0.28, 0, label("", dark, ivory));
 spine.rotation.y = -Math.PI / 2;
 box(held, 0, 0, 0, 0.2, 0.297, 0.036, "#fffbee", 0.065);
-export function select(j: number) {
-  front.material.map = covers[j][0];
-  back.material.map = covers[j][1];
-  spine.material.map?.dispose();
-  spine.material.map = art(128, 1024, (c) => {
+// The same eight spines are reused on every pickup and language switch.
+const spines = films.map((_, j) =>
+  translatedArt(128, 1024, (c) => {
     c.fillStyle = films[j].a;
     c.fillRect(0, 0, 128, 1024);
     c.translate(64, 512);
@@ -1540,8 +1657,13 @@ export function select(j: number) {
     c.fillStyle = ivory;
     c.font = "bold 77px Arial";
     c.textAlign = "center";
-    c.fillText(films[j].title, 0, 27, 980);
-  });
+    c.fillText(filmTitle(j), 0, 27, 980);
+  })
+);
+export function select(j: number) {
+  front.material.map = covers[j][0];
+  back.material.map = covers[j][1];
+  spine.material.map = spines[j];
 }
 export function animate(
   t: number,
@@ -1653,7 +1775,7 @@ function fitOut(p: Parent, i: number, accent: string, action: string) {
     z: number,
     w: number,
     h: number,
-    t: string,
+    t: Caption,
     bg = ink,
     fg = paper,
     font = "Arial"
@@ -1666,12 +1788,16 @@ function fitOut(p: Parent, i: number, accent: string, action: string) {
       w,
       h,
       0,
-      art(512, Math.round((512 * h) / w), (c) => {
-        const H = c.canvas.height;
-        c.fillStyle = bg;
-        c.fillRect(0, 0, 512, H);
-        print(c, t, 256, H * 0.74, H * 0.67, fg, font, 482);
-      })
+      (typeof t === "string" ? art : translatedArt)(
+        512,
+        Math.round((512 * h) / w),
+        (c) => {
+          const H = c.canvas.height;
+          c.fillStyle = bg;
+          c.fillRect(0, 0, 512, H);
+          print(c, captionText(t), 256, H * 0.74, H * 0.67, fg, font, 482);
+        }
+      )
     );
   const disk = (
     x: number,
@@ -1719,12 +1845,12 @@ function fitOut(p: Parent, i: number, accent: string, action: string) {
   box(p, 0, 1.06, -2.378, 5.6, 0.035, 0.012, brass);
   box(p, 0, 0.12, -2.46, 5.5, 0.14, 0.06, ink);
   const ticket = [
-    "CHOIX DE L’ÉQUIPE",
-    "CARTES POSTALES",
-    "DERNIÈRE ÉDITION",
-    "COMMANDEZ ICI",
-    "DÉMO   •   ESSAI GRATUIT",
-    "GUICHET   01",
+    bilingual("STAFF PICKS", "CHOIX DE L’ÉQUIPE"),
+    bilingual("POSTCARDS", "CARTES POSTALES"),
+    bilingual("LATEST EDITION", "DERNIÈRE ÉDITION"),
+    bilingual("ORDER HERE", "COMMANDEZ ICI"),
+    bilingual("TRY THE DEMO   •   FREE", "DÉMO   •   ESSAI GRATUIT"),
+    bilingual("TELLER   01", "GUICHET   01"),
   ][line];
   target(
     panel(0, 0.73, -2.45, 2.06, 0.32, ticket, paper, counter),
@@ -1739,12 +1865,12 @@ function fitOut(p: Parent, i: number, accent: string, action: string) {
   );
   hit.visible = false;
   const title = [
-    "Librairie  ☾  Lune",
-    "POSTE    •    CANADA",
-    "LA PRESSE DU SOIR",
-    "Chez Rita",
-    "PIXELS   /   CD-ROM",
-    "CAISSE   •   1932",
+    bilingual("Moon  ☾  Books", "Librairie  ☾  Lune"),
+    bilingual("CANADA    •    POST", "POSTE    •    CANADA"),
+    () => shopName(8).toUpperCase(),
+    () => shopName(9),
+    () => shopName(10).toUpperCase() + "   /   CD-ROM",
+    () => shopName(11).toUpperCase() + "   •   1932",
   ][line];
   panel(
     0,
@@ -1769,12 +1895,21 @@ function fitOut(p: Parent, i: number, accent: string, action: string) {
       1.62,
       0.28,
       [
-        ["LIVRES USAGÉS", "NEUF • RARE"],
-        ["TIMBRES", "COLIS"],
-        ["50 ¢", "ÉDITION DU SOIR"],
-        ["PIZZA  2 POUR 1", "OUVERT TARD"],
-        ["GUIDES", "NOUVEAUTÉS"],
-        ["ÉPARGNE", "LIVRETS"],
+        [
+          bilingual("USED BOOKS", "LIVRES USAGÉS"),
+          bilingual("NEW • RARE", "NEUF • RARE"),
+        ],
+        [bilingual("STAMPS", "TIMBRES"), bilingual("PARCELS", "COLIS")],
+        [
+          bilingual("50¢", "50 ¢"),
+          bilingual("EVENING EDITION", "ÉDITION DU SOIR"),
+        ],
+        [
+          bilingual("2 FOR 1 PIZZA", "PIZZA  2 POUR 1"),
+          bilingual("OPEN LATE", "OUVERT TARD"),
+        ],
+        ["GUIDES", bilingual("NEW RELEASES", "NOUVEAUTÉS")],
+        [bilingual("SAVINGS", "ÉPARGNE"), bilingual("PASSBOOKS", "LIVRETS")],
       ][line][side < 0 ? 0 : 1],
       accent,
       ink
@@ -1801,7 +1936,9 @@ function fitOut(p: Parent, i: number, accent: string, action: string) {
             -2.86,
             0.32,
             0.096,
-            j % 2 ? "39,95 $" : "24,95 $",
+            j % 2
+              ? bilingual("$39.95", "39,95 $")
+              : bilingual("$24.95", "24,95 $"),
             accent,
             ink
           );
@@ -1817,10 +1954,10 @@ function fitOut(p: Parent, i: number, accent: string, action: string) {
     }
     box(p, 0, 1.62, -3, 1.38, 1.04, 0.91, paper);
     box(p, 0, 1.65, -2.53, 1.19, 0.86, 0.05, ink);
-    const attract = art(384, 276, (c) => {
+    const attract = translatedArt(384, 276, (c) => {
       c.drawImage(jackets[0].image, 0, 98, 360, 320, 0, 0, 384, 276);
-      print(c, "Nuit polaire", 192, 58, 52, ink, "Georgia");
-      print(c, "Nuit polaire", 190, 56, 52, ivory, "Georgia");
+      print(c, gameTitle(0), 192, 58, 52, ink, "Georgia");
+      print(c, gameTitle(0), 190, 56, 52, ivory, "Georgia");
       for (let j = 0; j < 276; j += 4) {
         c.fillStyle = "#160d3044";
         c.fillRect(0, j, 384, 1);
@@ -1833,7 +1970,7 @@ function fitOut(p: Parent, i: number, accent: string, action: string) {
       -2.48,
       0.58,
       0.094,
-      "▶   ENTRÉE",
+      bilingual("▶   ENTER", "▶   ENTRÉE"),
       ink,
       accent,
       "monospace"
@@ -1841,8 +1978,26 @@ function fitOut(p: Parent, i: number, accent: string, action: string) {
     animateShop = (t, q) => {
       cursor.visible = !q && t % 2 < 1.55;
     };
-    panel(-1.94, 1.04, -0.24, 0.71, 0.16, "GUIDE   9,95 $", paper, ink);
-    panel(1.96, 1.04, -0.24, 0.71, 0.16, "PC   39,95 $", paper, ink);
+    panel(
+      -1.94,
+      1.04,
+      -0.24,
+      0.71,
+      0.16,
+      bilingual("GUIDE   $9.95", "GUIDE   9,95 $"),
+      paper,
+      ink
+    );
+    panel(
+      1.96,
+      1.04,
+      -0.24,
+      0.71,
+      0.16,
+      bilingual("PC   $39.95", "PC   39,95 $"),
+      paper,
+      ink
+    );
 
     for (let j = 0; j < 12; j++)
       for (let k = 0; k < 3; k++)
@@ -1889,7 +2044,7 @@ function fitOut(p: Parent, i: number, accent: string, action: string) {
       -2.81,
       0.86,
       0.27,
-      "Nº  042",
+      "",
       ink,
       "#ff9757"
     );
@@ -1900,7 +2055,7 @@ function fitOut(p: Parent, i: number, accent: string, action: string) {
       -2.55,
       0.96,
       0.61,
-      "> SOLDE  _",
+      bilingual("> BALANCE  _", "> SOLDE  _"),
       "#08251e",
       "#83fe89",
       "monospace"
@@ -1919,11 +2074,20 @@ function fitOut(p: Parent, i: number, accent: string, action: string) {
       box(p, x, 0.86, -1.5, 0.047, 0.078, 1, cherry);
     }
     box(p, 1.72, 1.18, -0.51, 0.54, 0.55, 0.43, cherry);
-    panel(1.72, 1.24, -0.28, 0.46, 0.21, "TICKET");
+    panel(
+      1.72,
+      1.24,
+      -0.28,
+      0.46,
+      0.21,
+      bilingual("TAKE A NUMBER", "PRENEZ UN NUMÉRO")
+    );
     const ticketRoll = panel(1.72, 1.03, -0.26, 0.17, 0.19, "042", paper, ink);
-    let previous = 0;
+    let previous = -1,
+      previousLanguage = language;
     updateTeller = (stamps) => {
-      if (previous === stamps) return;
+      if (previous === stamps && previousLanguage === language) return;
+      previousLanguage = language;
       previous = stamps;
       const num = String(42 + stamps).padStart(3, "0");
       for (const face of [numberBoard, ticketRoll]) {
@@ -1935,7 +2099,7 @@ function fitOut(p: Parent, i: number, accent: string, action: string) {
         c.fillRect(0, 0, 512, h);
         print(
           c,
-          board ? "Nº  " + num : num,
+          board ? say("No.  ", "Nº  ") + num : num,
           256,
           h * 0.74,
           h * 0.67,
@@ -2030,7 +2194,7 @@ function fitOut(p: Parent, i: number, accent: string, action: string) {
             "Georgia",
             273
           );
-          print(c, "ÉDITIONS LUNE", 150, 369, 17, accent);
+          print(c, say("MOON PRESS", "ÉDITIONS LUNE"), 150, 369, 17, accent);
         })
       );
     }
@@ -2077,7 +2241,7 @@ function fitOut(p: Parent, i: number, accent: string, action: string) {
         0.62,
         0.44,
         0,
-        art(310, 220, (c) => {
+        translatedArt(310, 220, (c) => {
           c.fillStyle = [teal, "#b6533a", "#3a5196"][j];
           c.fillRect(0, 0, 310, 220);
           c.fillStyle = paper;
@@ -2088,7 +2252,7 @@ function fitOut(p: Parent, i: number, accent: string, action: string) {
             c.fillRect(16 * k, 166 - 60 * Math.abs(Math.sin(k * 7)), 16, 88);
           print(
             c,
-            ["Montréal", "Arcade", "Cinéma"][j],
+            ["Montréal", "Arcade", say("Cinema", "Cinéma")][j],
             155,
             57,
             46,
@@ -2103,7 +2267,16 @@ function fitOut(p: Parent, i: number, accent: string, action: string) {
       const z = x < 0 ? -0.44 : -2.92;
       box(p, x, 1.43, z, 0.81, 0.95, 0.51, cherry);
       box(p, x, 1.67, z + 0.27, 0.61, 0.08, 0.03, ink);
-      panel(x, 1.36, z + 0.276, 0.7, 0.23, "✉  POSTE", cherry, "white");
+      panel(
+        x,
+        1.36,
+        z + 0.276,
+        0.7,
+        0.23,
+        bilingual("✉  MAIL", "✉  POSTE"),
+        cherry,
+        "white"
+      );
     }
     const envelope = box(p, -2, 1.61, -0.12, 0.36, 0.21, 0.013, paper, 1, true);
     animateShop = (t, q) => {
@@ -2112,17 +2285,36 @@ function fitOut(p: Parent, i: number, accent: string, action: string) {
     };
   }
   if (i === 8) {
-    const papers = ["LE SOIR", "SPORT", "MONTRÉAL", "MÉTRO"];
+    const papers = [
+      bilingual("NEWS", "LE SOIR"),
+      bilingual("SPORTS", "SPORT"),
+      "MONTRÉAL",
+      bilingual("SUBWAY", "MÉTRO"),
+    ];
     const textures = papers.map((name, k) =>
-      art(310, 398, (c) => {
+      translatedArt(310, 398, (c) => {
         c.fillStyle = paper;
         c.fillRect(0, 0, 310, 398);
-        print(c, name, 155, 56, 53, k % 2 ? cherry : ink, "Georgia", 285);
+        print(
+          c,
+          captionText(name),
+          155,
+          56,
+          53,
+          k % 2 ? cherry : ink,
+          "Georgia",
+          285
+        );
         c.fillStyle = ink;
         c.fillRect(12, 67, 286, 5);
         print(
           c,
-          ["LES GALERIES", "LES FINALES", "SUR LA GLACE", "LE 55"][k],
+          [
+            say("THE MALL", "LES GALERIES"),
+            say("THE FINALS", "LES FINALES"),
+            say("ON THE ICE", "SUR LA GLACE"),
+            say("ROUTE 55", "LE 55"),
+          ][k],
           155,
           113,
           34,
@@ -2183,7 +2375,7 @@ function fitOut(p: Parent, i: number, accent: string, action: string) {
         -3.58,
         1.52,
         0.47,
-        ["PIZZA", "POUTINE", "SOUPE"][j],
+        ["PIZZA", "POUTINE", bilingual("SOUP", "SOUPE")][j],
         ink,
         paper,
         "Georgia"
@@ -2194,7 +2386,11 @@ function fitOut(p: Parent, i: number, accent: string, action: string) {
         -3.58,
         1.52,
         0.32,
-        ["2,50 $", "3,75 $", "1,95 $"][j],
+        [
+          bilingual("$2.50", "2,50 $"),
+          bilingual("$3.75", "3,75 $"),
+          bilingual("$1.95", "1,95 $"),
+        ][j],
         ink,
         accent
       );
@@ -2208,7 +2404,7 @@ function fitOut(p: Parent, i: number, accent: string, action: string) {
           -0.165,
           0.86,
           0.083,
-          "CHEZ RITA    •    PIZZA",
+          () => shopName(9).toUpperCase() + "    •    PIZZA",
           paper,
           cherry
         );

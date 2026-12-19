@@ -1,4 +1,4 @@
-import { experiences, films, shops } from "./data";
+import { experiences, films, shops, tracks } from "./data";
 
 export type Language = "en" | "fr";
 export let language: Language = "en";
@@ -61,8 +61,23 @@ const activities = [
 export const appName = (i: number) => say(shops[i].app, appNames[i]);
 export const activity = (i: number) => say(experiences[i], activities[i]);
 
-// Keep the titles printed on the original boxes. The insert and the large
-// print reader share the same translated synopsis and handwritten note.
+// Stable numeric IDs are shared by the physical shelves, phone and saved games.
+export const shopName = (i: number) => say(shops[i].nameEn, shops[i].nameFr);
+const englishTracks = ["Pine Street", "Night Taxi", "December in June"];
+export const trackNames = () => (language === "fr" ? tracks : englishTracks);
+const frenchFilms = [
+  "Dernier bus pour Laval",
+  "Sous le détroit",
+  "Un week-end à deux",
+  "Le deuxième négatif",
+  "Petite avalanche",
+  "Radio Saint-Paul",
+  "Un mille de ciel",
+  "Un invité à souper",
+];
+export const filmTitle = (i: number) => say(films[i].title, frenchFilms[i]);
+
+// The insert and the large print reader share the same translated text.
 const inserts = [
   [
     "Une répartitrice reçoit un appel d’une ligne abolie il y a neuf hivers. Chaque fois qu’elle répond, l’autobus se rapproche de chez elle d’un arrêt.",
@@ -100,6 +115,7 @@ const inserts = [
 export function filmText(i: number) {
   const film = films[i];
   return {
+    title: filmTitle(i),
     copy: say(film.copy, inserts[i][0]),
     note: say(film.note, inserts[i][1]),
   };

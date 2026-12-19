@@ -1,11 +1,16 @@
-import { art, print } from "./art";
+import { translatedArt, print } from "./art";
 import { say, dollars } from "./language";
 import type { State } from "./data";
 import { effect } from "./audio";
 
-export const titles = ["Nuit polaire", "Lac Zéro", "Orbital 76"];
-export const jackets = titles.map((name, i) =>
-  art(360, 470, (c) => {
+const titles = [
+  ["Polar Night", "Nuit polaire"],
+  ["Lake Zero", "Lac Zéro"],
+  ["Orbital 76", "Orbital 76"],
+] as const;
+export const gameTitle = (i: number) => say(titles[i][0], titles[i][1]);
+export const jackets = titles.map((_, i) =>
+  translatedArt(360, 470, (c) => {
     const ink = "#111733",
       light = ["#ffca65", "#ffefe1", "#ffd4ac"][i];
     const sky = c.createLinearGradient(0, 0, 0, 440);
@@ -75,7 +80,7 @@ export const jackets = titles.map((name, i) =>
     }
     c.fillStyle = ink;
     c.fillRect(0, 418, 360, 52);
-    print(c, name, 180, 86, 60, light, "Georgia", 332);
+    print(c, gameTitle(i), 180, 86, 60, light, "Georgia", 332);
     print(
       c,
       "PC   /   CD-ROM     •     1998",
@@ -166,14 +171,20 @@ export function nord(s: State, i: number, digital: boolean, b: Button) {
       ) +
       "<p>" +
       (s.stamps
-        ? "<b>18 DÉC　✓　" + (41 + s.stamps) + "</b>　+ " + dollars(25)
+        ? "<b>" +
+          say("DEC 18", "18 DÉC") +
+          "　✓　" +
+          (41 + s.stamps) +
+          "</b>　+ " +
+          dollars(25)
         : say("No entries yet", "Livret vierge")) +
       "</p></div>" +
       (digital
         ? b("credit", say("Claim 25¢", "Réclamer 25 ¢"))
         : ticket === 0
           ? b("ticket", say("Pull ticket", "Prendre un numéro"))
-          : '<p class="stub">Nº ' +
+          : '<p class="stub">' +
+            say("No. ", "Nº ") +
             num +
             "　→　01</p>" +
             (ticket === 1
@@ -191,12 +202,14 @@ export function nord(s: State, i: number, digital: boolean, b: Button) {
   const play = b(
     "demo",
     moves < 0
-      ? say("Play Nuit polaire", "Jouer à Nuit polaire")
+      ? say("Play ", "Jouer à ") + gameTitle(0)
       : say("Replay", "Rejouer")
   );
   if (moves >= 0)
     return (
-      "<h2>Nuit polaire</h2>" +
+      "<h2>" +
+      gameTitle(0) +
+      "</h2>" +
       say(
         "Light every window. A tap flips it and its neighbours in a +.",
         "Allume toutes les fenêtres. Chaque clic inverse une croix de cinq cases, sauf aux bords."
@@ -224,7 +237,9 @@ export function nord(s: State, i: number, digital: boolean, b: Button) {
   const j = s.game;
   return (
     "<p>" +
-    titles.map((t, k) => b("choice" + k, (j === k ? "◆ " : "") + t)).join("") +
+    titles
+      .map((_, k) => b("choice" + k, (j === k ? "◆ " : "") + gameTitle(k)))
+      .join("") +
     "</p>" +
     (back
       ? '<article class="jacket">' +
@@ -249,23 +264,23 @@ export function nord(s: State, i: number, digital: boolean, b: Button) {
             "Une trace de patte dans le manuel. Essaie deux coins opposés et le centre."
           ),
           say(
-            "Hidden disc · Nuit polaire, level 2",
+            "Hidden disc · Polar Night, level 2",
             "Disque caché · Nuit polaire, niveau 2"
           ),
           say(
-            "Hidden disc · Nuit polaire, level 3",
+            "Hidden disc · Polar Night, level 3",
             "Disque caché · Nuit polaire, niveau 3"
           ),
         ][j] +
         "</p></article>"
       : '<img class="jacket" alt="' +
-        titles[j] +
+        gameTitle(j) +
         '" src="' +
         jackets[j].image.toDataURL() +
         '">') +
     "<small>" +
     say(
-      "“Play after dark.” — Sam’s pick · Nuit polaire",
+      "“Play after dark.” — Sam’s pick · Polar Night",
       "« À jouer après la tombée du jour. » — Choix de Sam · Nuit polaire"
     ) +
     "　" +

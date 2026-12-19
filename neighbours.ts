@@ -1,5 +1,5 @@
 import { nord, nordAction } from "./nord";
-import { appName, say } from "./language";
+import { appName, say, shopName } from "./language";
 import { shops, type State } from "./data";
 import { effect } from "./audio";
 
@@ -139,7 +139,7 @@ function readingRoom() {
       ),
     ],
     [
-      "Soupe du jour",
+      say("Soup of the day", "Soupe du jour"),
       say(
         "Split pea, rye toast, a pat of butter",
         "Soupe aux pois, pain de seigle grillé, une noix de beurre"
@@ -160,7 +160,7 @@ function destinations() {
   const trips = [
     [
       "Québec",
-      "07 h 15",
+      say("07:15", "07 h 15"),
       "Gare du Palais",
       say(
         "Sit on the right for the falls.",
@@ -169,7 +169,7 @@ function destinations() {
     ],
     [
       "Gaspé",
-      "20 h 40",
+      say("20:40", "20 h 40"),
       "Percé",
       say(
         "Wake up early. The water comes right up to the tracks.",
@@ -178,7 +178,7 @@ function destinations() {
     ],
     [
       "New York",
-      "09 h 10",
+      say("09:10", "09 h 10"),
       "Penn Station",
       say(
         "Take the left side for the lake, then switch for the river.",
@@ -297,7 +297,7 @@ function issue(s: State) {
             "Lise a emporté le dernier casque de la boutique. Sa liste d’écoute du vendredi circule toujours en ville."
           )
         : say(
-            "Lise is putting three records on at Face B tonight. Ask her which one was recorded in a taxi.",
+            "Lise is putting three records on at Side B Records tonight. Ask her which one was recorded in a taxi.",
             "Ce soir, Lise fait tourner trois disques chez Face B. Demande-lui lequel a été enregistré dans un taxi."
           ),
       s.apps.includes(5)
@@ -327,7 +327,7 @@ function issue(s: State) {
           " cm de la ligne. Le chauffeur de la 55 a refusé la revanche."
         )
       : say(
-          "Arcade regulars have been practising their braking on a new cabinet called Verglas.",
+          "Arcade regulars have been practising their braking on a new cabinet called Black Ice.",
           "Les habitués de l’arcade s’exercent à freiner sur la nouvelle borne de jeu Verglas."
         ),
   ];
@@ -384,7 +384,9 @@ export function browse(s: State, i: number, digital: boolean) {
       "</p>" +
       (sent
         ? "<strong>" +
-          (digital ? say("Sent", "Envoyé") : "POSTÉ · 18 XII") +
+          (digital
+            ? say("Sent", "Envoyé")
+            : say("MAILED · DEC 18", "POSTÉ · 18 DÉC")) +
           "</strong>"
         : "") +
       "</div>" +
@@ -406,7 +408,11 @@ export function browse(s: State, i: number, digital: boolean) {
     const [title, a, b] = issue(s);
     body =
       choices(headlines, s.edition) +
-      '<div class="issue"><em>Le Soir</em><hr>MONTRÉAL　 /　 18 XII ' +
+      '<div class="issue"><em>' +
+      say("Evening News", "Le Soir") +
+      "</em><hr>MONTRÉAL　 /　 " +
+      say("DEC 18", "18 DÉC") +
+      " " +
       (s.adult ? "2026" : "1998") +
       "<h2>" +
       title +
@@ -431,9 +437,11 @@ export function browse(s: State, i: number, digital: boolean) {
         s.dish
       ) +
       '<div class="special"><small>' +
+      shopName(9) +
+      " · " +
       (digital
-        ? say("Chez Rita · To Jo’s door", "Chez Rita · Chez Jo")
-        : "Chez Rita · Depuis 1964") +
+        ? say("To Jo’s door", "Chez Jo")
+        : say("Since 1964", "Depuis 1964")) +
       '</small><div class="dish d' +
       s.dish +
       '"><i></i></div><h2>' +
@@ -476,7 +484,7 @@ export function browse(s: State, i: number, digital: boolean) {
     "<strong>" +
     shop.mark +
     "　" +
-    (digital ? appName(i) : shop.name) +
+    (digital ? appName(i) : shopName(i)) +
     "</strong>" +
     body +
     '<div class="actions">' +

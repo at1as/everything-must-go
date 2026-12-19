@@ -52,15 +52,104 @@ const shot = async (name) =>
 const text = async (re, where = "aside") =>
   assert.match(await p.locator(where).innerText(), re);
 const save = () => p.evaluate(() => localStorage.pinWalk);
+const names = {
+  en: [
+    "Atlas Travel",
+    "25¢ Arcade",
+    "Minute Photo",
+    "Midnight Electronics",
+    "Side B Records",
+    "Pine Video",
+    "Moon Books",
+    "Post Office",
+    "Evening News",
+    "Rita’s Diner",
+    "North Pixel Games",
+    "Pine Bank",
+  ],
+  fr: [
+    "Voyages Atlas",
+    "Arcade 25¢",
+    "Photo Minute",
+    "Électronique Minuit",
+    "Face B",
+    "Vidéo du Pin",
+    "Librairie Lune",
+    "Bureau de poste",
+    "Presse du soir",
+    "Chez Rita",
+    "Pixels Nord",
+    "Caisse du Pin",
+  ],
+};
+async function checkPrint(lang) {
+  const labels = await p.evaluate(() => window.printed.splice(0));
+  const has = (width, text) =>
+    labels.some(([w, t]) => w === width && t === text);
+  for (const [i, name] of names[lang].entries()) {
+    assert(
+      labels.some(([w, t]) => w === 1024 && t.endsWith("  " + name)),
+      "Lit sign " + name
+    );
+    assert(has(660, name), "Faded sign " + name);
+    assert(has(800, name), "Directory " + name);
+    assert.equal(
+      await p
+        .locator('#pocket [data-slot="' + i + '"]')
+        .getAttribute("aria-label"),
+      (lang === "en" ? "Walk to " : "Aller à ") + name
+    );
+  }
+  for (const [width, en, fr] of [
+    [1024, "TAPE RETURN", "CHUTE À VIDÉOS"],
+    [1024, "1 HOUR", "1 HEURE"],
+    [1024, "FREE MAPS", "PLANS GRATUITS"],
+    [512, "ORDER HERE", "COMMANDEZ ICI"],
+    [512, "POSTCARDS", "CARTES POSTALES"],
+    [512, "$3.75", "3,75 $"],
+    [512, "> BALANCE  _", "> SOLDE  _"],
+    [360, "Polar Night", "Nuit polaire"],
+    [600, "Night Taxi", "Taxi de nuit"],
+    [128, "Last Bus to Laval", "Dernier bus pour Laval"],
+    [800, "●   YOU ARE HERE", "●   VOUS ÊTES ICI"],
+  ]) {
+    assert(has(width, lang === "en" ? en : fr), "Printed " + en);
+    assert(!has(width, lang === "en" ? fr : en), "Stale print " + en);
+  }
+}
+async function checkEnding(lang) {
+  for (const [i, name] of names[lang].entries()) {
+    const button = p.locator('aside.last [data-id="remove' + i + '"]');
+    assert((await button.innerText()).endsWith(name), name);
+  }
+}
 try {
+  // Record the actual lettering painted into Three.js textures, including
+  // shop signs hidden by shutters. The game exposes no test-only API.
+  await p.addInitScript(() => {
+    window.printed = [];
+    const paint = CanvasRenderingContext2D.prototype.fillText;
+    CanvasRenderingContext2D.prototype.fillText = function (text, ...args) {
+      window.printed.push([this.canvas.width, String(text)]);
+      return paint.call(this, text, ...args);
+    };
+  });
   await p.clock.install({ time: new Date("2026-12-18T18:42:00Z") });
   await p.goto(url);
   await p.clock.pauseAt(new Date("2026-12-18T18:42:08Z"));
   await tick();
   await text(/Install Video/, "#controls");
+  await checkPrint("en");
+  await shot("store-en");
   await lang("fr");
+  await checkPrint("fr");
   await text(/Installer Vidéo/, "#controls");
+  await tick();
   await shot("fr");
+  await lang("en");
+  await checkPrint("en");
+  await lang("fr");
+  await checkPrint("fr");
   for (const [width, height] of [
     [390, 844],
     [752, 894],
@@ -112,8 +201,10 @@ try {
   await click("enter");
   await click("browse");
   await key("r");
+  await text(/Dernier bus pour Laval/);
   await text(/Une répartitrice/);
   await lang("en");
+  await text(/Last Bus to Laval/);
   await text(/A dispatcher/);
   await lang("fr");
   await click("close");
@@ -209,9 +300,11 @@ try {
   }
   await tick(720);
   await text(/Quelle boutique ferais-tu revenir/);
+  await checkEnding("fr");
   await shot("question");
   await lang("en");
   await text(/Which one/);
+  await checkEnding("en");
   await lang("fr");
   await click("close");
   await text(/Tout le centre commercial/, "#hint");
@@ -252,7 +345,7 @@ try {
   assert.deepEqual(JSON.parse(await save()), expected);
   assert.deepEqual(errors, []);
   console.log(
-    "PASS both languages, every app, transitions, game, VHS, book, timer, reload, separate story"
+    "PASS signs, directory, merchandise, ending, both languages, every app, transitions, game, VHS, book, timer, reload, separate story"
   );
 } catch (e) {
   console.error((await p.locator("body").innerText()).slice(0, 600));

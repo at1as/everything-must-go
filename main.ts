@@ -5,6 +5,9 @@ import {
   chooseLanguage,
   dollars,
   filmText,
+  filmTitle,
+  shopName,
+  trackNames,
   language,
   say,
   type Language,
@@ -42,7 +45,6 @@ import {
   directoryOrder,
   shops,
   films,
-  tracks,
   restore,
   fresh,
   done,
@@ -165,19 +167,32 @@ const btn = (id: string, t: string, disabled = false) =>
   t +
   "</button>";
 const receipt = () =>
-  "<pre>    ▶ VIDÉO DU PIN\n    Montréal, QC\n18 DÉC 1998       18:42\n------------------------\n" +
-  films[s.rental]?.title +
-  "\n\nLOCATION TTC    " +
+  "<pre>    ▶ " +
+  shopName(5).toUpperCase() +
+  "\n    Montréal, QC\n" +
+  say("DEC 18", "18 DÉC") +
+  " 1998       18:42\n------------------------\n" +
+  (s.rental >= 0 ? filmTitle(s.rental) : "") +
+  "\n\n" +
+  say("RENTAL W/TAX", "LOCATION TTC").padEnd(16) +
   dollars(349).padStart(8) +
-  "\nCOMPTANT        " +
+  "\n" +
+  say("CASH", "COMPTANT").padEnd(16) +
   dollars(s.paidFrom).padStart(8) +
-  "\nRENDU           " +
+  "\n" +
+  say("CHANGE", "RENDU").padEnd(16) +
   dollars(s.paidFrom - 349).padStart(8) +
-  "\n\nRETOUR      20 DÉC 1998\n ||| || ||||| | ||| ||\n       MERCI !</pre>";
+  "\n\n" +
+  say("DUE BACK    DEC 20 1998", "RETOUR      20 DÉC 1998") +
+  "\n ||| || ||||| | ||| ||\n       " +
+  say("THANK YOU!", "MERCI !") +
+  "</pre>";
 const clear = () => Math.abs(pos.x) < 2.55 && pos.z < 11.7 && pos.z > -29;
 const home = (removing = false) => slots(s, false, removing, story);
 const player = () =>
-  s.song >= 0 ? btn("play", (s.playing ? "Ⅱ  " : "▶  ") + tracks[s.song]) : "";
+  s.song >= 0
+    ? btn("play", (s.playing ? "Ⅱ  " : "▶  ") + trackNames()[s.song])
+    : "";
 function updateLanguage(next?: Language) {
   if (next && next === language) return;
   if (next) chooseLanguage(next);
@@ -308,14 +323,16 @@ function show(m: string) {
   }
   if (m === "pay")
     h =
-      "<h2>Vidéo du Pin</h2>" +
+      "<h2>" +
+      shopName(5) +
+      "</h2>" +
       (s.carry < 0
         ? say(
             "Choose a tape from the back wall first.",
             "Choisis d’abord une cassette sur le mur du fond."
           )
         : "<p>" +
-          films[s.carry].title +
+          filmTitle(s.carry) +
           "</p>" +
           btn(
             "scan",
@@ -335,19 +352,22 @@ function show(m: string) {
   if (m === "borrow")
     h =
       "<p>" +
-      films[s.tape].title +
+      filmTitle(s.tape) +
       say(
         "</p><p>“You can keep it till Sunday.” — M.</p>",
         "</p><p>« Tu peux le garder jusqu’à dimanche. » — M.</p>"
       ) +
       close;
   if (m === "station") {
-    caption(say("Headphones · ", "Casque d’écoute · ") + tracks[track]);
+    caption(say("Headphones · ", "Casque d’écoute · ") + trackNames()[track]);
     h =
-      "<h2>Face B   /   Casque 02</h2>" +
+      "<h2>" +
+      shopName(4) +
+      say("   /   Headset 02", "   /   Casque 02") +
+      "</h2>" +
       albums.map((a) => '<img src="' + a.image.toDataURL() + '">').join("") +
       "<p>" +
-      tracks
+      trackNames()
         .map((n, i) => btn("track" + i, (track === i ? "♫  " : "") + n))
         .join("") +
       "</p>" +
@@ -360,10 +380,11 @@ function show(m: string) {
             "mix",
             say("Take mixtape · Free", "Prendre la compilation · Gratuit")
           )
-        : say(
-            "<small>Lise’s pick   /   Rue des Pins</small>",
-            "<small>Le choix de Lise   /   Rue des Pins</small>"
-          )) +
+        : "<small>" +
+          say("Lise’s pick", "Le choix de Lise") +
+          "   /   " +
+          trackNames()[0] +
+          "</small>") +
       btn("close", say("Hang up", "Raccrocher"));
   }
   if (
@@ -425,9 +446,9 @@ function show(m: string) {
         (s.apps.includes(4)
           ? player()
           : s.mix >= 0
-            ? "<small>♫  " + tracks[s.mix] + "</small>"
+            ? "<small>♫  " + trackNames()[s.mix] + "</small>"
             : "") +
-        (s.movie >= 0 ? "<small>▶ " + films[s.movie].title + "</small>" : "") +
+        (s.movie >= 0 ? "<small>▶ " + filmTitle(s.movie) + "</small>" : "") +
         "<p>" +
         (story && s.apps.length < shops.length
           ? btn("offers", say("Get apps", "Obtenir des applis"))
@@ -466,7 +487,7 @@ function show(m: string) {
                 "Suis ton trajet en direct, même dans le passage de côté."
               ),
               say(
-                "Verglas · Free play, wherever you are.",
+                "Black Ice · Free play, wherever you are.",
                 "Verglas · Joue gratuitement où tu veux."
               ),
               say(
@@ -496,16 +517,16 @@ function show(m: string) {
                   "Order from Rita’s without leaving home.",
                   "Commande chez Rita sans sortir de chez toi."
                 ),
-                say("Play Nuit polaire.", "Joue à Nuit polaire."),
+                say("Play Polar Night.", "Joue à Nuit polaire."),
                 say("See your savings.", "Consulte ton épargne."),
               ][app - 6]
             : app === 4
               ? say("Identify & play<br>“", "Reconnais et écoute<br>« ") +
-                tracks[s.favourite] +
+                trackNames()[s.favourite] +
                 say("” in full fidelity.", " » en haute fidélité.")
               : say(
                   "Watch any film instantly.<br>Even Below the Sound.",
-                  "Regarde le film de ton choix.<br>Même Below the Sound."
+                  "Regarde le film de ton choix.<br>Même Sous le détroit."
                 )) +
         "</p>" +
         (clear()
@@ -522,7 +543,7 @@ function show(m: string) {
         " " +
         appName(app) +
         "</h3>" +
-        (app === 4 ? tracks : films.map((f) => f.title))
+        (app === 4 ? trackNames() : films.map((_, i) => filmTitle(i)))
           .map((n, i) =>
             btn(
               "pick" + i,
@@ -644,10 +665,10 @@ function show(m: string) {
       ) +
       '</h2><div class="returns">' +
       directoryOrder
-        .map(({ i, name, mark, color }) =>
+        .map(({ i, mark, color }) =>
           btn(
             "remove" + i,
-            '<i style="color:' + color + '">' + mark + "</i>" + name
+            '<i style="color:' + color + '">' + mark + "</i>" + shopName(i)
           )
         )
         .join("") +
@@ -698,7 +719,7 @@ function change(i: number, add: boolean) {
   caption(
     (add
       ? say("Shutter lowering · ", "La grille descend · ")
-      : say("Shutter rising · ", "La grille remonte · ")) + shops[i].name
+      : say("Shutter rising · ", "La grille remonte · ")) + shopName(i)
   );
   if (i === 4) restart();
   if (!add) removeTool(i);
@@ -1194,12 +1215,12 @@ function frame(now: number) {
 function drawPrompts(dt: number, shot: boolean) {
   const a = mode ? "" : aim();
   const prompt = a
-    ? films[+a]?.title ||
+    ? (films[+a] && filmTitle(+a)) ||
       (
         {
           atlas: say("Tickets & pocket map", "Billets et plan de poche"),
           arcade: say(
-            "Verglas · Brake on ice",
+            "Black Ice · Brake on ice",
             "Verglas · Freiner sur la glace"
           ),
           booth: say("Three exposures", "Trois poses"),
@@ -1217,7 +1238,7 @@ function drawPrompts(dt: number, shot: boolean) {
           passbook: activity(11),
         } as Record<string, string>
       )[a] ||
-      say("Listen · ", "Écouter · ") + tracks[+a.slice(-1)]
+      say("Listen · ", "Écouter · ") + trackNames()[+a.slice(-1)]
     : "";
   if (!shot) drawWalk(s, mode, yaw, prompt, closing, dt, story);
   tip.textContent = !story
@@ -1228,9 +1249,9 @@ function drawPrompts(dt: number, shot: boolean) {
         ? "E   " + prompt
         : !mode && s.carry >= 0 && pos.x > 3 && pos.z > 1
           ? "C   " +
-            films[s.carry].title +
+            filmTitle(s.carry) +
             say(
-              "   ·   Scan at CAISSE or swap on the shelf",
+              "   ·   Scan at CHECKOUT or swap on the shelf",
               "   ·   Passe à la CAISSE ou change de cassette"
             )
           : "";

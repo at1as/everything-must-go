@@ -1,5 +1,12 @@
 import * as T from "three";
-import { filmText } from "./language";
+import {
+  filmText,
+  filmTitle,
+  shopName,
+  trackNames,
+  say,
+  dollars,
+} from "./language";
 import { films, tracks, directoryOrder } from "./data";
 export function art(
   w: number,
@@ -53,39 +60,86 @@ function wrap(
   print(c, row, 300, y, size, color, font, limit);
   return y;
 }
+// Redraw only translated print. Meshes keep their original texture references.
+const redraws: (() => void)[] = [];
+export function translatedArt(w: number, h: number, draw: (c: C) => void) {
+  const texture = art(w, h, draw);
+  redraws.push(() => {
+    const c = texture.image.getContext("2d");
+    c.reset();
+    draw(c);
+    texture.needsUpdate = true;
+  });
+  return texture;
+}
+export function refreshPrint() {
+  for (const draw of redraws) draw();
+}
+// A deferred caption is re-evaluated when the player changes language.
+export type Caption = string | (() => string);
+export const captionText = (caption: Caption) =>
+  typeof caption === "string" ? caption : caption();
+export const bilingual = (en: string, fr: string) => () => say(en, fr);
+
 export const label = (
-  t: string,
+  t: Caption,
   bg: string,
   fg: string,
   ratio = 5,
   font = "Arial"
 ) =>
-  art(1024, Math.round(1024 / ratio), (c) => {
-    c.fillStyle = bg;
-    c.fillRect(0, 0, 1024, 1024);
-    print(c, t, 512, 760 / ratio, 720 / ratio, fg, font, 970);
-  });
-function grain(c: C, n: number, w = 600, h = 900) {
-  for (let j = 0; j < n; j++) {
-    c.fillStyle = Math.random() < 0.5 ? "#ffffff24" : "#130e161c";
-    c.fillRect(Math.random() * w, Math.random() * h, 2, 2);
+  (typeof t === "string" ? art : translatedArt)(
+    1024,
+    Math.round(1024 / ratio),
+    (c) => {
+      c.fillStyle = bg;
+      c.fillRect(0, 0, 1024, 1024);
+      print(c, captionText(t), 512, 760 / ratio, 720 / ratio, fg, font, 970);
+    }
+  );
+// Keep the wear on paper and sleeves when repainting the type. Sharing the
+// three grain layers avoids redrawing 700,000 specks on every language change.
+const grainLayers = new Map<string, HTMLCanvasElement>();
+function grain(c: C, n: number) {
+  const { width, height } = c.canvas;
+  const key = [width, height, n].join("/");
+  let layer = grainLayers.get(key);
+  if (!layer) {
+    layer = document.createElement("canvas");
+    layer.width = width;
+    layer.height = height;
+    const g = layer.getContext("2d")!;
+    for (let j = 0; j < n; j++) {
+      g.fillStyle = Math.random() < 0.5 ? "#ffffff24" : "#130e161c";
+      g.fillRect(Math.random() * width, Math.random() * height, 2, 2);
+    }
+    grainLayers.set(key, layer);
   }
+  c.drawImage(layer, 0, 0);
 }
-export const directory = art(800, 1000, (c) => {
+export const directory = translatedArt(800, 1000, (c) => {
   c.fillStyle = "#f2e6c7";
   c.fillRect(0, 0, 800, 1000);
   print(c, "Les Galeries du Pin", 400, 105, 73, "#722838", "Georgia");
-  print(c, "↑   MÉTRO   ↑", 400, 179, 34, "#373339");
+  print(c, say("↑   SUBWAY   ↑", "↑   MÉTRO   ↑"), 400, 179, 34, "#373339");
   for (const [i, s] of directoryOrder.entries()) {
     const x = 205 + 390 * (s.i % 2),
       y = 202 + 116 * Math.floor(i / 2);
     c.fillStyle = "#343338";
     c.fillRect(x - 175, y, 350, 106);
     print(c, s.mark, x, y + 53, 51, s.color);
-    print(c, s.name, x, y + 91, 32, "ivory", "Arial", 330);
+    print(c, shopName(s.i), x, y + 91, 32, "ivory", "Arial", 330);
   }
-  print(c, "●   VOUS ÊTES ICI", 400, 945, 39, "#952332");
-  grain(c, 34000, 800, 1000);
+  print(
+    c,
+    say("●   YOU ARE HERE", "●   VOUS ÊTES ICI"),
+    400,
+    945,
+    39,
+    "#952332"
+  );
+  grain(c, 34000);
+  c.fillStyle = "#ffffff24";
   for (let i = 0; i < 60; i++)
     c.fillRect(
       Math.random() * 800,
@@ -94,8 +148,8 @@ export const directory = art(800, 1000, (c) => {
       2
     );
 });
-export const albums = tracks.map((t, i) =>
-  art(600, 600, (c) => {
+export const albums = tracks.map((_, i) =>
+  translatedArt(600, 600, (c) => {
     const a = ["#fa7146", "#141f52", "#ffdb69"][i],
       b = ["#302238", "#75dddd", "#2c6648"][i];
     c.fillStyle = a;
@@ -115,28 +169,18 @@ export const albums = tracks.map((t, i) =>
       );
       c.stroke();
     }
-    print(c, t, 300, 565, 59, b, "Georgia", 550);
+    print(c, trackNames()[i], 300, 565, 59, b, "Georgia", 550);
     grain(c, 18000);
   })
 );
-// Redraw only translated print. Meshes keep their original texture references.
-const redraws: (() => void)[] = [];
-export function translatedArt(w: number, h: number, draw: (c: C) => void) {
-  const texture = art(w, h, draw);
-  redraws.push(() => {
-    const c = texture.image.getContext("2d");
-    c.resetTransform();
-    draw(c);
-    texture.needsUpdate = true;
-  });
-  return texture;
-}
-export function refreshPrint() {
-  for (const draw of redraws) draw();
-}
+const coverMarks = films.map(() => [] as number[]);
 export const covers = films.map((f, i) =>
   [false, true].map((back) =>
-    (back ? translatedArt : art)(600, 900, (c) => {
+    translatedArt(600, 900, (c) => {
+      const title = filmTitle(i);
+      // Reuse the same snow, skyline, barcodes and scrapes in both editions.
+      let mark = 0;
+      const random = () => (coverMarks[i][mark++] ??= Math.random());
       const { a, b } = f,
         g = c.createLinearGradient(0, 0, 100, 830);
       g.addColorStop(0, a);
@@ -157,7 +201,7 @@ export const covers = films.map((f, i) =>
         ink = "#141823";
       if (back) {
         rect(18, 20, 564, 862, cream);
-        wrap(c, f.title.toUpperCase(), 95, 49, a);
+        wrap(c, title.toUpperCase(), 95, 49, a);
         print(c, f.meta, 300, 241, 32, ink);
         const text = filmText(i);
         wrap(c, text.copy, 321, 31, ink, "Georgia");
@@ -168,14 +212,14 @@ export const covers = films.map((f, i) =>
         wrap(c, text.note, 53, 28, "#24345a", "Georgia");
         c.restore();
         for (let j = 0; j < 78; j++)
-          rect(55 + j * 3, 789, Math.random() * 4, 60, ink);
+          rect(55 + j * 3, 789, random() * 4, 60, ink);
         print(c, "VHS   •   HI-FI", 441, 834, 29, ink);
       } else {
         switch (i) {
           case 0:
             for (let j = 0; j < 45; j++) {
-              const x = Math.random() * 600;
-              rect(x, 380 + Math.random() * 150, 6, 210, "#23394980");
+              const x = random() * 600;
+              rect(x, 380 + random() * 150, 6, 210, "#23394980");
             }
             rect(0, 612, 600, 288, b);
             rect(171, 393, 258, 260, ink);
@@ -189,7 +233,7 @@ export const covers = films.map((f, i) =>
             }
             c.shadowBlur = 0;
             for (let j = 0; j < 1900; j++)
-              rect(Math.random() * 600, Math.random() * 900, 3, 6, "#ffffff88");
+              rect(random() * 600, random() * 900, 3, 6, "#ffffff88");
             break;
           case 1:
             for (let j = 0; j < 9; j++) {
@@ -240,9 +284,9 @@ export const covers = films.map((f, i) =>
           case 4:
             for (let j = 0; j < 50; j++)
               disk(
-                Math.random() * 600,
-                776 - Math.random() * 410,
-                Math.random() * 82,
+                random() * 600,
+                776 - random() * 410,
+                random() * 82,
                 "#fafdff88"
               );
             disk(300, 542, 192, cream);
@@ -263,9 +307,9 @@ export const covers = films.map((f, i) =>
             disk(293, 482, 167, cream);
             for (let j = 0; j < 15; j++)
               disk(
-                227 + Math.random() * 140,
-                381 + Math.random() * 187,
-                Math.random() * 31,
+                227 + random() * 140,
+                381 + random() * 187,
+                random() * 31,
                 "#dbbfa4"
               );
             disk(265, 474, 23, ink);
@@ -278,7 +322,7 @@ export const covers = films.map((f, i) =>
         }
         wrap(
           c,
-          i % 2 ? f.title.toUpperCase() : f.title,
+          i % 2 ? title.toUpperCase() : title,
           110,
           [81, 76, 78, 66, 90, 68, 85, 71][i],
           cream,
@@ -286,19 +330,29 @@ export const covers = films.map((f, i) =>
           560
         );
         rect(0, 811, 600, 89, ink);
-        print(c, "C I N É   N O R D     /     VHS", 299, 868, 29, cream);
+        print(
+          c,
+          say(
+            "N O R T H   F I L M     /     VHS",
+            "C I N É   N O R D     /     VHS"
+          ),
+          299,
+          868,
+          29,
+          cream
+        );
         rect(402, 745, 163, 74, "white");
         c.translate(389, 750);
         c.rotate(-0.1);
         rect(0, 0, 174, 73, "#ffdf37");
-        print(c, "3,49 $", 87, 53, 47, ink);
+        print(c, dollars(349), 87, 53, 47, ink);
       }
       c.resetTransform();
       grain(c, 43000);
       for (let j = 0; j < 230; j++)
         rect(
-          Math.random() * 600,
-          Math.random() < 0.5 ? Math.random() * 13 : 900 - Math.random() * 17,
+          random() * 600,
+          random() < 0.5 ? random() * 13 : 900 - random() * 17,
           8,
           3,
           "#fff7"

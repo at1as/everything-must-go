@@ -1,4 +1,4 @@
-import { appName, decimal, dollars, say } from "./language";
+import { appName, decimal, dollars, say, shopName } from "./language";
 import { shops, directoryOrder, spend, balance, type State } from "./data";
 import { removeButton, travel } from "./neighbours";
 import { effect } from "./audio";
@@ -173,17 +173,17 @@ function paint(s: State) {
       : v + "   ·   " + dollars(balance(s)) + say(" left", " en poche");
   let h = "",
     title = [
-      "Plan de poche",
-      "★ VERGLAS ★",
-      "Photo Minute",
-      "Orée   /   17 rubis",
+      say("Pocket map", "Plan de poche"),
+      say("★ BLACK ICE ★", "★ VERGLAS ★"),
+      shopName(2),
+      say("Orée   /   17 jewels", "Orée   /   17 rubis"),
     ][id];
   if (app) title = appName(id);
   if (id === 0) {
     h =
       travel(s, app) +
       '<canvas width="500" height="640"></canvas><div class="dest">' +
-      [...shops.map((a) => a.name), say("Bus stop", "Arrêt d’autobus")]
+      [...shops.map((a) => shopName(a.i)), say("Bus stop", "Arrêt d’autobus")]
         .map((n, j) => btn("go" + j, (goal === j ? "✓ " : "") + n))
         .join("") +
       "</div>" +
@@ -397,7 +397,13 @@ export function toolAction(a: string, s: State, save: () => void) {
     c.fillRect(0, 0, 440, 960);
     c.fillStyle = "#6e392d";
     c.font = "bold 20px monospace";
-    c.fillText("PHOTO MINUTE   •   18 XII " + age(s), 32, 938);
+    c.fillText(
+      shopName(2).toUpperCase() +
+        say("   •   DEC 18 ", "   •   18 DÉC ") +
+        age(s),
+      32,
+      938
+    );
     effect("coin");
   }
   if (a === "snap" || a === "match") {

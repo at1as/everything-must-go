@@ -1,4 +1,4 @@
-import { activity, appName, language, say } from "./language";
+import { activity, appName, language, say, shopName } from "./language";
 import { directoryOrder, shops, tour, type State } from "./data";
 import { cam, signPoint } from "./world";
 
@@ -20,7 +20,8 @@ export function slots(
   return (
     '<div class="slots">' +
     directoryOrder
-      .map(({ i, color, name, mark }) => {
+      .map(({ i, color, mark }) => {
+        const name = shopName(i);
         const app = appName(i);
         const installed = s.apps.includes(i);
         const label = installed
@@ -387,12 +388,12 @@ export function drawWalk(
                 "Uninstall " +
                   appName(id) +
                   " to bring back " +
-                  shop.name +
+                  shopName(shop.i) +
                   ".",
                 "Désinstalle " +
                   appName(id) +
                   " pour retrouver " +
-                  shop.name +
+                  shopName(shop.i) +
                   "."
               )
             : say(
@@ -404,7 +405,7 @@ export function drawWalk(
   if (moving) {
     controls.innerHTML =
       '<span class="walking">' +
-      (overview ? "Les Galeries du Pin" : shop.name) +
+      (overview ? "Les Galeries du Pin" : shopName(shop.i)) +
       "</span>";
     return;
   }
@@ -445,7 +446,7 @@ export function drawWalk(
         (closed
           ? say("Installing ", "Installation de ")
           : say("Reopening ", "Réouverture de ")) +
-        (closed ? appName(id) : shop.name) +
+        (closed ? appName(id) : shopName(shop.i)) +
         "…</span>"
       : button(
           "toggle",

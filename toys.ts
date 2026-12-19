@@ -1,4 +1,4 @@
-import { say } from "./language";
+import { say, shopName } from "./language";
 import { shops } from "./data";
 type C = CanvasRenderingContext2D;
 const tau = Math.PI * 2;
@@ -59,9 +59,9 @@ export function ice(c: C, door: number, time: number, brake: boolean) {
   c.font = "bold 23px monospace";
   c.fillStyle = snow;
   c.textAlign = "left";
-  c.fillText("97   DU PIN", 17, 32);
+  c.fillText(say("97   PINE", "97   DU PIN"), 17, 32);
   c.fillStyle = gold;
-  c.fillText(brake ? "FREIN" : "▶ ▶", 19, 385);
+  c.fillText(brake ? say("BRAKE", "FREIN") : "▶ ▶", 19, 385);
 }
 export function dial(
   c: C,
@@ -171,9 +171,14 @@ export function dial(
         24
       );
   text("ORÉE", 300, 189, 29);
-  text("D E U X    •    1 7", 300, 210, 12);
-  text("ANTICHOC", 300, 402, 14);
-  text(wound ? "MÉCANIQUE" : "REMONTAGE", 300, 425, 14);
+  text(say("T W O    •    1 7", "D E U X    •    1 7"), 300, 210, 12);
+  text(say("SHOCKPROOF", "ANTICHOC"), 300, 402, 14);
+  text(
+    wound ? say("MECHANICAL", "MÉCANIQUE") : say("WIND", "REMONTAGE"),
+    300,
+    425,
+    14
+  );
   for (let x of [199, 401]) {
     disc(x, 300, 74, metal);
     disc(x, 300, 70, ink);
@@ -198,7 +203,7 @@ export function dial(
   disc(300, 300, 10, metal);
   if (blind) {
     disc(300, 300, 223, ink);
-    text("10 secondes", 300, 314, 44, ivory);
+    text(say("10 seconds", "10 secondes"), 300, 314, 44, ivory);
   }
 }
 export function plan(
@@ -229,14 +234,14 @@ export function plan(
     c.fillStyle = col;
     c.fillText(v, x, y, 148);
   }
-  text("↑  MÉTRO", 250, 28, 21);
+  text(say("↑  SUBWAY", "↑  MÉTRO"), 250, 28, 21);
   for (const s of shops) {
     const u = s.side === 1 ? 344 : 6,
       y = Z(s.z);
     c.fillStyle = apps.includes(s.i) ? "#858686" : s.color;
     c.fillRect(u, y - 37, 150, 74);
     text(s.mark, u + 75, y - 3, 34, "#182336");
-    text(s.name, u + 75, y + 26, 18, "#182336");
+    text(shopName(s.i), u + 75, y + 26, 18, "#182336");
   }
   line(
     [
@@ -246,8 +251,8 @@ export function plan(
     ink,
     10
   );
-  text(paper ? "Répertoire" : say("Directory", "Répertoire"), 78, 540, 18);
-  text(paper ? "Raccourci" : say("Shortcut", "Raccourci"), 80, 595, 21, path);
+  text(say("Directory", "Répertoire"), 78, 540, 18);
+  text(say("Shortcut", "Raccourci"), 80, 595, 21, path);
   line(
     [
       [-3.5, 9.32],
@@ -258,7 +263,7 @@ export function plan(
     path,
     3
   );
-  text(paper ? "AUTOBUS" : say("BUS STOP", "AUTOBUS"), 250, 624, 23);
+  text(say("BUS STOP", "AUTOBUS"), 250, 624, 23);
   const s = shops[goal],
     end = s ? s.z : 11.62,
     side = s ? s.side * 2.55 : 0;
