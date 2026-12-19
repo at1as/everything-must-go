@@ -13,7 +13,7 @@ try {
     console.log(m.text().slice(0, 180));
   });
   p.on("request", (r) => {
-    if (!r.url().startsWith(process.env.TEST_URL || "http://127.0.0.1:4173/"))
+    if (!r.url().startsWith(process.env.TEST_URL || "http://127.0.0.1:4174/"))
       errors.push(r.url());
   });
   p.on("response", (r) => {
@@ -36,7 +36,7 @@ try {
     };
   });
   await p.clock.install({ time: new Date("2026-12-18T18:42:00Z") });
-  await p.goto(process.env.TEST_URL || "http://127.0.0.1:4173/");
+  await p.goto(process.env.TEST_URL || "http://127.0.0.1:4174/");
   await p.clock.pauseAt(new Date("2026-12-18T18:42:05Z"));
   const tick = async (ms = 64) => {
     while (ms > 0) {
@@ -49,7 +49,7 @@ try {
     await tick();
     await p.screenshot({
       animations: "disabled",
-      path: "review/pass4/story/" + n + ".png",
+      path: "review/pass5/story/" + n + ".png",
     });
   };
   const walk = async (k, ms) => {

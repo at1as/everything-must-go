@@ -1,7 +1,7 @@
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 
-const url = process.env.TEST_URL || "http://127.0.0.1:4173/";
+const url = process.env.TEST_URL || "http://127.0.0.1:4174/";
 const browser = await chromium.launch({ channel: "chrome", headless: true });
 const p = await browser.newPage({ viewport: { width: 752, height: 894 } });
 const errors = [];
@@ -48,7 +48,7 @@ const lang = async (l) => {
   );
 };
 const shot = async (name) =>
-  p.screenshot({ path: "review/pass4/language-" + name + ".jpg", quality: 84 });
+  p.screenshot({ path: "review/pass5/language-" + name + ".jpg", quality: 84 });
 const text = async (re, where = "aside") =>
   assert.match(await p.locator(where).innerText(), re);
 const save = () => p.evaluate(() => localStorage.pinWalk);
@@ -102,6 +102,11 @@ async function checkPrint(lang) {
   }
   for (const [width, en, fr] of [
     [1024, "TAPE RETURN", "CHUTE À VIDÉOS"],
+    [400, "WINTER   •   1998", "HIVER   •   1998"],
+    [384, "▶ PLAY", "▶ LECTURE"],
+    [512, "SAM’S PICK", "CHOIX DE SAM"],
+    [512, "SINCE   1932", "DEPUIS   1932"],
+    [1024, "STAFF PICKS", "NOS COUPS DE CŒUR"],
     [1024, "1 HOUR", "1 HEURE"],
     [1024, "FREE MAPS", "PLANS GRATUITS"],
     [512, "ORDER HERE", "COMMANDEZ ICI"],
@@ -152,6 +157,7 @@ try {
   await checkPrint("fr");
   for (const [width, height] of [
     [390, 844],
+    [638, 894],
     [752, 894],
     [1024, 768],
     [1280, 720],
@@ -298,7 +304,7 @@ try {
     }
     await click("close");
   }
-  await tick(720);
+  await tick(1620);
   await text(/Quelle boutique ferais-tu revenir/);
   await checkEnding("fr");
   await shot("question");
@@ -317,7 +323,7 @@ try {
   await tick(350);
   await text(/Installer App Store/, "#controls");
   await click("toggle");
-  await tick(700);
+  await tick(1750);
   await text(/Quelle boutique/);
   await click("close");
   await key("Tab");

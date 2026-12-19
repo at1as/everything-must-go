@@ -1,3 +1,4 @@
+import { observation, recommendation } from "./people";
 import { resetNord } from "./nord";
 import {
   activity,
@@ -16,6 +17,7 @@ import { balance, uninstall, walkSave } from "./data";
 import { browse, browseAction, removeButton } from "./neighbours";
 import {
   outside,
+  reframe,
   place,
   initWalk,
   go,
@@ -27,7 +29,7 @@ import {
   insideShop,
   transfer,
   walking,
-  viewingHall,
+  navigating,
   freeLook,
   listenWalk,
 } from "./walk";
@@ -55,6 +57,8 @@ import {
   renderer,
   draw,
   aim,
+  notice,
+  storefront,
   held,
   select,
   animate,
@@ -116,28 +120,37 @@ let mode = "",
 const pos = cam.position,
   keys = new Set<string>(),
   closing = new Map<number, number>();
-function caption(t: string) {
+let currentCaption: (() => string) | undefined;
+function caption(t: () => string) {
   if (opt.captions) {
-    $("#cc").textContent = t;
+    currentCaption = t;
+    $("#cc").textContent = t();
     captionTime = 3;
   }
 }
 let unfold = false;
 let lastLight = -1,
-  cutaway = -1;
+  cutaway = -1,
+  afterGate = "";
 function question() {
+  const hold = lastLight < 0 ? 0 : opt.reduced ? 1 : 1.55;
   lastLight = -1;
-  route(-1, false, () => show("last"));
+  route(-1, false, () => show("last"), hold);
 }
 function reset() {
   lastLight = -1;
+  captionTime = 0;
   cutaway = -1;
+  afterGate = "";
   resetNord();
   resetTools();
   initWalk(s);
   unfold = true;
   closing.clear();
-  places.forEach((p, i) => (p.progress = s.apps.includes(i) ? 1 : 0));
+  places.forEach((p, i) => {
+    p.progress = s.apps.includes(i) ? 1 : 0;
+    p.people.greet(-Infinity);
+  });
   if (!story) {
     syncPose();
     show(s.apps.length === shops.length ? "last" : "");
@@ -152,6 +165,10 @@ function reset() {
 function size() {
   document.body.classList.toggle("still", opt.reduced);
   cam.aspect = innerWidth / innerHeight;
+  if (!story) {
+    reframe();
+    syncPose();
+  }
   cam.updateProjectionMatrix();
   renderer.setPixelRatio(opt.low ? 0.72 : Math.min(devicePixelRatio, 1.4));
   renderer.setSize(innerWidth, innerHeight);
@@ -216,8 +233,8 @@ function updateLanguage(next?: Language) {
   );
   if (!next) return;
   refreshPrint();
-  $("#cc").textContent = "";
-  captionTime = 0;
+  if (currentCaption && captionTime > 0)
+    $("#cc").textContent = currentCaption();
   const scroll = ui.scrollTop;
   if (mode === "tool") refreshTool(s);
   else if (mode) show(mode);
@@ -359,7 +376,9 @@ function show(m: string) {
       ) +
       close;
   if (m === "station") {
-    caption(say("Headphones · ", "Casque d’écoute · ") + trackNames()[track]);
+    caption(
+      () => say("Headphones · ", "Casque d’écoute · ") + trackNames()[track]
+    );
     h =
       "<h2>" +
       shopName(4) +
@@ -695,13 +714,15 @@ function syncPose() {
   yaw = cam.rotation.y;
   pitch = cam.rotation.x;
 }
-function route(i: number, enter = false, callback?: () => void) {
+function route(i: number, enter = false, callback?: () => void, hold = 0) {
   show("");
+  captionTime = 0;
   if (document.pointerLockElement) document.exitPointerLock();
-  go(i, enter, opt.reduced, callback);
+  go(i, enter, opt.reduced, callback, hold);
   syncPose();
 }
 function change(i: number, add: boolean) {
+  afterGate = "";
   const since = closing.get(i);
   if (
     !(add ? install(s, i, story ? clear() : insideShop() < 0) : uninstall(s, i))
@@ -717,9 +738,10 @@ function change(i: number, add: boolean) {
   );
   effect(add ? "gate" : "lift", i);
   caption(
-    (add
-      ? say("Shutter lowering · ", "La grille descend · ")
-      : say("Shutter rising · ", "La grille remonte · ")) + shopName(i)
+    () =>
+      (add
+        ? say("Shutter lowering · ", "La grille descend · ")
+        : say("Shutter rising · ", "La grille remonte · ")) + shopName(i)
   );
   if (i === 4) restart();
   if (!add) removeTool(i);
@@ -735,7 +757,7 @@ function change(i: number, add: boolean) {
   return true;
 }
 function browseRoom(i: number): void {
-  const pointed = aim();
+  const pointed = focusAction();
   if (pointed) return use(pointed);
   if (i === 4) return act("track0");
   if (i === 5) return inspect(s.carry >= 0 ? s.carry : 0);
@@ -760,9 +782,19 @@ function act(a: string): void {
     return route(j, false, () => change(j, false));
   }
   if (!story) {
+    // A second click mustn't turn the player away mid-flight. Remember one
+    // destination, but keep the phone available for a deliberate reversal.
+    if (
+      closing.size &&
+      (["hall", "question", "previous", "next"].includes(a) ||
+        a.startsWith("visit"))
+    ) {
+      if (mode) show("");
+      if (lastLight < 0) afterGate = a;
+      return;
+    }
     const i = destination(yaw);
     if (a === "question" || (a === "hall" && s.apps.length === shops.length)) {
-      if (closing.size) return show("");
       return question();
     }
     if (a === "hall") return route(-1);
@@ -784,8 +816,10 @@ function act(a: string): void {
   }
   if (mode === "neighbour" && !["back", "close", "home"].includes(a)) {
     browseAction(s, app, a);
-    if (a === "ticket") caption(say("Ticket printer", "Imprimante à billets"));
-    if (a === "credit") caption(say("Deposit confirmed", "Dépôt confirmé"));
+    if (a === "ticket")
+      caption(() => say("Ticket printer", "Imprimante à billets"));
+    if (a === "credit")
+      caption(() => say("Deposit confirmed", "Dépôt confirmé"));
     save();
     return;
   }
@@ -844,7 +878,7 @@ function act(a: string): void {
     }
     s.carry = -1;
     effect("pay");
-    caption(
+    caption(() =>
       say(
         "Scanner chirps · printer ratchets",
         "Bip du lecteur · crépitement de l’imprimante"
@@ -894,7 +928,7 @@ function act(a: string): void {
   }
   if (a === "leave") {
     effect("door");
-    caption(
+    caption(() =>
       say(
         "Doors slide apart · wind from outside",
         "Les portes coulissent · le vent s’engouffre"
@@ -959,6 +993,7 @@ function act(a: string): void {
   if (["mute", "captions", "low", "reduced"].includes(a)) {
     const k = a as "mute";
     opt[k] = !opt[k];
+    if (!opt.captions) captionTime = 0;
     save();
     size();
     return show("pause");
@@ -1011,6 +1046,18 @@ onkeydown = (e) => {
     return;
   }
   if (e.repeat || (!story && walking())) return;
+  if (mode === "last" && k.startsWith("arrow")) {
+    const choices = Array.from(
+      ui.querySelectorAll<HTMLButtonElement>("button")
+    );
+    const index = choices.indexOf(document.activeElement as HTMLButtonElement);
+    const offset =
+      k === "arrowup" ? -2 : k === "arrowdown" ? 2 : k === "arrowleft" ? -1 : 1;
+    choices[
+      index < 0 ? 0 : (index + offset + choices.length) % choices.length
+    ].focus();
+    return;
+  }
   if (mode === "last" && k === "tab") return show("home");
   if (!mode && !story) {
     const room = insideShop();
@@ -1022,7 +1069,11 @@ onkeydown = (e) => {
       if (destination(yaw) < 0) return show("home");
       return act("toggle");
     }
-    if ("wasd".includes(k) || k.startsWith("arrow")) freeLook();
+    if ("wasd".includes(k) || k.startsWith("arrow")) {
+      if (closing.size) return;
+      pointer = undefined;
+      freeLook();
+    }
   }
   if (k === "tab" && mode !== "end") {
     if (["lower", "reveal"].includes(mode))
@@ -1067,7 +1118,7 @@ onblur = () => {
 };
 onpointerdown = (e) => {
   gesture();
-  if (e.target !== canvas || (!story && walking())) return;
+  if (e.target !== canvas || (!story && (walking() || closing.size))) return;
   if (mode === "inspect") {
     drag = true;
     return;
@@ -1083,22 +1134,34 @@ onpointerdown = (e) => {
 onpointerup = (e) => {
   if (look && !mode && wait < 5) {
     if (!story) {
-      const pick = aim(
-        (e.clientX / innerWidth) * 2 - 1,
-        1 - (e.clientY / innerHeight) * 2
-      );
-      if (pick) use(pick);
+      const px = (e.clientX * 2) / innerWidth - 1,
+        py = 1 - (e.clientY * 2) / innerHeight;
+      const pick = aim(px, py);
+      const front = storefront(px, py);
+      const customer = insideShop() === 5 ? notice(5, px, py) : -1;
+      if (customer >= 0) inspect(recommendation(customer));
+      else if (pick) use(pick);
       else if (insideShop() >= 0) browseRoom(insideShop());
-      else if (destination(yaw) >= 0)
-        act(
-          s.apps.includes(destination(yaw)) ? "app" + destination(yaw) : "enter"
-        );
+      else if (front >= 0) {
+        if (front !== destination(yaw)) route(front);
+        else act(s.apps.includes(front) ? "app" + front : "enter");
+      }
     } else if (aim()) use();
     else canvas.requestPointerLock()?.catch(() => {});
   }
   look = drag = false;
 };
+let pointer: { x: number; y: number } | undefined;
+let watching = -1,
+  noticedAt = 0;
 onmousemove = (e) => {
+  pointer =
+    e.target === canvas && !look
+      ? {
+          x: (e.clientX * 2) / innerWidth - 1,
+          y: 1 - (e.clientY * 2) / innerHeight,
+        }
+      : undefined;
   if (drag) {
     angle += e.movementX * 0.015;
     return;
@@ -1125,9 +1188,15 @@ function frame(now: number) {
       places[i].progress = add ? eased : 1 - eased;
       if (f === 1) {
         closing.delete(i);
+        if (!add && !opt.reduced) places[i].people.greet(clock);
         effect(add ? "land" : "chime", i);
       }
     }
+  }
+  if (afterGate && !closing.size && !mode && !walking()) {
+    const pending = afterGate;
+    afterGate = "";
+    act(pending);
   }
   if (
     !story &&
@@ -1168,6 +1237,19 @@ function frame(now: number) {
   }
   pitch = Math.max(-1.34, Math.min(1.34, pitch));
   cam.rotation.set(pitch, yaw, 0, "YXZ");
+  // Keep the full width of the sign and counter at tall window sizes.
+  const span = Math.max(
+    0.635 + 0.13 * Math.max(0, Math.min(1, (pos.z - 7) / 3)),
+    0.635 + 0.253 * Math.max(0, Math.min(1, Math.abs(pos.x) - 2.14))
+  );
+  const fov = Math.min(
+    112,
+    Math.max(68, (360 / Math.PI) * Math.atan(span / cam.aspect))
+  );
+  if (cam.fov !== fov) {
+    cam.fov = fov;
+    cam.updateProjectionMatrix();
+  }
   cam.updateMatrixWorld();
   held.visible = mode === "inspect";
   rotation += (angle - rotation) * (opt.reduced ? 1 : 1 - Math.exp(-16 * dt));
@@ -1199,7 +1281,12 @@ function frame(now: number) {
     cam.updateMatrixWorld();
   }
   animate(clock, s.adult, s.wound, opt.reduced, s.stamps);
-  toolFrame(s, mode === "tool", !mode && (story || !viewingHall()), save);
+  toolFrame(
+    s,
+    mode === "tool",
+    !mode && insideShop() < 0 && (story || navigating()),
+    save
+  );
   draw();
   if (shot) drawWalk(s, mode, yaw, "", closing, dt, true, true);
   if (saved) {
@@ -1212,8 +1299,15 @@ function frame(now: number) {
   requestAnimationFrame(frame);
 }
 
+function focusAction() {
+  if (!story && insideShop() === 5) {
+    const customer = notice(5, 0, 0);
+    if (customer >= 0) return String(recommendation(customer));
+  }
+  return aim();
+}
 function drawPrompts(dt: number, shot: boolean) {
-  const a = mode ? "" : aim();
+  const a = mode ? "" : focusAction();
   const prompt = a
     ? (films[+a] && filmTitle(+a)) ||
       (
@@ -1241,6 +1335,39 @@ function drawPrompts(dt: number, shot: boolean) {
       say("Listen · ", "Écouter · ") + trackNames()[+a.slice(-1)]
     : "";
   if (!shot) drawWalk(s, mode, yaw, prompt, closing, dt, story);
+  const id = destination(yaw);
+  const person =
+    story ||
+    mode ||
+    walking() ||
+    closing.size ||
+    look ||
+    (!pointer && insideShop() < 0)
+      ? -1
+      : notice(id, pointer?.x ?? 0, pointer?.y ?? 0);
+  if (person !== watching) {
+    watching = person;
+    noticedAt = clock;
+  }
+  const hover =
+    !mode && !story && !walking() && !closing.size && !look
+      ? pointer
+      : undefined;
+  const front = hover ? storefront(hover.x, hover.y) : -1;
+  const target = hover && aim(hover.x, hover.y);
+  canvas.style.cursor = look
+    ? "grabbing"
+    : hover && (front >= 0 || insideShop() >= 0 || target)
+      ? "pointer"
+      : "";
+  const detail = $("#detail");
+  const line =
+    person >= 0 && clock - noticedAt > 0.48
+      ? observation(person)
+      : front >= 0 && front !== id && insideShop() < 0 && !target
+        ? "→ " + shopName(front)
+        : "";
+  if (detail.innerHTML !== line) detail.innerHTML = line;
   tip.textContent = !story
     ? ""
     : mode === "lower"

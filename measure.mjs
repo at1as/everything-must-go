@@ -13,7 +13,7 @@ try {
       return connect.call(this, dest, ...rest);
     };
   });
-  await p.goto(process.env.TEST_URL || "http://127.0.0.1:4173/");
+  await p.goto(process.env.TEST_URL || "http://127.0.0.1:4174/");
   await p.locator("#wide").click();
   await p.locator("#controls [data-id=home]").waitFor({ state: "visible" });
   await p.waitForTimeout(500);

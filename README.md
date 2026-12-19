@@ -8,11 +8,15 @@ Use desktop Chrome with WebGL2. Choose **EN** or **FR** at the top of the screen
 
 **Pour jouer en français**, choisis **FR** en haut de l’écran. Clique sur **Installer Vidéo** pour voir la boutique fermer. Choisis **Désinstaller Vidéo** pour la rouvrir, puis **Entrer** pour parcourir les cassettes. Pour retrouver une autre boutique, ouvre **Téléphone → Désinstaller…** et choisis son appli.
 
-Start with **Install Video**. The sign lands on the phone, the lights go out and a shutter drops. Try **Next shop** to cross the hall, or **Uninstall Video** to bring the store back. Choose **Go inside** to look around. Click a case, sleeve or counter. **Step outside** takes you back to the sign.
+Start with **Install Video**. Watch the two customers, then the play symbol on the marquee. It travels to the phone as the store goes dark and the shutter drops. Try **Next shop** to cross the hall, or **Uninstall Video** to bring the store back. Choose **Go inside** to look around. Click a case, sleeve or counter. **Step outside** takes you back to the sign.
 
-The phone follows the same floor plan as the directory at the entrance. An outline is a shop you can walk to. A coloured square opens the app. Choose **Phone → Uninstall…** and pick any app to walk to its old address and reopen the shop. **View mall** takes you back to the entrance at any time. You can leave any combination of shops open.
+Choose **View mall** and click a storefront to walk there. The phone follows the same floor plan as the directory at the entrance. In narrow windows the small phone turns sideways, with the entrance on the right. Hover over a slot to read its destination. An outline is a shop you can walk to. A coloured square opens the app. Choose **Phone → Uninstall…** and pick any app to walk to its old address and reopen the shop. You can leave any combination of shops open.
 
-Watch the two customers at Pine Video trade recommendations. Each of the twelve windows has a little scene. After the last shutter closes, choose a name to bring one shop back. You can also stay in the empty hall. Choose **Bring a shop back** at the entrance or **View mall** to return to the question.
+Pause the pointer over someone to get to know them. Inside Pine Video, click Rémi or Mina to look at the movie they’re holding. Try bringing a shop back and watch for a greeting.
+
+Laisse le pointeur sur une personne pour en apprendre un peu plus sur elle. Chez Vidéo du Pin, clique sur Rémi ou Mina pour examiner la cassette que chacun te propose. Pour changer de boutique, choisis **Voir les Galeries** et clique sur une devanture.
+
+After the last shutter closes, take a moment in the empty hall. Choose a name to bring one shop back. You can also stay in the empty hall. Choose **Bring a shop back** at the entrance or **View mall** to return to the question.
 
 Quand la dernière grille se ferme, choisis une boutique à faire revenir ou reste dans les Galeries vides. Pour retrouver la question, choisis **Voir les Galeries**.
 
@@ -26,9 +30,10 @@ Quand la dernière grille se ferme, choisis une boutique à faire revenir ou res
 | Mouse drag or arrow keys | Look around |
 | Tab | Open or lower the phone or the 1998 note |
 | F / R / C | Flip a case, read the large print or revisit a carried tape |
+| Arrow keys, then Enter | Choose a shop or stay when the last shutter closes |
 | Esc | Back or pause |
 
-Use the menu in the top right for **Friday Night, 1998**, the original story with Jo. You have $15, a movie to rent and a bus to catch. It has a separate save. Settings include mute, captions, reduced motion, quality and sensitivity.
+Use the menu in the top right for **Friday Night, 1998**, the original story with Jo. You have $15, a movie to rent and a bus to catch. The game sets aside $3.49 for the rental. It has a separate save. Settings include mute, captions, reduced motion, quality and sensitivity.
 
 ## Shops
 
@@ -57,15 +62,15 @@ Use Node 22.14, npm and an installed copy of Google Chrome.
 
 ```sh
 npm ci
-npm run build -- --outDir dist-pass4
-npm run preview -- --host 127.0.0.1 --port 4174 --strictPort --outDir dist-pass4
+npm run build -- --outDir dist-pass5
+npm run preview -- --host 127.0.0.1 --port 4174 --strictPort --outDir dist-pass5
 ```
 
-Open [the preview](http://127.0.0.1:4174/). For development use `npm run dev -- --host 127.0.0.1`. To make a portable HTML file after building, run `node standalone.mjs dist-pass4` and open `dist-pass4/Everything-Must-Go.html` in Chrome. The browser stores progress separately for each origin. A file opened directly can have its own save.
+Open [the preview](http://127.0.0.1:4174/). For development use `npm run dev -- --host 127.0.0.1`. To make a portable HTML file after building, run `node standalone.mjs dist-pass5` and open `dist-pass5/Everything-Must-Go.html` in Chrome. The browser stores progress separately for each origin. A file opened directly can have its own save.
 
 ## Test
 
-With the preview running, set `export TEST_URL=http://127.0.0.1:4174/` and run `npm test` and `node measure.mjs`. Set `TEST_URL` to use a different preview, including the trailing slash. The browser tests use disposable profiles and write screenshots to `review/pass4/`.
+With the preview running, set `export TEST_URL=http://127.0.0.1:4174/` and run `npm test` and `node measure.mjs`. Set `TEST_URL` to use a different preview, including the trailing slash. The browser tests use disposable profiles and write screenshots to `review/pass5/`. After exporting, run the pointer and keyboard checks against the file itself with `TEST_URL="file://$PWD/dist-pass5/Everything-Must-Go.html" node friday-test.mjs`.
 
 ## Credits
 

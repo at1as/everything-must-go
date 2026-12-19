@@ -1,4 +1,7 @@
 import * as T from "three";
+import { covers } from "./art";
+import { jackets } from "./nord";
+import { say } from "./language";
 import { shops } from "./data";
 
 // Local stage marks, facing, coat, trim, complexion, hair, stature.
@@ -9,23 +12,97 @@ const cast: [number, number, number, string, string, string, string, number][] =
     [-0.98, -1.28, 0.43, "#27699d", "#ffe493", "#ffd09d", "#ae451b", 0.91],
     [-1.06, -1.35, 0.47, "#c78027", "#284773", "#ad6845", "#322130", 1.04],
     [0.78, -1.55, -0.45, "#cf443f", "#f8dc7b", "#a35e39", "#321d28", 1],
-    [-1.22, -1.44, 0.86, "#21748a", "#ffbf37", "#ffc38c", "#421e22", 1.02],
+    [-0.9, -1.44, 0.82, "#21748a", "#ffbf37", "#ffc38c", "#421e22", 1.02],
     [-1, -1.35, 0.42, "#963859", "#9bd1c1", "#f1ac81", "#52404b", 0.94],
     [1, -1.43, -0.43, "#24588c", "#ff5243", "#955134", "#241832", 1.02],
     [-1.07, -1.32, 0.46, "#397055", "#ffca65", "#ffc192", "#ad9d88", 1],
     [-1.55, -1.57, 1.28, "#346399", "#ffc243", "#de9066", "#322632", 0.97],
     [-0.94, -1.42, 0.54, "#127776", "#ff9457", "#ffbc91", "#a53d25", 0.95],
     [-0.96, -1.39, 0.48, "#8a294a", "#f5ca79", "#bb7049", "#372333", 1.01],
-    [-0.22, -1.77, -0.79, "#cf3846", "#fff0bd", "#b16544", "#301927", 0.94],
+    [0.32, -1.67, -0.7, "#cf3846", "#fff0bd", "#b16544", "#301927", 0.94],
   ];
+// A small observation for each regular, including the two sides of the
+// argument at the video store. These never intercept a click or a key.
+const regulars = [
+  [
+    "Aline",
+    "She’s circled the same hotel as last winter.",
+    "Elle a encerclé le même hôtel que l’hiver passé.",
+  ],
+  ["Vince", "He brakes with his foot, too.", "Il freine aussi avec son pied."],
+  [
+    "Kim",
+    "She always saves the silly one for her dad.",
+    "Elle garde toujours la grimace pour son père.",
+  ],
+  [
+    "Marcel",
+    "He sets every watch five minutes fast.",
+    "Il avance toutes ses montres de cinq minutes.",
+  ],
+  [
+    "Nadia",
+    "She’s taping the slow songs for the drive to Québec City.",
+    "Elle enregistre des chansons douces pour la route jusqu’à Québec.",
+  ],
+  [
+    "Rémi",
+    "That’s his mother driving the bus in the last scene.",
+    "C’est sa mère qui conduit l’autobus dans la dernière scène.",
+  ],
+  [
+    "Lou",
+    "She left a transfer in here as a bookmark.",
+    "Elle a laissé une correspondance ici comme signet.",
+  ],
+  [
+    "Jules",
+    "The parcel rattles. It’s a tin of maple candies.",
+    "Ça brasse dans le colis. C’est une boîte de bonbons à l’érable.",
+  ],
+  [
+    "Paul",
+    "His grandson made the sports page. He’s buying six copies.",
+    "Son petit-fils est dans le cahier des sports. Il en achète six.",
+  ],
+  [
+    "Luc",
+    "He’s saving the last cheese curd for his sister.",
+    "Il garde le dernier grain de fromage pour sa sœur.",
+  ],
+  [
+    "Sam",
+    "He’s checking if it’ll run on the computer at the library.",
+    "Il vérifie si le jeu va rouler sur l’ordi de la bibliothèque.",
+  ],
+  [
+    "Diane",
+    "Every Friday, she deposits her tips from Rita’s.",
+    "Chaque vendredi, elle dépose ses pourboires de chez Rita.",
+  ],
+  [
+    "Mina",
+    "She says they’ve seen the bus movie three Fridays in a row.",
+    "D’après elle, ils ont vu le film d’autobus trois vendredis de suite.",
+  ],
+];
+export const recommendation = (id: number) => (id === 12 ? 4 : 0);
+export function observation(id: number) {
+  const [name, en, fr] = regulars[id];
+  return "<b>" + name + "</b>　" + say(en, fr);
+}
+
 const round = new T.SphereGeometry(0.5, 12, 9),
   block = new T.BoxGeometry();
 const navy = "#211c30",
   cream = "#fff1c7";
 export function stage(parent: T.Group, i: number) {
+  let greeting = -Infinity;
+  const figures = new Map<number, T.Group>();
   const actors = (i === 5 ? [5, 12] : [i]).map((id) => {
     const [x, z, yaw, coat, trim, skin, hair, size] = cast[id];
     const root = new T.Group();
+    figures.set(id, root);
     parent.add(root);
     root.position.set(x, 0.022, z);
     root.rotation.y = yaw;
@@ -71,7 +148,7 @@ export function stage(parent: T.Group, i: number) {
     const body = joint(rig, 0, hip, 0),
       head = joint(body, 0, 0.78, 0);
     const broad = [1, 3, 8, 11].includes(id) ? 0.58 : 0.49;
-    shape(rig, 0, 0.009, 0, 0.83, 0.014, 0.53, "#392634");
+    if (!seated) shape(rig, 0, 0.009, 0, 0.79, 0.014, 0.52, "#392634");
     for (const side of [-1, 1]) {
       const u = side * 0.139;
       shape(
@@ -146,9 +223,24 @@ export function stage(parent: T.Group, i: number) {
     shape(head, 0, 0.12, -0.045, 0.5, 0.356, 0.474, hair);
     shape(head, -0.085, 0.151, 0.139, 0.345, 0.138, 0.162, hair).rotation.z =
       0.36;
+    const eyes: T.Object3D[] = [];
     for (const side of [-1, 1]) {
       shape(head, side * 0.21, 0, 0, 0.089, 0.133, 0.096, skin);
-      shape(head, side * 0.085, 0.004, 0.202, 0.038, 0.056, 0.023, navy);
+      eyes.push(
+        shape(head, side * 0.085, 0.004, 0.202, 0.04, 0.057, 0.025, navy)
+      );
+      eyes.push(
+        shape(
+          head,
+          side * 0.085 - 0.005,
+          0.013,
+          0.215,
+          0.012,
+          0.014,
+          0.006,
+          cream
+        )
+      );
       shape(
         head,
         side * 0.089,
@@ -166,7 +258,18 @@ export function stage(parent: T.Group, i: number) {
       }
     }
     shape(head, 0, -0.04, 0.211, 0.079, 0.064, 0.075, skin);
-    shape(head, 0.01, -0.103, 0.197, 0.073, 0.017, 0.014, "#812f34");
+    shape(head, 0, -0.1, 0.197, 0.066, 0.014, 0.014, "#732a31");
+    for (const side of [-1, 1])
+      shape(
+        head,
+        side * 0.038,
+        -0.094,
+        0.193,
+        0.031,
+        0.013,
+        0.013,
+        "#732a31"
+      ).rotation.z = side * 0.54;
     if ([0, 4, 12].includes(id)) {
       for (let k = 0; k < 12; k++)
         shape(
@@ -195,6 +298,7 @@ export function stage(parent: T.Group, i: number) {
       shape(elbow, 0, -0.26, 0, 0.185, 0.096, 0.19, trim);
       const hand = joint(elbow, 0, -0.343, 0);
       shape(hand, 0, 0, 0, 0.15, 0.17, 0.158, skin);
+      shape(hand, -side * 0.061, 0.012, 0.014, 0.062, 0.089, 0.073, skin);
       return { shoulder, elbow, hand };
     });
     const prop = joint(arms[id === 12 || id === 4 ? 0 : 1].hand, 0, 0, 0);
@@ -207,6 +311,7 @@ export function stage(parent: T.Group, i: number) {
       d: number,
       c: string
     ) => shape(prop, x, y, z, w, h, d, c, 1);
+    let sleeve: T.Mesh<T.PlaneGeometry, T.MeshBasicMaterial> | undefined;
     if (i === 4) {
       shape(prop, 0, 0.172, 0, 0.42, 0.42, 0.043, navy);
       shape(prop, 0, 0.172, 0.023, 0.151, 0.151, 0.012, trim);
@@ -254,9 +359,15 @@ export function stage(parent: T.Group, i: number) {
           for (let j = 0; j < 3; j++)
             item(0, 0.123 + j * 0.05, 0.046, 0.35, 0.012, 0.01, cream);
         if (i === 5 || i === 10) {
-          shape(prop, 0.017, 0.17, 0.052, 0.078, 0.078, 0.012, cream);
-          item(0, 0.09, 0.061, w * 0.88, 0.041, 0.01, coat);
-          item(0, 0.242, 0.047, w * 0.8, 0.021, 0.012, cream);
+          sleeve = new T.Mesh(
+            new T.PlaneGeometry(w * 0.955, h * 0.96),
+            new T.MeshBasicMaterial({
+              map: i === 10 ? jackets[0] : covers[recommendation(id)][0],
+              transparent: true,
+            })
+          );
+          sleeve.matrixAutoUpdate = false;
+          root.add(sleeve);
         }
         if (i === 6 || i === 0) item(0, 0.113, 0.047, 0.014, h, 0.016, coat);
       }
@@ -265,18 +376,19 @@ export function stage(parent: T.Group, i: number) {
     // Leave a clear line to the tapes, albums and joystick as the player approaches.
     // Moving past a display should never dismiss the whole vignette.
     const sideStep =
-      ({ 1: 0.38, 4: 0.26, 5: -0.55, 12: -0.83 } as Record<number, number>)[
+      ({ 1: 0.38, 4: 0.26, 5: -0.47, 12: 1.23 } as Record<number, number>)[
         id
       ] ?? 0;
     return (time: number, q: number, camera: T.Vector3) => {
       const shop = shops[i];
       const step =
-        T.MathUtils.smoothstep(camera.x * shop.side, 2.15, 3.95) *
+        T.MathUtils.smoothstep(camera.x * shop.side, 2.24, 3.13) *
         (1 - T.MathUtils.smoothstep(Math.abs(camera.z - shop.z), 2.5, 3.3));
       root.position.x = x + sideStep * step;
+      root.position.z = z - (id === 12 ? 0.38 : id === 5 ? 0.24 : 0) * step;
       const near = Math.hypot(
         camera.z - shop.z - root.position.x * shop.side,
-        camera.x - shop.side * (3.25 - z)
+        camera.x - shop.side * (3.25 - root.position.z)
       );
       const alpha =
         (1 -
@@ -360,6 +472,19 @@ export function stage(parent: T.Group, i: number) {
           head.rotation.x = 0.47 - 0.64 * gesture;
           break;
       }
+      // On reopening, turn towards the door, nod and wave with a free hand.
+      const age = Math.min(2, time - greeting - (id === 12 ? 0.25 : 0));
+      const hello =
+        T.MathUtils.smoothstep(age, 0, 0.38) *
+        (1 - T.MathUtils.smoothstep(age, 1.24, 1.72));
+      head.rotation.y += hello * (-yaw * 0.88 - head.rotation.y);
+      head.rotation.x +=
+        hello * (0.11 + 0.15 * Math.sin(age * 8) - head.rotation.x);
+      const blink = Math.sin(t * 1.61 + id) > 0.998;
+      eyes.forEach((eye, k) => {
+        eye.visible = !blink || k % 2 === 0;
+        if (k % 2 === 0) eye.scale.y = blink ? 0.007 : 0.057;
+      });
       arms.forEach(({ shoulder, elbow }, k) => {
         const active = k === (id === 12 || id === 4 ? 0 : 1);
         const both = [0, 6, 7, 8].includes(i);
@@ -385,6 +510,14 @@ export function stage(parent: T.Group, i: number) {
           elbow.rotation.x = 1.24 + (k ? 0.09 * Math.sin(8 * t) : 0);
         }
 
+        if (!active && !both && i !== 1 && i !== 9 && hello) {
+          const side = k ? 1 : -1;
+          shoulder.rotation.z += side * hello * 0.94;
+          shoulder.rotation.y *= 1 - hello;
+          shoulder.rotation.x += (1.34 - shoulder.rotation.x) * hello;
+          elbow.rotation.x +=
+            (1.69 + 0.24 * Math.sin(age * 14) - elbow.rotation.x) * hello;
+        }
         shoulder.rotation.x *= -1;
         elbow.rotation.x *= -1;
         if (active) {
@@ -394,13 +527,37 @@ export function stage(parent: T.Group, i: number) {
         }
       });
       rig.updateMatrixWorld();
+      if (sleeve) {
+        sleeve.matrix
+          .makeTranslation(0, 0.113, 0.053)
+          .premultiply(prop.matrixWorld);
+        sleeve.matrixWorldNeedsUpdate = true;
+        sleeve.material.opacity = alpha;
+      }
       for (const { mesh, nodes } of parts) {
         nodes.forEach((n, k) => mesh.setMatrixAt(k, n.matrixWorld));
         mesh.instanceMatrix.needsUpdate = true;
       }
     };
   });
-  return (time: number, q: number, camera: T.Vector3) => {
-    for (const act of actors) act(time, q, camera);
+  const probe = new T.Vector3();
+  return {
+    animate(time: number, q: number, camera: T.Vector3) {
+      for (const act of actors) act(time, q, camera);
+    },
+    greet(time: number) {
+      greeting = time;
+    },
+    notice(ray: T.Ray) {
+      for (const [id, root] of figures) {
+        if (!root.visible) continue;
+        root.getWorldPosition(probe);
+        for (const y of [1.55, 1.22, 0.94]) {
+          probe.y = (y + (i === 9 ? 0.16 : 0)) * root.scale.x;
+          if (ray.distanceSqToPoint(probe) < 0.082) return id;
+        }
+      }
+      return -1;
+    },
   };
 }

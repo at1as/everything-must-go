@@ -1,7 +1,7 @@
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 
-const url = process.env.TEST_URL || "http://127.0.0.1:4173/";
+const url = process.env.TEST_URL || "http://127.0.0.1:4174/";
 const chrome = await chromium.launch({ channel: "chrome", headless: true });
 const page = await chrome.newPage({ viewport: { width: 1280, height: 800 } });
 const errors = [];
@@ -40,14 +40,14 @@ const state = () =>
 const screen = async (name) => {
   await page.mouse.move(1, 1);
   await page.screenshot({
-    path: "review/pass4/" + name + ".jpg",
+    path: "review/pass5/" + name + ".jpg",
     quality: 86,
     animations: "disabled",
   });
 };
 const controls = () => page.locator("#controls").innerText();
 const finishWalk = async () => {
-  for (let j = 0; j < 65 && (await page.locator("#walk.moving").count()); j++)
+  for (let j = 0; j < 95 && (await page.locator("#walk.moving").count()); j++)
     await tick();
   assert.equal(await page.locator("#walk.moving").count(), 0);
 };
@@ -145,7 +145,7 @@ try {
   // must change before the shutter reaches their shoulders, then recover.
   const crowd = async () => {
     const pixels = await page.screenshot({
-      clip: { x: 465, y: 438, width: 47, height: 66 },
+      clip: { x: 492, y: 449, width: 47, height: 66 },
     });
     return page.evaluate(async (encoded) => {
       const img = new Image();
@@ -162,10 +162,24 @@ try {
     }, pixels.toString("base64"));
   };
   await screen("start");
+  // A face, a translated aside, and two different tapes. Reading is passive.
+  await page.mouse.move(524, 421);
+  await tick(700);
+  assert.match(await page.locator("#detail").innerText(), /Rémi.*bus/);
+  await key("l");
+  assert.match(await page.locator("#detail").innerText(), /sa mère/);
+  await page.screenshot({ path: "review/pass5/remi.jpg", quality: 94 });
+  await key("l");
+  await page.mouse.move(660, 421);
+  await tick(700);
+  assert.match(await page.locator("#detail").innerText(), /Mina.*Friday/);
+  await page.screenshot({ path: "review/pass5/mina.jpg", quality: 94 });
+  await page.mouse.move(1, 1);
+  await tick();
   const before = await crowd();
   await tick(1160);
   await screen("debate");
-  assert(before > 150);
+  assert(before > 150, "teal coat pixels " + before);
   await key("e");
   await tick(445);
   await screen("empty-beat");
@@ -197,6 +211,7 @@ try {
     await click("enter");
     await finishWalk();
     assert.match(await controls(), /Step outside/);
+    await screen("inside" + i);
     await click("browse");
     await chapter(i, false);
     if (i >= 6 || i === 0) await screen("physical" + i);
@@ -231,6 +246,13 @@ try {
     }
   }
   await tick(700);
+  for (let j = 0; j < 70 && !(await page.locator("#walk.quiet").count()); j++)
+    await tick();
+  assert.equal(await page.locator("#walk.quiet").count(), 1);
+  await tick(850);
+  assert(!(await page.locator("aside").isVisible()));
+  assert(!(await page.locator("#controls").isVisible()));
+  await screen("last-light");
   await finishWalk();
   assert.match(
     await page.locator("aside").innerText(),

@@ -124,6 +124,7 @@ function photo(booth: boolean, n = 0, s?: State) {
 }
 function flash() {
   effect("flash");
+  if (document.body.classList.contains("still")) return;
   ui.animate([{ filter: "brightness(3)" }, { filter: "none" }], {
     duration: 240,
   });
@@ -493,6 +494,7 @@ export function toolFrame(
       }
     }
   }
+  if (bell.textContent) bell.textContent = say("Timer · ", "Minuteur · ") + duration + " s";
   if (alarm >= 0 && t >= alarm) {
     alarm = -1;
     effect("chime");

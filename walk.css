@@ -1060,3 +1060,193 @@ body:not(.still) .ledger.inserted {
   right: 0;
   border-left: 16px solid transparent;
 }
+
+/* Leave the glass and the counter clear. The narrow phone lies sideways
+   with the entrance on the right, like the same plan turned a quarter turn. */
+#walk.quiet,
+body:has(#walk.quiet) #top {
+  visibility: hidden;
+}
+#walk.moving #hint,
+#walk.changing #hint {
+  visibility: hidden;
+}
+#walk.indoors #pocket .slots,
+#walk.indoors .signal,
+#walk.indoors #pocket:before,
+#walk.indoors #status {
+  display: none;
+}
+#walk.indoors #pocket {
+  border: none;
+  background: #101824e8;
+  box-shadow: inset 0 0 0 1px #fffdcd52;
+  border-radius: 13px;
+  padding: 4px;
+}
+#walk.indoors button.raise {
+  margin: 0;
+}
+#status.address {
+  background: #111726ee;
+  border-radius: 8px;
+  padding: 6px 10px;
+  letter-spacing: 0;
+  font-size: 14px;
+}
+#status {
+  position: absolute;
+  bottom: 100%;
+  right: 0;
+  width: max-content;
+  max-width: 260px;
+}
+#controls .changing {
+  min-width: 15em;
+}
+body #cc {
+  top: max(76px, 10%);
+  bottom: auto;
+  max-width: 90vw;
+  white-space: normal;
+}
+@media (max-aspect-ratio: 1/1), (max-width: 760px) {
+  #dock {
+    width: 96vw;
+    bottom: 2.4vh;
+    left: 50%;
+  }
+  #hand {
+    right: 50%;
+    transform: translateX(50%);
+    bottom: max(16vh, 112px);
+    width: auto;
+  }
+  #pocket {
+    padding: 7px 9px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border-radius: 20px;
+  }
+  #pocket:before,
+  #pocket .signal {
+    display: none;
+  }
+  #pocket .slots {
+    grid-template-columns: repeat(6, 1fr);
+    grid-auto-flow: column dense;
+    grid-template-rows: repeat(2, 1fr);
+    gap: 4px 8px;
+  }
+  #pocket .slots button:nth-child(odd) {
+    grid-row: 2;
+  }
+  #pocket .slots button:nth-child(even) {
+    grid-row: 1;
+  }
+  #pocket .slots:after {
+    inset: 50% 0 auto;
+    border-top: 1px dashed #a4bcc238;
+  }
+  #pocket i {
+    width: clamp(24px, 3.3vh, 34px);
+    height: clamp(24px, 3.3vh, 34px);
+    font-size: 18px;
+  }
+  #pocket button.raise,
+  #pocket:lang(fr) button.raise {
+    font-size: 12px;
+    margin: 0;
+    width: 92px;
+    padding-top: 21px;
+  }
+  #pocket button.raise kbd {
+    display: none;
+  }
+  #status {
+    right: 14px;
+    width: 92px;
+    bottom: 44%;
+    pointer-events: none;
+    z-index: 1;
+    font-size: 11px;
+    color: #c1d4df;
+  }
+  #status.address {
+    width: max-content;
+    bottom: 96%;
+  }
+  #walk.indoors #hand {
+    right: 3vw;
+    bottom: auto;
+    top: calc(3.5vh + 52px);
+    transform: none;
+  }
+  #walk.indoors button.raise {
+    padding: 6px;
+  }
+  #walk.cutaway #hand {
+    transform: none;
+  }
+  .mast span {
+    display: block;
+    font-size: 9px;
+  }
+  #walk.overview #hint {
+    font-size: 17px;
+  }
+}
+@media (max-width: 490px) {
+  #hand {
+    bottom: max(19vh, 138px);
+  }
+  #pocket button.raise,
+  #pocket:lang(fr) button.raise,
+  #status {
+    width: 75px;
+  }
+  #pocket .slots {
+    gap: 3px 6px;
+  }
+  .mast span {
+    letter-spacing: 0.06em;
+    font-size: 8px;
+  }
+}
+#detail:not(:empty) + #hint {
+  display: none;
+}
+#detail {
+  background: #171420ef;
+  padding: 9px 17px;
+  margin: 0 auto 10px;
+  border-radius: 10px;
+  white-space: normal;
+  width: fit-content;
+  font:
+    16px/1.4 Georgia,
+    serif;
+  text-wrap: balance;
+}
+#detail b {
+  color: #ffca7c;
+  font: 600 14px system-ui;
+}
+@media (min-width: 761px) and (aspect-ratio > 1/1) {
+  #status {
+    width: fit-content;
+    border-radius: 8px;
+    padding: 4px 9px;
+    background: #101621c9;
+    right: 50%;
+    transform: translateX(50%);
+    white-space: nowrap;
+  }
+  #status.address {
+    right: 0;
+    transform: none;
+    white-space: normal;
+    width: max-content;
+  }
+}

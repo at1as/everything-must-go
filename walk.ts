@@ -64,7 +64,7 @@ export function slots(
 }
 
 type Pose = { x: number; z: number; yaw: number; pitch: number };
-type Step = Pose & { duration: number };
+type Step = Pose & { duration: number; quiet?: boolean };
 const pos = cam.position;
 const wrap = (r: number) => Math.atan2(Math.sin(r), Math.cos(r));
 const smooth = (x: number) => x * x * (3 - 2 * x);
@@ -72,13 +72,30 @@ export const outside = (i: number): Pose => {
   const { side, z } = shops[i];
   // Frame the entire fascia with breathing room on the phone side.
   return {
-    x: -side * Math.min(2.14, Math.max(0.75, 4.9 / cam.aspect - 2.35)),
-    z: z + 0.68,
-    yaw: -side * 1.4 - 0.067,
-    pitch: 0.032,
+    x: -side * Math.min(2.14, Math.max(1.11, 5 / cam.aspect - 2.46)),
+    z: z + 0.28,
+    yaw: -side * 1.504 - (cam.aspect > 1.32 ? 0.035 : 0),
+    pitch: cam.aspect < 1 ? -0.065 : 0.062,
   };
 };
 export const entrance: Pose = { x: 0, z: 10.48, yaw: 0, pitch: -0.045 };
+function counter(i: number): Pose {
+  const { side, z } = shops[i];
+  return {
+    x: side * (cam.aspect < 1.28 ? 3.14 : 3.36),
+    z,
+    yaw: (-side * Math.PI) / 2,
+    pitch: cam.aspect < 1 ? -0.16 : -0.072,
+  };
+}
+// Reframe guided stops on resize, leaving free look and the story alone.
+let entering = false;
+export function reframe() {
+  if (!staged || focus < 0) return;
+  const target = entering ? counter(focus) : outside(focus);
+  if (automatic.length) Object.assign(automatic[automatic.length - 1], target);
+  else place(target);
+}
 export function place(p: Pose) {
   pos.set(p.x, 1.58, p.z);
   cam.rotation.set(p.pitch, p.yaw, 0, "YXZ");
@@ -129,6 +146,7 @@ let flight: {
   reduce: boolean;
 } | null = null;
 export function initWalk(s: State) {
+  entering = false;
   focus =
     s.apps.length === shops.length
       ? -1
@@ -143,8 +161,8 @@ export function initWalk(s: State) {
   visited = !!s.apps.length;
   place(overview ? entrance : outside(focus));
 }
-export function viewingHall() {
-  return overview;
+export function navigating() {
+  return !overview && (!staged || walking());
 }
 export function walking() {
   return automatic.length > 0;
@@ -168,7 +186,8 @@ export function go(
   i: number,
   enter: boolean,
   reduced: boolean,
-  callback?: () => void
+  callback?: () => void,
+  hold = 0
 ) {
   const target = i < 0 ? entrance : outside(i);
   const sh = shops[i],
@@ -200,15 +219,7 @@ export function go(
       yaw: (-sh.side * Math.PI) / 2,
       pitch: -0.04,
     });
-    leg(
-      {
-        x: sh.side * 4.05,
-        z: sh.z,
-        yaw: (-sh.side * Math.PI) / 2,
-        pitch: -0.06,
-      },
-      0.64
-    );
+    leg(counter(i), 0.64);
   } else {
     const a = points.at(-1) ?? source,
       dz = target.z - a.z;
@@ -224,19 +235,28 @@ export function go(
     }
     leg(target);
   }
+  entering = enter;
   focus = i;
   staged = true;
   overview = i < 0;
   visited = true;
   from = source;
+  if (reduced && hold) place(target);
   automatic = reduced ? [] : points;
+  if (hold) {
+    automatic.push({ ...target, duration: hold, quiet: true });
+    from = pose();
+  }
   arrived = callback;
   elapsed = 0;
   if (!walking()) {
-    if (points.length) place(points[points.length - 1]);
+    place(enter ? counter(i) : target);
     arrived = undefined;
     callback?.();
   }
+}
+export function settling() {
+  return !!automatic[0]?.quiet;
 }
 export function advance(dt: number) {
   if (!automatic.length) return;
@@ -263,7 +283,11 @@ export function advance(dt: number) {
 export function transfer(i: number, install: boolean, reduced: boolean) {
   visited = true;
   pocket.querySelector("i.pending")?.classList.remove("pending");
-  flight = { id: i, install, time: 0, reduce: reduced };
+  const time =
+    flight?.id === i && flight.install !== install
+      ? Math.max(0, 1.34 - flight.time)
+      : 0;
+  flight = { id: i, install, time, reduce: reduced };
   const shop = shops[i];
   flyer.textContent = shop.mark;
   flyer.style.background = shop.color;
@@ -315,6 +339,7 @@ export function drawWalk(
 ) {
   hud.hidden = !shot && (story || !!mode);
   hud.classList.toggle("cutaway", shot);
+  hud.classList.toggle("quiet", !story && settling());
   hud.inert = shot;
   if (story && !shot) {
     flyer.hidden = true;
@@ -324,17 +349,20 @@ export function drawWalk(
   if (phoneState !== ":" + ids) {
     phoneState = ":" + ids;
     pocket.innerHTML =
-      '<div class="signal">18:42 <span>▮▮▮　▰</span></div>' +
+      '<div class="signal">' +
+      say("18:42", "18 h 42") +
+      " <span>▮▮▮　▰</span></div>" +
       slots(s, true) +
       button(
         "home",
         say("Phone　<kbd>Tab</kbd>", "Téléphone　<kbd>Tab</kbd>"),
         "raise"
       );
+    status.classList.remove("address");
     status.textContent =
       s.apps.length + " / " + shops.length + say(" apps", " applis");
   }
-  renderFlight(dt);
+  renderFlight(mode === "pause" || mode === "new" ? 0 : dt);
   if (hud.hidden || shot) {
     hud.classList.remove("moving");
     previous = "";
@@ -354,52 +382,57 @@ export function drawWalk(
     busy.has(id),
     moving,
     visited,
+    staged,
     overview,
     prompt,
   ].join("/");
   if (stamp === previous) return;
   previous = stamp;
-  const first = !visited && !s.apps.length;
+  const first = !visited && !s.apps.length && staged;
   hud.classList.toggle("moving", moving);
+  hud.classList.toggle("indoors", room >= 0 && !moving);
+  hud.classList.toggle("changing", busy.has(id));
   hud.classList.toggle("overview", overview);
   hud.classList.toggle("first", first);
-  el("hint").innerHTML = first
-    ? say(
-        "Install an app and its shop disappears. Uninstall to bring it back.",
-        "Installe une appli et la boutique disparaît. Désinstalle-la pour la retrouver."
-      )
-    : all
+  el("hint").innerHTML = busy.has(id)
+    ? ""
+    : first && room < 0
       ? say(
-          "The whole mall fits in your pocket.",
-          "Tout le centre commercial tient dans ta poche."
+          "Install an app to close its shop. Uninstall to bring it back.",
+          "Installe une appli pour fermer la boutique. Désinstalle-la pour la rouvrir."
         )
-      : overview
+      : all
         ? say(
-            "Pick a shop on your phone to walk there.",
-            "Choisis une boutique sur ton téléphone pour t’y rendre."
+            "The whole mall fits in your pocket.",
+            "Tout le centre commercial tient dans ta poche."
           )
-        : room >= 0
+        : overview
           ? say(
-              "Click an object or press E. Drag to look around.",
-              "Clique sur un objet ou appuie sur E. Fais glisser la souris pour regarder autour de toi."
+              "Click a storefront or choose a shop on the phone.",
+              "Clique sur une devanture ou choisis une boutique sur le téléphone."
             )
-          : closed && shop && !busy.has(id)
+          : room >= 0
             ? say(
-                "Uninstall " +
-                  appName(id) +
-                  " to bring back " +
-                  shopName(shop.i) +
-                  ".",
-                "Désinstalle " +
-                  appName(id) +
-                  " pour retrouver " +
-                  shopName(shop.i) +
-                  "."
+                "Click an object or press E. Drag to look around.",
+                "Clique sur un objet ou appuie sur E. Fais glisser la souris pour regarder autour de toi."
               )
-            : say(
-                "WASD walk　 ·　 Drag to look　 ·　 Tab phone",
-                "WASD pour marcher　 ·　 Souris pour regarder　 ·　 Tab pour le téléphone"
-              );
+            : closed && shop && !busy.has(id)
+              ? say(
+                  "Uninstall " +
+                    appName(id) +
+                    " to bring back " +
+                    shopName(shop.i) +
+                    ".",
+                  "Désinstalle " +
+                    appName(id) +
+                    " pour retrouver " +
+                    shopName(shop.i) +
+                    "."
+                )
+              : say(
+                  "WASD walk　 ·　 Drag to look　 ·　 Tab phone",
+                  "WASD pour marcher　 ·　 Souris pour regarder　 ·　 Tab pour le téléphone"
+                );
   for (const slot of pocket.querySelectorAll<HTMLElement>("[data-slot]"))
     slot.classList.toggle("here", Number(slot.dataset.slot) === id);
   if (moving) {
@@ -413,7 +446,7 @@ export function drawWalk(
   const previousButton = button("previous", "←", "previous");
   const next = button(
     "next",
-    say("Next shop　→", "Boutique suivante　→"),
+    say("Next shop →", "Boutique suivante →"),
     "next"
   );
   const tourEnd =
@@ -459,10 +492,10 @@ export function drawWalk(
         );
     controls.innerHTML =
       previousButton +
-      (closed
-        ? button("app" + id, say("Open ", "Ouvrir ") + appName(id))
-        : changing
-          ? ""
+      (changing
+        ? ""
+        : closed
+          ? button("app" + id, say("Open ", "Ouvrir ") + appName(id))
           : button("enter", say("Go inside", "Entrer"))) +
       primary +
       tourEnd;
@@ -472,6 +505,19 @@ export function drawWalk(
     ?.setAttribute("aria-label", say("Previous shop", "Boutique précédente"));
 }
 export function listenWalk(act: (a: string) => void) {
+  let count = "";
+  pocket.onpointerover = (e) => {
+    const slot = (e.target as HTMLElement).closest("button[data-slot]");
+    if (slot) {
+      count = status.textContent!;
+      status.textContent = slot.getAttribute("aria-label");
+      status.classList.add("address");
+    }
+  };
+  pocket.onpointerout = () => {
+    if (status.classList.contains("address")) status.textContent = count;
+    status.classList.remove("address");
+  };
   hud.onclick = el("top").onclick = (e) => {
     const btn = (e.target as HTMLElement).closest("button");
     if (btn?.dataset.id && !walking()) act(btn.dataset.id);
