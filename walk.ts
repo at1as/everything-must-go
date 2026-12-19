@@ -30,7 +30,7 @@ export function slots(
             : say("Open ", "Ouvrir ") + app
           : story
             ? say("Get ", "Obtenir ") + app
-            : say("Walk to ", "Aller à ") + name;
+            : say("Walk to ", i === 13 ? "Aller au " : i === 12 ? "Aller chez " : "Aller à ") + name;
         return (
           "<button " +
           (removing && !installed ? "disabled" : "") +
@@ -54,7 +54,7 @@ export function slots(
             ? ""
             : "<span>" +
               (installed ? (removing ? "− " : "") + app : name) +
-              "</span>") +
+              "<em>" + (installed ? name : app) + "</em></span>") +
           "</button>"
         );
       })
@@ -425,7 +425,7 @@ export function drawWalk(
                     ".",
                   "Désinstalle " +
                     appName(id) +
-                    " pour retrouver " +
+                    (id === 13 ? " pour retrouver le " : " pour retrouver ") +
                     shopName(shop.i) +
                     "."
                 )
@@ -477,8 +477,8 @@ export function drawWalk(
     const primary = changing
       ? '<span class="changing">' +
         (closed
-          ? say("Installing ", "Installation de ")
-          : say("Reopening ", "Réouverture de ")) +
+          ? say("Installing ", /^[AEIOU]/.test(appName(id)) ? "Installation d’" : "Installation de ")
+          : say("Reopening ", "Réouverture · ")) +
         (closed ? appName(id) : shopName(shop.i)) +
         "…</span>"
       : button(

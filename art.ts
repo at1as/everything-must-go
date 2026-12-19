@@ -1,5 +1,6 @@
 import * as T from "three";
 import {
+  appName,
   filmText,
   filmTitle,
   shopName,
@@ -124,11 +125,12 @@ export const directory = translatedArt(800, 1000, (c) => {
   print(c, say("↑   SUBWAY   ↑", "↑   MÉTRO   ↑"), 400, 179, 34, "#373339");
   for (const [i, s] of directoryOrder.entries()) {
     const x = 205 + 390 * (s.i % 2),
-      y = 202 + 116 * Math.floor(i / 2);
+      y = 198 + 99 * Math.floor(i / 2);
     c.fillStyle = "#343338";
-    c.fillRect(x - 175, y, 350, 106);
-    print(c, s.mark, x, y + 53, 51, s.color);
-    print(c, shopName(s.i), x, y + 91, 32, "ivory", "Arial", 330);
+    c.fillRect(x - 175, y, 350, 91);
+    print(c, s.mark, x - 139, y + 58, 43, s.color, "Arial", 57);
+    print(c, shopName(s.i), x + 29, y + 39, 31, "ivory", "Arial", 267);
+    print(c, appName(s.i), x + 29, y + 73, 26, s.color, "Arial", 267);
   }
   print(
     c,

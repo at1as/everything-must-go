@@ -323,6 +323,10 @@ aside.phone button[data-id="manage"] {
 aside.phone .slots button:disabled {
   opacity: 0.23;
 }
+aside.phone.align .slots button:disabled {
+  opacity: 1;
+  cursor: default;
+}
 aside.phone .slots .vacant i {
   color: #abbdc6;
 }
@@ -523,9 +527,17 @@ aside .choices button,
   padding: 9px;
   border-left: 5px solid #e16938;
 }
+.tool.t0.phone {
+  width: min(454px, 94vw);
+}
 .tool.t0.phone canvas {
-  width: 100%;
+  width: min(100%, 46vh);
   height: auto;
+}
+.tool.t0.phone .dest button {
+  font-size: 12px;
+  padding: 5px 6px;
+  margin: 2px;
 }
 #mini {
   width: min(23vw, 30vh);
@@ -872,11 +884,20 @@ aside.last {
   font-size: 14px;
 }
 .last .returns button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   text-align: left;
   margin: 0;
   padding: 8px;
   background: #ffeac509;
   border-radius: 4px;
+}
+.last em,
+aside .slots em {
+  display: block;
+  font: 500 12px/1.3 system-ui;
+  color: #b5c7d0;
 }
 .last i {
   display: inline-block;
@@ -1119,8 +1140,9 @@ body #cc {
   #hand {
     right: 50%;
     transform: translateX(50%);
-    bottom: max(16vh, 112px);
-    width: auto;
+    bottom: max(17.6vh, 132px);
+    width: max-content;
+    max-width: 96vw;
   }
   #pocket {
     padding: 7px 9px;
@@ -1134,7 +1156,7 @@ body #cc {
     display: none;
   }
   #pocket .slots {
-    grid-template-columns: repeat(6, 1fr);
+    grid-template-columns: repeat(7, 1fr);
     grid-auto-flow: column dense;
     grid-template-rows: repeat(2, 1fr);
     gap: 4px 8px;
@@ -1199,7 +1221,7 @@ body #cc {
 }
 @media (max-width: 490px) {
   #hand {
-    bottom: max(19vh, 138px);
+    bottom: max(20vh, 164px);
   }
   #pocket button.raise,
   #pocket:lang(fr) button.raise,
@@ -1250,3 +1272,180 @@ body #cc {
     width: max-content;
   }
 }
+
+/* Keep the upright phone in hall order, including the previous address
+   under each app. Leave room below for music, photos and Jo's message. */
+aside.phone:has(.slots) {
+  width: min(434px, 94vw);
+  padding: 14px 16px;
+}
+aside.phone .slots {
+  gap: 4px 12px;
+  margin: 12px auto;
+}
+aside.phone .slots button {
+  flex-direction: row;
+  text-align: left;
+  justify-content: flex-start;
+  padding: 5px 3px;
+  gap: 8px;
+}
+aside.phone .slots i {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  font-size: 20px;
+}
+aside.phone .slots span {
+  font: 600 13px/1.25 system-ui;
+  margin: 0;
+}
+aside.phone:has(.slots) p {
+  margin: 6px 0 0;
+}
+aside.phone:has(.slots) small {
+  margin: 6px 0;
+}
+@media (max-height: 800px) {
+  aside.phone .slots {
+    gap: 2px 12px;
+    margin: 6px auto;
+  }
+  aside.phone .slots button {
+    padding: 2px;
+  }
+  aside.phone:has(.slots) button:not([data-slot]) {
+    padding: 7px 10px;
+    margin: 3px;
+  }
+  aside.phone .homeTitle {
+    margin-top: 6px;
+  }
+}
+@media (max-width: 470px) {
+  aside.phone .slots button {
+    gap: 4px;
+  }
+  aside.phone .slots i {
+    width: 24px;
+    height: 24px;
+    font-size: 17px;
+  }
+}
+
+/* The two counters at the métro end of the hall. */
+.deck {
+  margin: 24px auto 16px;
+  padding: 10px;
+  background: linear-gradient(#5a5361, #171626);
+  border: 4px solid #171826;
+  border-bottom: 9px solid #0a101b;
+  box-shadow: 0 5px 7px #0004;
+  border-radius: 14px;
+  display: flex;
+  gap: 4%;
+  align-items: center;
+  color: var(--trim);
+}
+.deck::before, .deck::after {
+  content: "";
+  flex: 1;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(#484660, #171422 20%, #777587 24%, #2e2c43 47%, #080c16 57%, var(--trim) 60% 63%, #151627 66%);
+  box-shadow: 0 2px 1px #ffffff30;
+}
+.receiver {
+  width: 39%;
+  font: italic bold 15px Arial;
+}
+.levels {
+  display: flex;
+  height: 40px;
+  padding: 3px;
+  gap: 1px;
+  background: #0e1320;
+  margin: 6px 0;
+  align-items: end;
+}
+.levels i {
+  flex: 1;
+  height: var(--level);
+  background: repeating-linear-gradient(to top, transparent 0 3px, #0e1320 3px 5px),
+    linear-gradient(to top, var(--trim), #ffdf5b 80%, #fa5553);
+}
+@keyframes meter {
+  0%, 100% { height: var(--level); }
+  38% { height: 17%; }
+  72% { height: 96%; }
+}
+body:not(.still) .playing .levels i {
+  animation: meter 0.29s var(--delay) 6;
+}
+.receiver .cassette {
+  display: block;
+  height: 30px;
+  background: radial-gradient(circle at 30% 50%, #ffe9bc 3px, #181927 4px 8px, transparent 9px),
+    radial-gradient(circle at 70% 50%, #ffe9bc 3px, #181927 4px 8px, transparent 9px), #726965;
+  border: 4px solid #141626;
+}
+.crates {
+  display: flex;
+  margin: 22px 0;
+  gap: 5px;
+}
+aside.neighbour .crates button, aside.phone.neighbour .crates button[data-id] {
+  flex: 1;
+  padding: 6px 1px;
+  margin: 0;
+  color: #482119;
+  font-size: 13px;
+  background: linear-gradient(#784025, #b36a36 58%, #723622 59% 63%, #ffdd99 64%);
+  box-shadow: 0 4px 0 #7c401c;
+}
+.crates svg {
+  display: block;
+  width: 56px;
+  margin: 0 auto 5px;
+  filter: drop-shadow(0 3px 1px #421b1977);
+}
+body:not(.still) .crates button:hover svg { transform: rotate(-9deg); }
+.supper {
+  padding: 10px 8px 18px;
+  margin: 12px auto;
+  background: #254637;
+  border: 4px double #e4bf83;
+  color: #fff2cf;
+  font: italic 21px Georgia;
+}
+.supper small { font: 600 14px system-ui; }
+.supper b {
+  background: none;
+  padding: 0;
+}
+.supper .sack {
+  display: flex;
+  position: relative;
+  justify-content: center;
+  margin: 8px auto 12px;
+  width: 152px;
+  height: 90px;
+  border-bottom: 42px solid #dc9c56;
+  background: linear-gradient(transparent 60%, #8a532b 60%);
+  box-shadow: 0 6px #bd793b;
+}
+.sack::after {
+  content: "♧";
+  position: absolute;
+  top: 48px;
+  width: 100%;
+  color: #744123;
+  font: bold 34px/42px Georgia;
+  background: linear-gradient(105deg, #9d602b 10%, transparent 11% 89%, #b1783e 90%);
+  border-top: 4px solid #f5c476;
+}
+.sack svg { width: 48px; }
+aside.align:has(.slots) {
+  left: max(min(50vw, 228px), calc(50% - 45vh));
+}
+body:not(.still) .sack svg { animation: issue 0.18s ease-out; }

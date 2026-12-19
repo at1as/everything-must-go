@@ -20,6 +20,8 @@ const cast: [number, number, number, string, string, string, string, number][] =
     [-0.94, -1.42, 0.54, "#127776", "#ff9457", "#ffbc91", "#a53d25", 0.95],
     [-0.96, -1.39, 0.48, "#8a294a", "#f5ca79", "#bb7049", "#372333", 1.01],
     [0.32, -1.67, -0.7, "#cf3846", "#fff0bd", "#b16544", "#301927", 0.94],
+    [-0.57, -1.57, 0.5, "#bc317c", "#71f5de", "#8e482e", "#20192a", 1],
+    [0.63, -1.48, -0.6, "#205c86", "#ffc037", "#fab17a", "#d6c0a1", 0.96],
   ];
 // A small observation for each regular, including the two sides of the
 // argument at the video store. These never intercept a click or a key.
@@ -85,7 +87,19 @@ const regulars = [
     "She says they’ve seen the bus movie three Fridays in a row.",
     "D’après elle, ils ont vu le film d’autobus trois vendredis de suite.",
   ],
+  [
+    "Sacha",
+    "That’s his sister’s band on the demo tape.",
+    "Sur la cassette de démo, c’est le groupe de sa sœur.",
+  ],
+  [
+    "Odette",
+    "She can tell a McIntosh by the smell alone.",
+    "Elle reconnaît une McIntosh juste à l’odeur.",
+  ],
 ];
+// Character 12 is Mina. Shop numbers and cast numbers diverge here.
+const customers = [[0], [1], [2], [3], [4], [5, 12], [6], [7], [8], [9], [10], [11], [13], [14]];
 export const recommendation = (id: number) => (id === 12 ? 4 : 0);
 export function observation(id: number) {
   const [name, en, fr] = regulars[id];
@@ -99,7 +113,7 @@ const navy = "#211c30",
 export function stage(parent: T.Group, i: number) {
   let greeting = -Infinity;
   const figures = new Map<number, T.Group>();
-  const actors = (i === 5 ? [5, 12] : [i]).map((id) => {
+  const actors = customers[i].map((id) => {
     const [x, z, yaw, coat, trim, skin, hair, size] = cast[id];
     const root = new T.Group();
     figures.set(id, root);
@@ -147,7 +161,7 @@ export function stage(parent: T.Group, i: number) {
       hip = seated ? 0.95 : 0.79;
     const body = joint(rig, 0, hip, 0),
       head = joint(body, 0, 0.78, 0);
-    const broad = [1, 3, 8, 11].includes(id) ? 0.58 : 0.49;
+    const broad = [1, 3, 8, 11, 13].includes(id) ? 0.58 : 0.49;
     if (!seated) shape(rig, 0, 0.009, 0, 0.79, 0.014, 0.52, "#392634");
     for (const side of [-1, 1]) {
       const u = side * 0.139;
@@ -199,7 +213,7 @@ export function stage(parent: T.Group, i: number) {
       );
     shape(body, 0, 0.24, 0.21, 0.022, 0.47, 0.016, trim, 1);
     shape(body, 0, 0.545, 0, 0.51, 0.178, 0.444, trim);
-    if ([0, 6, 11].includes(id)) {
+    if ([0, 6, 11, 14].includes(id)) {
       shape(body, 0, -0.04, 0, 0.59, 0.41, 0.44, coat);
       for (let j = 0; j < 4; j++)
         shape(body, 0, 0.36 - j * 0.12, 0.224, 0.046, 0.046, 0.024, cream);
@@ -252,7 +266,7 @@ export function stage(parent: T.Group, i: number) {
         hair,
         1
       ).rotation.z = side * 0.16;
-      if ([3, 6, 8].includes(id)) {
+      if ([3, 6, 8, 14].includes(id)) {
         shape(head, side * 0.091, 0, 0.206, 0.149, 0.135, 0.027, navy);
         shape(head, side * 0.091, 0, 0.22, 0.116, 0.102, 0.019, "#82acb0");
       }
@@ -270,7 +284,7 @@ export function stage(parent: T.Group, i: number) {
         0.013,
         "#732a31"
       ).rotation.z = side * 0.54;
-    if ([0, 4, 12].includes(id)) {
+    if ([0, 4, 12, 14].includes(id)) {
       for (let k = 0; k < 12; k++)
         shape(
           head,
@@ -320,6 +334,20 @@ export function stage(parent: T.Group, i: number) {
       item(0, 0.225, 0, 0.084, 0.048, 0.066, trim);
       shape(body, -0.19, 0.32, 0.421, 0.27, 0.135, 0.24, "#ed4532");
       shape(body, -0.19, 0.38, 0.421, 0.28, 0.05, 0.25, cream);
+    } else if (i === 13) {
+      shape(prop, 0, 0.101, 0, 0.19, 0.166, 0.18, "#e42d25");
+      item(0, 0.193, 0, 0.012, 0.054, 0.012, "#4b271b");
+      shape(prop, 0.034, 0.198, 0, 0.09, 0.035, 0.047, "#82a432");
+    } else if (i === 12) {
+      // Foam headphones and a clear cassette with two visible spools.
+      for (const side of [-1, 1]) {
+        shape(head, side * 0.248, 0.11, 0, 0.065, 0.47, 0.105, navy);
+        shape(head, side * 0.254, 0, 0, 0.15, 0.25, 0.231, navy);
+        shape(head, side * 0.299, 0, 0, 0.081, 0.17, 0.17, trim);
+        item(side * 0.059, 0.088, 0.029, 0.04, 0.04, 0.01, cream);
+      }
+      item(0, 0.082, 0, 0.24, 0.15, 0.05, navy);
+      item(0, 0.133, 0.03, 0.22, 0.026, 0.01, trim);
     } else if (i === 1) {
       shape(head, 0, 0.16, -0.02, 0.574, 0.157, 0.24, navy);
       for (const side of [-1, 1])
@@ -376,7 +404,7 @@ export function stage(parent: T.Group, i: number) {
     // Leave a clear line to the tapes, albums and joystick as the player approaches.
     // Moving past a display should never dismiss the whole vignette.
     const sideStep =
-      ({ 1: 0.38, 4: 0.26, 5: -0.47, 12: 1.23 } as Record<number, number>)[
+      ({ 1: 0.38, 4: 0.26, 5: -0.47, 12: 1.23, 13: -1.31, 14: 1.24 } as Record<number, number>)[
         id
       ] ?? 0;
     return (time: number, q: number, camera: T.Vector3) => {
@@ -385,7 +413,7 @@ export function stage(parent: T.Group, i: number) {
         T.MathUtils.smoothstep(camera.x * shop.side, 2.24, 3.13) *
         (1 - T.MathUtils.smoothstep(Math.abs(camera.z - shop.z), 2.5, 3.3));
       root.position.x = x + sideStep * step;
-      root.position.z = z - (id === 12 ? 0.38 : id === 5 ? 0.24 : 0) * step;
+      root.position.z = z - (i >= 12 ? 0.52 : id === 12 ? 0.38 : id === 5 ? 0.24 : 0) * step;
       const near = Math.hypot(
         camera.z - shop.z - root.position.x * shop.side,
         camera.x - shop.side * (3.25 - root.position.z)
@@ -402,7 +430,7 @@ export function stage(parent: T.Group, i: number) {
       if (!root.visible) return;
       mat.opacity = alpha;
       mat.transparent = alpha < 1;
-      const t = time + [2, 1, 3, 0, 2, 1, 2, 1, 0, 1, 2, 3, 1][id];
+      const t = time + [2, 1, 3, 0, 2, 1, 2, 1, 0, 1, 2, 3, 1, 0, 2][id];
       const pulse = (period: number, phase = 0) =>
         T.MathUtils.smoothstep(
           Math.sin((t * 6.283) / period + phase),
@@ -410,13 +438,13 @@ export function stage(parent: T.Group, i: number) {
           0.87
         );
       const gesture = pulse(
-        [7, 2, 4, 5, 6, 5, 8, 4, 6, 4, 5, 6, 5][id],
+        [7, 2, 4, 5, 6, 5, 8, 4, 6, 4, 5, 6, 5, 3, 6][id],
         id === 12 ? Math.PI : 0
       );
       const lift =
         [
           0.52, 0.04, 0.95, 0.67, 1.27, 0.84, 0.34, 0.25, 0.51, 0.77, 0.61,
-          0.59,
+          0.59, 0.72, 1.2,
         ][i] * gesture;
       body.rotation.x =
         i === 1
@@ -470,6 +498,14 @@ export function stage(parent: T.Group, i: number) {
         case 11:
           head.rotation.y = 0.67 * gesture;
           head.rotation.x = 0.47 - 0.64 * gesture;
+          break;
+        case 12:
+          head.rotation.x = 0.14 + 0.13 * Math.sin(t * 8);
+          body.rotation.z = 0.077 * Math.sin(t * 4);
+          break;
+        case 13:
+          head.rotation.x = 0.32 - 0.21 * gesture;
+          head.rotation.y = 0.29 * gesture;
           break;
       }
       // On reopening, turn towards the door, nod and wave with a free hand.

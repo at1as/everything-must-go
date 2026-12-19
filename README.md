@@ -1,6 +1,6 @@
 # Everything Must Go
 
-You’re standing outside a video store in Montréal. Install Video and watch the shop close. How much of Les Galeries du Pin belongs on your phone?
+You’re standing outside a video store in Montréal. Install Video and watch the first of fourteen shops close. How much of Les Galeries du Pin belongs on your phone?
 
 ## Play
 
@@ -8,15 +8,19 @@ Use desktop Chrome with WebGL2. Choose **EN** or **FR** at the top of the screen
 
 **Pour jouer en français**, choisis **FR** en haut de l’écran. Clique sur **Installer Vidéo** pour voir la boutique fermer. Choisis **Désinstaller Vidéo** pour la rouvrir, puis **Entrer** pour parcourir les cassettes. Pour retrouver une autre boutique, ouvre **Téléphone → Désinstaller…** et choisis son appli.
 
-Start with **Install Video**. Watch the two customers, then the play symbol on the marquee. It travels to the phone as the store goes dark and the shutter drops. Try **Next shop** to cross the hall, or **Uninstall Video** to bring the store back. Choose **Go inside** to look around. Click a case, sleeve or counter. **Step outside** takes you back to the sign.
+Start with **Install Video**. Watch the two customers, then the play symbol on the marquee. It travels to the phone as the store goes dark and the shutter drops. The notice on each shutter tells you which app took the shop’s place. Try **Next shop** to cross the hall, or **Uninstall Video** to bring the store back. Choose **Go inside** to look around. Click a case, sleeve or counter. **Step outside** takes you back to the sign.
 
-Choose **View mall** and click a storefront to walk there. The phone follows the same floor plan as the directory at the entrance. In narrow windows the small phone turns sideways, with the entrance on the right. Hover over a slot to read its destination. An outline is a shop you can walk to. A coloured square opens the app. Choose **Phone → Uninstall…** and pick any app to walk to its old address and reopen the shop. You can leave any combination of shops open.
+Choose **View mall** and click a storefront to walk there. The phone follows the same seven rows as the directory at the entrance. Press **Tab** to see every shop paired with its app. In narrow windows the small phone turns sideways, with the entrance on the right. Hover over a slot to read its destination. An outline is a shop you can walk to. A coloured square opens the app. Choose **Phone → Uninstall…** and pick any app to walk to its old address and reopen the shop. You can leave any combination of shops open.
 
 Pause the pointer over someone to get to know them. Inside Pine Video, click Rémi or Mina to look at the movie they’re holding. Try bringing a shop back and watch for a greeting.
 
+Down by the métro, play Sacha’s demo tape on three stereos at Pine Electronics. Your pick is waiting in Amazon. Across the hall at Maple Market, click the crates to pack a paper bag. Each combination suggests a different supper. Open Amazon Fresh to see the same bag or change what’s in it. The game remembers both choices when you return.
+
 Laisse le pointeur sur une personne pour en apprendre un peu plus sur elle. Chez Vidéo du Pin, clique sur Rémi ou Mina pour examiner la cassette que chacun te propose. Pour changer de boutique, choisis **Voir les Galeries** et clique sur une devanture.
 
-After the last shutter closes, take a moment in the empty hall. Choose a name to bring one shop back. You can also stay in the empty hall. Choose **Bring a shop back** at the entrance or **View mall** to return to the question.
+Près du métro, essaie les trois chaînes stéréo chez Électronique du Pin. Retrouve ton modèle préféré dans Amazon. Au Marché de l’Érable, choisis des pommes, des carottes ou des patates pour le souper. Tu retrouveras ton sac dans Amazon Fresh.
+
+After the last shutter closes, take a moment in the empty hall. Choose one of the fourteen names to reopen just that shop. You can also stay in the empty hall. Choose **Bring a shop back** at the entrance or **View mall** to return to the question.
 
 Quand la dernière grille se ferme, choisis une boutique à faire revenir ou reste dans les Galeries vides. Pour retrouver la question, choisis **Voir les Galeries**.
 
@@ -42,7 +46,7 @@ Use the menu in the top right for **Friday Night, 1998**, the original story wit
 | Pine Video | Vidéo du Pin | Video | Find the one tape that’s always out |
 | Side B Records | Face B | Music | Try the headphones and take a mixtape |
 | Minute Photo | Photo Minute | Camera | Keep a strip, then shoot the same view after the shutters fall |
-| Midnight Electronics | Électronique Minuit | Clock | Wind the watch and stop it blind at ten seconds |
+| Midnight Watches | Horlogerie Minuit | Clock | Wind the watch and stop it blind at ten seconds |
 | 25¢ Arcade | Arcade 25¢ | Games | Brake a bus on ice in *Black Ice* |
 | Atlas Travel | Voyages Atlas | Maps | Pick a rail ticket and follow the shortcut on the map |
 | Moon Books | Librairie Lune | Books | Turn a page of *Under the City* and find your bookmark on the phone |
@@ -51,8 +55,10 @@ Use the menu in the top right for **Friday Night, 1998**, the original story wit
 | Evening News | Presse du soir | News | Compare headlines before and after closing the shops |
 | North Pixel Games | Pixels Nord | App Store | Flip the PC boxes and light every window in *Polar Night* |
 | Pine Bank | Caisse du Pin | Mobile Banking | Pull a ticket and stamp your passbook, then claim a bonus on the phone |
+| Pine Electronics | Électronique du Pin | Amazon | Compare the sound of three stereos and take one home |
+| Maple Market | Marché de l’Érable | Amazon Fresh | Fill a bag from the crates and have it delivered |
 
-Each box opens a different puzzle. Click a window to switch it and its immediate neighbours above, below and on either side. The best move count follows you between the demo and the phone. The bank keeps a separate snow fund. Its 25¢ bonuses never touch the rental budget.
+At North Pixel Games, each box opens a different puzzle. Click a window to switch it and its immediate neighbours above, below and on either side. The best move count follows you between the demo and the phone. The bank keeps a separate snow fund. Its 25¢ bonuses never touch the rental budget.
 
 Everything happens in the game. Messages, orders, tickets, media and photographs are local simulations. No account, network service, webcam or payment is involved.
 
@@ -74,4 +80,4 @@ With the preview running, set `export TEST_URL=http://127.0.0.1:4174/` and run `
 
 ## Credits
 
-Three.js is bundled under the [MIT licence](public/THREE-LICENSE.txt). Vite, TypeScript, type declarations and Playwright are development and test tools. Drawings, texture generation, music and sounds are original to this project. Fonts come from the browser. The restaurant app is a fictional use of the name Uber Eats and has no connection to the service.
+Three.js is bundled under the [MIT licence](public/THREE-LICENSE.txt). Vite, TypeScript, type declarations and Playwright are development and test tools. Drawings, texture generation, music and sounds are original to this project. Fonts come from the browser. Uber Eats, Amazon and Amazon Fresh appear as plain text in fictional apps. The game has no connection to these services.

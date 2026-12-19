@@ -57,7 +57,7 @@ const names = {
     "Atlas Travel",
     "25¢ Arcade",
     "Minute Photo",
-    "Midnight Electronics",
+    "Midnight Watches",
     "Side B Records",
     "Pine Video",
     "Moon Books",
@@ -66,12 +66,14 @@ const names = {
     "Rita’s Diner",
     "North Pixel Games",
     "Pine Bank",
+    "Pine Electronics",
+    "Maple Market",
   ],
   fr: [
     "Voyages Atlas",
     "Arcade 25¢",
     "Photo Minute",
-    "Électronique Minuit",
+    "Horlogerie Minuit",
     "Face B",
     "Vidéo du Pin",
     "Librairie Lune",
@@ -80,13 +82,29 @@ const names = {
     "Chez Rita",
     "Pixels Nord",
     "Caisse du Pin",
+    "Électronique du Pin",
+    "Marché de l’Érable",
   ],
+};
+const apps = {
+  en: ["Maps", "Games", "Camera", "Clock", "Music", "Video", "Books", "Email",
+    "News", "Uber Eats", "App Store", "Mobile Banking", "Amazon", "Amazon Fresh"],
+  fr: ["Plans", "Jeux", "Appareil photo", "Horloge", "Musique", "Vidéo", "Livres",
+    "Courriel", "Actualités", "Uber Eats", "App Store", "Banque mobile", "Amazon", "Amazon Fresh"],
 };
 async function checkPrint(lang) {
   const labels = await p.evaluate(() => window.printed.splice(0));
   const has = (width, text) =>
     labels.some(([w, t]) => w === width && t === text);
+  const plates = labels.filter(([w]) => w === 640).map(([, text]) => text);
+  const closed = lang === "en" ? "CLOSED" : "FERMÉ";
+  const by = lang === "en" ? "REPLACED BY" : "REMPLACÉ PAR";
+  assert.equal(plates.filter((t) => t === closed).length, 14);
   for (const [i, name] of names[lang].entries()) {
+    const app = apps[lang][i];
+    assert(has(800, app), "Directory app " + app);
+    assert.equal(plates[i * 4], closed);
+    assert.deepEqual(plates.slice(i * 4 + 2, i * 4 + 4), [by, app]);
     assert(
       labels.some(([w, t]) => w === 1024 && t.endsWith("  " + name)),
       "Lit sign " + name
@@ -97,13 +115,17 @@ async function checkPrint(lang) {
       await p
         .locator('#pocket [data-slot="' + i + '"]')
         .getAttribute("aria-label"),
-      (lang === "en" ? "Walk to " : "Aller à ") + name
+      (lang === "en" ? "Walk to " : i === 13 ? "Aller au " : i === 12 ? "Aller chez " : "Aller à ") + name
     );
   }
   for (const [width, en, fr] of [
     [1024, "TAPE RETURN", "CHUTE À VIDÉOS"],
     [400, "WINTER   •   1998", "HIVER   •   1998"],
     [384, "▶ PLAY", "▶ LECTURE"],
+    [512, "HI-FI SALE", "SOLDE STÉRÉO"],
+    [512, "FRESH BREAD", "PAIN FRAIS"],
+    [512, "Apples  79¢/lb", "Pommes  79 ¢/lb"],
+    [512, "$219.00", "219,00 $"],
     [512, "SAM’S PICK", "CHOIX DE SAM"],
     [512, "SINCE   1932", "DEPUIS   1932"],
     [1024, "STAFF PICKS", "NOS COUPS DE CŒUR"],
@@ -125,7 +147,8 @@ async function checkPrint(lang) {
 async function checkEnding(lang) {
   for (const [i, name] of names[lang].entries()) {
     const button = p.locator('aside.last [data-id="remove' + i + '"]');
-    assert((await button.innerText()).endsWith(name), name);
+    assert.equal(await button.locator("span").evaluate(el => el.firstChild.textContent), name);
+    assert.equal(await button.locator("em").innerText(), apps[lang][i]);
   }
 }
 try {
@@ -215,20 +238,7 @@ try {
   await lang("fr");
   await click("close");
   await key("b");
-  for (const [i, app] of [
-    "Plans",
-    "Jeux",
-    "Appareil photo",
-    "Horloge",
-    "Musique",
-    "Vidéo",
-    "Livres",
-    "Courriel",
-    "Actualités",
-    "Uber Eats",
-    "App Store",
-    "Banque mobile",
-  ].entries()) {
+  for (const [i, app] of apps.fr.entries()) {
     await click("visit" + i, "#pocket");
     await text(new RegExp("Installer " + app), "#controls");
     if (i === 2) await shot("camera");
@@ -245,7 +255,7 @@ try {
         await click("pane4");
         await click("pane8");
         await text(/rentré/);
-      } else {
+      } else if (i === 11) {
         await click("ticket");
         await click("insert");
         await lang("en");
@@ -253,6 +263,15 @@ try {
         await lang("fr");
         await click("credit");
         await text(/0,25/);
+      } else {
+        await click(i === 12 ? "listen1" : "crate1");
+        const selected = await save();
+        await text(i === 12 ? /Son panoramique/ : /Carottes glacées/);
+        await lang("en");
+        await text(i === 12 ? /Wide stereo/ : /Honey-glazed carrots/);
+        await lang("fr");
+        assert.equal(await save(), selected);
+        await text(i === 12 ? /Son panoramique/ : /Carottes glacées/);
       }
       await click("close");
       await key("b");
@@ -286,8 +305,21 @@ try {
     }
     await click("toggle");
     await tick(320);
+    if (i >= 12) {
+      await p.mouse.move(1, 1);
+      await tick();
+      await shot("plate-" + i);
+    }
     await click("app" + i, "#pocket");
     await text(new RegExp("Désinstaller " + app));
+    if (i === 12 || i === 13) {
+      await text(i === 12 ? /Duo 90/ : /Carottes glacées/);
+      await click(i === 12 ? "takeHome" : "deliverBag");
+      await text(i === 12 ? /cuisine/ : /À ta porte/);
+      await lang("en");
+      await text(i === 12 ? /kitchen/ : /At your door/);
+      await lang("fr");
+    }
     if (i === 3) {
       await p.locator("input").fill("68");
       await lang("en");

@@ -13,7 +13,7 @@ import {
   say,
   type Language,
 } from "./language";
-import { balance, uninstall, walkSave } from "./data";
+import { balance, farEnd, uninstall, walkSave } from "./data";
 import { browse, browseAction, removeButton } from "./neighbours";
 import {
   outside,
@@ -66,7 +66,7 @@ import {
   free,
 } from "./world";
 import { albums, directory, refreshPrint } from "./art";
-import { sound, start, effect, restart } from "./audio";
+import { sound, start, effect, restart, stopDemo } from "./audio";
 const $ = (s: string) => document.querySelector<HTMLElement>(s)!,
   ui = $("aside"),
   canvas = renderer.domElement,
@@ -204,7 +204,7 @@ const receipt = () =>
   "\n ||| || ||||| | ||| ||\n       " +
   say("THANK YOU!", "MERCI !") +
   "</pre>";
-const clear = () => Math.abs(pos.x) < 2.55 && pos.z < 11.7 && pos.z > -29;
+const clear = () => Math.abs(pos.x) < 2.55 && pos.z < 11.7 && pos.z >= farEnd;
 const home = (removing = false) => slots(s, false, removing, story);
 const player = () =>
   s.song >= 0
@@ -260,6 +260,7 @@ function show(m: string) {
     save();
   }
   if (mode !== "neighbour" && m === "neighbour") resetNord();
+  if (mode === "neighbour" && m !== "neighbour") stopDemo();
   mode = m;
   $("#top").classList.toggle("dialog", !!mode);
   $("#wide").hidden = story || !!mode;
@@ -498,7 +499,7 @@ function show(m: string) {
         shop.mark +
         " " +
         appName(app) +
-        "</h2><p>" +
+        "</h2><small>" + shopName(app) + "</small><p>" +
         (app < 4
           ? [
               say(
@@ -538,6 +539,8 @@ function show(m: string) {
                 ),
                 say("Play Polar Night.", "Joue à Nuit polaire."),
                 say("See your savings.", "Consulte ton épargne."),
+                say("Take your favourite stereo home.", "Emporte ta chaîne stéréo préférée."),
+                say("Have your supper bag delivered.", "Fais livrer ton sac d’épicerie."),
               ][app - 6]
             : app === 4
               ? say("Identify & play<br>“", "Reconnais et écoute<br>« ") +
@@ -687,7 +690,8 @@ function show(m: string) {
         .map(({ i, mark, color }) =>
           btn(
             "remove" + i,
-            '<i style="color:' + color + '">' + mark + "</i>" + shopName(i)
+            '<i style="color:' + color + '">' + mark + "</i><span>" +
+              shopName(i) + "<em>" + appName(i) + "</em></span>"
           )
         )
         .join("") +
@@ -816,6 +820,12 @@ function act(a: string): void {
   }
   if (mode === "neighbour" && !["back", "close", "home"].includes(a)) {
     browseAction(s, app, a);
+    if (app === 12)
+      caption(() => say("Stereo demo · Sacha’s tape", "Démo stéréo · Cassette de Sacha"));
+    if (app === 13)
+      caption(() => a === "deliverBag"
+        ? say("Doorbell", "Sonnette")
+        : say("Paper bag rustling", "Froissement du sac en papier"));
     if (a === "ticket")
       caption(() => say("Ticket printer", "Imprimante à billets"));
     if (a === "credit")
@@ -970,6 +980,8 @@ function act(a: string): void {
       game,
       stars,
       stamps,
+      stereo,
+      bag,
     } = s;
     s = story ? fresh() : walkSave();
     if (a === "again")
@@ -984,6 +996,8 @@ function act(a: string): void {
         game,
         stars,
         stamps,
+        stereo,
+        bag,
         adult: true,
       });
     save();
@@ -1136,12 +1150,15 @@ onpointerup = (e) => {
     if (!story) {
       const px = (e.clientX * 2) / innerWidth - 1,
         py = 1 - (e.clientY * 2) / innerHeight;
-      const pick = aim(px, py);
+      const pick = aim(px, py, true);
       const front = storefront(px, py);
       const customer = insideShop() === 5 ? notice(5, px, py) : -1;
       if (customer >= 0) inspect(recommendation(customer));
-      else if (pick) use(pick);
-      else if (insideShop() >= 0) browseRoom(insideShop());
+      else if (pick) {
+        const [counter, choice] = pick.split(":");
+        use(counter);
+        if (choice) act(choice);
+      } else if (insideShop() >= 0) browseRoom(insideShop());
       else if (front >= 0) {
         if (front !== destination(yaw)) route(front);
         else act(s.apps.includes(front) ? "app" + front : "enter");
@@ -1238,13 +1255,16 @@ function frame(now: number) {
   pitch = Math.max(-1.34, Math.min(1.34, pitch));
   cam.rotation.set(pitch, yaw, 0, "YXZ");
   // Keep the full width of the sign and counter at tall window sizes.
+  const indoors = Math.max(0, Math.min(1, Math.abs(pos.x) - 2.14));
+  // The displays in the last pair extend to both edges of the counter.
+  const display = pos.z < shops[12].z + 3 ? indoors : 0;
   const span = Math.max(
     0.635 + 0.13 * Math.max(0, Math.min(1, (pos.z - 7) / 3)),
-    0.635 + 0.253 * Math.max(0, Math.min(1, Math.abs(pos.x) - 2.14))
+    0.635 + 0.253 * indoors + 0.22 * display
   );
   const fov = Math.min(
     112,
-    Math.max(68, (360 / Math.PI) * Math.atan(span / cam.aspect))
+    Math.max(68 + 8 * display, (360 / Math.PI) * Math.atan(span / cam.aspect))
   );
   if (cam.fov !== fov) {
     cam.fov = fov;
@@ -1330,6 +1350,8 @@ function drawPrompts(dt: number, shot: boolean) {
           diner: activity(9),
           boxes: activity(10),
           passbook: activity(11),
+          hifi: activity(12),
+          produce: activity(13),
         } as Record<string, string>
       )[a] ||
       say("Listen · ", "Écouter · ") + trackNames()[+a.slice(-1)]

@@ -68,9 +68,38 @@ const apps = [
   "Uber Eats",
   "App Store",
   "Mobile Banking",
+  "Amazon",
+  "Amazon Fresh",
 ];
-const tour = [5, 4, 2, 3, 1, 0, 6, 7, 9, 8, 10, 11];
+const tour = [5, 4, 2, 3, 1, 0, 6, 7, 9, 8, 10, 11, 13, 12];
 const chapter = async (i, app) => {
+  if (i === 12) {
+    if (!app) await click("listen2");
+    const selected = await state();
+    assert.equal(selected.stereo, 2);
+    assert.match(await page.locator(".receiver b").innerText(), /Nova 120/);
+    await click("playDemo");
+    assert.equal(await page.locator(".playing .levels i").count(), 16);
+    if (app) {
+      await click("takeHome");
+      assert.equal((await state()).homeStereo, 2);
+      assert.match(await page.locator("aside").innerText(), /kitchen/);
+    }
+  }
+  if (i === 13) {
+    if (!app) {
+      await click("crate1");
+      await click("crate0");
+      await click("crate2");
+      await click("crate0");
+    }
+    assert.equal((await state()).bag, 6);
+    assert.match(await page.locator(".supper").innerText(), /Carrot and potato soup/);
+    if (app) {
+      await click("deliverBag");
+      assert.equal((await state()).deliveredBag, 6);
+    }
+  }
   if (i === 10) {
     await screen(app ? "app-shelf" : "box-front");
     await click("choice1");
@@ -106,7 +135,18 @@ const chapter = async (i, app) => {
     await click("trip1");
     await click("go10");
     await click("go11");
-    await click("go12");
+    // Click the actual map on both sides of every row, including the old
+    // bus-stop index, which now belongs to Pine Electronics.
+    const canvas = page.locator("aside canvas");
+    for (const [k, id] of [12,13,10,11,8,9,6,7,0,1,2,3,4,5,14].entries()) {
+      await canvas.scrollIntoViewIfNeeded();
+      const r = await canvas.boundingBox();
+      const u = id === 14 ? 0.5 : k % 2 ? 0.84 : 0.16;
+      const v = id === 14 ? 0.955 : (80 + 65 * Math.floor(k / 2)) / 640;
+      await page.mouse.click(r.x + u * r.width, r.y + v * r.height);
+      await tick();
+      assert.match(await selector("go" + id).innerText(), /✓/);
+    }
   }
   if (i === 6) {
     if (!app) {
@@ -226,6 +266,7 @@ try {
       await page.locator("#pocket .installed").count(),
       closed.length
     );
+    if (i >= 12) await screen("shutter" + i);
     await click("app" + i, "#pocket");
     await chapter(i, true);
     if (i >= 6 || i === 0) await screen("digital" + i);
@@ -240,7 +281,7 @@ try {
       await screen("three-closed");
       await click("visit3", "#pocket");
       await finishWalk();
-    } else if (closed.length < 12) {
+    } else if (closed.length < tour.length) {
       await click("next");
       await finishWalk();
     }
@@ -258,14 +299,14 @@ try {
     await page.locator("aside").innerText(),
     /Which one would you bring back/
   );
-  assert.equal(await page.locator(".returns button").count(), 12);
+  assert.equal(await page.locator(".returns button").count(), 14);
   await screen("question");
   await click("close");
   await screen("all-closed");
   const gains = await page.evaluate(() =>
     window.channels.map((g) => g.gain.value)
   );
-  assert.equal(gains.length, 12);
+  assert.equal(gains.length, 14);
   assert(gains.every((g) => g < 0.001));
   await page.reload();
   await tick(180);
@@ -277,7 +318,7 @@ try {
   await tick(620);
   await screen("return-people");
   await tick(350);
-  assert.equal((await state()).apps.length, 11);
+  assert.equal((await state()).apps.length, 13);
   await click("enter");
   await finishWalk();
   await click("browse");
@@ -320,6 +361,14 @@ try {
     await key("e");
     assert(await page.locator("aside").isVisible());
     if (i === 6) assert.equal((await state()).page, 1);
+    if (i === 12) {
+      assert.equal((await state()).homeStereo, 2);
+      assert.match(await page.locator(".receiver b").innerText(), /Nova 120/);
+    }
+    if (i === 13) {
+      assert.equal((await state()).deliveredBag, 6);
+      assert.equal(await page.locator(".sack svg").count(), 2);
+    }
     await click("close");
     await key("b");
     await finishWalk();

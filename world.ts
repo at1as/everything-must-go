@@ -9,13 +9,15 @@ import {
   preview,
   snowPaint,
   shutter,
+  closedNotice,
 } from "./frontage";
+import { produce, stereos } from "./market";
 import { stage } from "./people";
 import { jackets, gameTitle } from "./nord";
 import { ice, dial } from "./toys";
 import * as T from "three";
 import { shops, films, farEnd } from "./data";
-import { say, shopName, filmTitle, language } from "./language";
+import { dollars, say, shopName, filmTitle, language } from "./language";
 import {
   print,
   art,
@@ -106,7 +108,7 @@ function target(m: T.Mesh, id: string, range = 2.5) {
   targets.push(m);
   return m;
 }
-// All twelve glass fronts lie on two parallel planes. Picking the ray's
+// All glass fronts lie on two parallel planes. Picking the ray's
 // crossing lets the player choose a storefront from the entrance or in passing.
 export function storefront(x: number, y: number) {
   ray.setFromCamera(new T.Vector2(x, y), cam);
@@ -127,9 +129,9 @@ export function notice(i: number, x: number, y: number) {
   ray.setFromCamera(new T.Vector2(x, y), cam);
   return places[i].people.notice(ray.ray);
 }
-export function aim(x = 0, y = 0) {
+export function aim(x = 0, y = 0, precise = false) {
   ray.setFromCamera(new T.Vector2(x, y), cam);
-  for (const { object: o, distance: d } of ray.intersectObjects(targets, false))
+  for (const { object: o, distance: d, point } of ray.intersectObjects(targets, false))
     if (d < o.userData.range) {
       const id = o.userData.id as string;
       if (id === "exit" || id === "map") return id;
@@ -140,8 +142,17 @@ export function aim(x = 0, y = 0) {
         !places[i].progress &&
         cam.position.x * shops[i].side > 2.93 &&
         Math.abs(cam.position.z - shops[i].z) < 2.6
-      )
+      ) {
+        // A pointer can pick one display directly. E opens the whole counter.
+        if (precise && (i === 12 || i === 13)) {
+          const local = places[i].inside.worldToLocal(point);
+          if (local.y > 0.94 && local.y < 1.84 && Math.abs(local.x) < 1.95) {
+            const slot = Math.round(local.x / 1.32) + 1;
+            return id + ":" + (i === 12 ? "listen" : "crate") + slot;
+          }
+        }
         return id;
+      }
     }
   return "";
 }
@@ -219,16 +230,19 @@ const tile = art(512, 512, (c) => {
     }
 });
 tile.wrapS = tile.wrapT = T.RepeatWrapping;
-tile.repeat.set(14, 44);
-const floor = box(scene, 0, 0, -9, 14, 44, 0, tile);
+// The ends of the floor and skylight extend just past the last storefront.
+const metro = farEnd - 0.2;
+const floorLength = 15 - metro, roofLength = 9 - metro;
+tile.repeat.set(14, floorLength);
+const floor = box(scene, 0, 0, 13 - floorLength / 2, 14, floorLength, 0, tile);
 floor.rotation.x = -Math.PI / 2;
 floor.material = new T.MeshStandardMaterial({ map: tile, roughness: 0.48 });
 const reflect = polish(floor, renderer);
 for (const side of [-1, 1]) {
   for (const x of [2.14, 2.36])
-    box(scene, x * side, 0, -9, x === 2.14 ? 0.22 : 0.04, 0.012, 44, red);
+    box(scene, x * side, 0, 13 - floorLength / 2, x === 2.14 ? 0.22 : 0.04, 0.012, floorLength, red);
   box(scene, side * 3.5, 2, 10, 1, 4, 6, wood);
-  box(scene, side * 3.4, 2, -30, 1, 5.2, 2, wood);
+  box(scene, side * 3.4, 2, metro - 1, 1, 5.2, 2, wood);
   const printCase = group(scene, side * 2.94, 2.366, 7.81);
   printCase.scale.set(0.835, 0.835, 1);
   printCase.rotation.y = (-side * Math.PI) / 2;
@@ -238,16 +252,16 @@ for (const side of [-1, 1]) {
 }
 box(scene, 0, 3.35, 10.7, 7, 0.3, 4.6, "#695344");
 dusk.wrapT = T.RepeatWrapping;
-dusk.repeat.y = 9;
-box(scene, 0, 4.91, -11, 6.2, 38, 0, dusk).rotation.x = Math.PI / 2;
-for (const z of [0.4, -6.9, -18.8, -28.85]) {
+dusk.repeat.y = roofLength / 4.2;
+box(scene, 0, 4.91, 8 - roofLength / 2, 6.2, roofLength, 0, dusk).rotation.x = Math.PI / 2;
+for (const z of [0.4, -6.9, -18.8, -26.6, metro + 0.15]) {
   decal(scene, 0, 4.01, z, 5.94, 1.62, festoon);
 }
 box(scene, 0, 3.04, 6.89, 3.06, 0.45, 0.1, brass);
 box(scene, 0, 3.04, 6.95, 3.02, 0.397, 0, logotype);
 for (const x of [-1.33, 1.33])
   box(scene, x, 3.97, 6.89, 0.025, 1.46, 0.025, brass);
-for (let j = -29; j <= 7; j += 2) {
+for (let j = metro; j <= 7; j += 2) {
   box(scene, 0, 4.66, j, 7, 0.28, 0.16, "#635046");
   for (let x = -2; x <= 2; x++) box(scene, x, 4.81, j, 0.04, 0.08, 2, dark);
   for (const x of [-2.55, 2.55]) {
@@ -256,29 +270,48 @@ for (let j = -29; j <= 7; j += 2) {
   }
 }
 for (let j = 0; j < 10; j++) {
-  box(scene, 0, j * 0.18, -29.4 - j * 0.32, 5, 0.21, 0.34, "#78706c");
-  box(scene, 0, j * 0.18 + 0.1, -29.24 - j * 0.32, 5, 0.02, 0.04, brass);
+  box(scene, 0, j * 0.18, metro - 0.4 - j * 0.32, 5, 0.21, 0.34, "#78706c");
+  box(scene, 0, j * 0.18 + 0.1, metro - 0.24 - j * 0.32, 5, 0.02, 0.04, brass);
 }
-box(scene, 0, 2, -32.6, 7, 6, 0.2, dark);
-box(scene, 0, 4.63, -30.8, 7, 0.24, 3.65, dark);
+box(scene, 0, 2, metro - 3.6, 7, 6, 0.2, dark);
+// Glazed station tiles catch the last light beyond the brass barrier.
+const stationTiles = art(768, 384, (c) => {
+  c.fillStyle = "#233144";
+  c.fillRect(0, 0, 768, 384);
+  for (let row = 0; row < 16; row++)
+    for (let k = -1; k < 16; k++) {
+      const x = k * 48 + 24 * (row % 2);
+      c.fillStyle = row === 10 ? "#de852e" : row === 11 ? "#dda843" :
+        ["#39546a", "#30455a", "#344d65"][(k + 3 + row * 7) % 3];
+      c.fillRect(x, row * 24, 46, 22);
+      c.fillStyle = "#c8f4ff29";
+      c.fillRect(x, row * 24, 46, 2);
+    }
+});
+box(scene, 0, 3.21, metro - 3.48, 5.84, 3.12, 0, stationTiles);
+for (const side of [-1, 1]) {
+  box(scene, side * 1.45, 3.96, metro - 3.28, 1.86, 0.09, 0, label(" ", ivory, ivory));
+  box(scene, side * 1.45, 3.99, metro - 3.39, 1.97, 0.19, 0.2, brass);
+}
+box(scene, 0, 4.63, metro - 1.8, 7, 0.24, 3.65, dark);
 for (const side of [-1, 1])
-  box(scene, side * 3, 2, -31.75, 0.34, 5.2, 2.32, wood);
+  box(scene, side * 3, 2, metro - 2.75, 0.34, 5.2, 2.32, wood);
 box(
   scene,
   0,
   2.85,
-  -29,
+  metro,
   3,
   0.61,
   0,
   label(
-    bilingual("↓   SUBWAY   •   PIN", "↓   MÉTRO   •   PIN"),
+    bilingual("↑   SUBWAY   •   PIN", "↑   MÉTRO   •   PIN"),
     "#184481",
     "white"
   )
 );
-for (let x of [-1.4, 1.4]) box(scene, x, 1, -29.4, 0.08, 0.08, 1.3, brass);
-box(scene, 0, 0.65, -29.16, 6, 0.06, 0.08, brass);
+for (let x of [-1.4, 1.4]) box(scene, x, 1, metro - 0.4, 0.08, 0.08, 1.3, brass);
+box(scene, 0, 0.65, metro - 0.16, 6, 0.06, 0.08, brass);
 const entry = group(scene, 0, 0, 12);
 entry.rotation.y = Math.PI;
 box(entry, 0, 0, -6, 30, 0.05, 12, "#d8edff");
@@ -380,14 +413,14 @@ for (const side of [-1, 1]) {
   for (let j = 0; j < 9; j++)
     box(scene, side * 2.997, j * 0.36, 10, 0.02, 0.02, 6, brass);
   box(scene, side * 2.97, 0.17, 10, 0.12, 0.34, 6, dark);
-  box(scene, side * 1.41, 1.19, -30.44, 0.058, 0.064, 3.1, brass).rotation.x =
+  box(scene, side * 1.41, 1.57, metro - 1.6, 0.058, 0.064, 3.14, brass).rotation.x =
     0.52;
   for (let j = 0; j < 4; j++)
     box(
       scene,
       side * 1.41,
       0.46 + j * 0.36,
-      -29.42 - j * 0.64,
+      metro - 0.42 - j * 0.64,
       0.048,
       1,
       0.048,
@@ -397,10 +430,10 @@ for (const side of [-1, 1]) {
 pool(scene, -1.49, 7.34, 2, 1.2, "black", 0.83);
 
 const foyer = lamp(scene, 0, 3, 7.6, "#ffdda6", 4);
-for (let j = -29; j < 8; j += 0.25)
+for (let j = metro; j < 8; j += 0.25)
   box(scene, 0, 4.865, j, 5, 0.02, 0.02, "#425569");
 for (let j = -2; j < 2; j += 0.25)
-  box(scene, j, 4.86, -11, 0.02, 0.02, 38, "#425569");
+  box(scene, j, 4.86, 8 - roofLength / 2, 0.02, 0.02, roofLength, "#425569");
 for (let j = 0; j < 23; j++) {
   const x = j * 1.12 - 12,
     h = 4 + Math.random() * 6;
@@ -454,7 +487,7 @@ function lightHall() {
     const brightness = 1 - T.MathUtils.smoothstep(dz, 3.5, 6);
     inside.position.set(side * 4.85, 2.35, z);
     window.position.set(side * 2.85, 2.2, z);
-    inside.color.set(color);
+    inside.color.set(i === 12 ? "#ffdbf1" : i === 13 ? "#ffdaa4" : color);
     window.color.set(color);
     inside.intensity = 13 * brightness;
     window.intensity = 8 * brightness;
@@ -493,6 +526,8 @@ export const places = shops.map((s) => {
       "#812624",
       "#31235c",
       "#153931",
+      "#292053",
+      "#244638",
     ][i]
   );
   box(g, 0, 3.22, -2, 6, 0.18, 4, dark);
@@ -513,7 +548,7 @@ export const places = shops.map((s) => {
   pool(live, 0, 1.4, 4, 2, color, 0.24);
   for (const x of [-2, 2]) {
     decal(inside, x, 1.38, 0.04, 1.76, 2.64, streaks);
-    if (i === 5 || i === 10 || i === 11)
+    if (i === 5 || i >= 10)
       decal(inside, x, 0.718, 0.076, 1.72, 0.72, snowPaint);
     box(inside, x, 0.18, 0, 1.79, 0.36, 0.11, dark);
     for (const a of [-0.88, 0.88])
@@ -1094,7 +1129,7 @@ export const places = shops.map((s) => {
           0.24,
           0,
           label(
-            bilingual("PARTS   •   ADAPTERS", "PIÈCES   •   ADAPTATEURS"),
+            bilingual("STRAPS   •   BUCKLES", "BRACELETS   •   BOUCLES"),
             ink,
             color,
             11
@@ -1213,8 +1248,8 @@ export const places = shops.map((s) => {
             );
             for (let n = 0; n < 6; n++)
               box(p, u, y - 0.1 + n * 0.02, -3.44, 0.22, 0.01, 0.02, ink);
-            card(u, y + 0.08, -3.42, 0.24, 0.08, "FM  98", cream, ink);
-            box(p, u + 0.1, y + 0.19, -3.5, 0.012, 0.12, 0.012, ivory);
+            card(u, y + 0.08, -3.42, 0.24, 0.08, "18:42", cream, ink);
+            box(p, u, y + 0.175, -3.5, 0.12, 0.025, 0.08, brass);
           }
         }
         for (let n = 0; n < 27; n++)
@@ -1231,7 +1266,7 @@ export const places = shops.map((s) => {
         bilingual("Repairs", "Réparations"),
         bilingual("Battery   $4", "Pile   4 $"),
         bilingual("Strap   $9", "Bracelet   9 $"),
-        bilingual("Soldering   $6", "Soudure   6 $"),
+        bilingual("Crystal   $6", "Verre   6 $"),
       ].forEach(
         (v, j) =>
           (card(
@@ -1677,7 +1712,7 @@ export const places = shops.map((s) => {
     translatedArt(660, 100, (c) => {
       c.fillStyle = "#302c36";
       c.fillRect(0, 0, 660, 100);
-      print(c, shopName(i), 330, 71, 64, "#544b51", "Arial", 602);
+      print(c, shopName(i), 330, 71, 64, "#968992", "Arial", 602);
       for (let k = 0; k < 13; k++) {
         c.fillStyle = "#332d2b";
         c.fillRect(5 + k * 54, 4, 3, 3);
@@ -1691,6 +1726,9 @@ export const places = shops.map((s) => {
   gate.material = new T.MeshStandardMaterial({ map: shutter, roughness: 0.47 });
 
   const bottom = group(g, 0, 0, 0.37);
+  const notice = decal(bottom, 0, 1.43, 0.05, 2.72, 1.02, closedNotice(i));
+  notice.material.color.setScalar(0.72);
+
   box(bottom, 0, 0, 0, 5.62, 0.13, 0.045, dark);
   for (const x of [-2.45, 2.45, 0]) {
     box(bottom, x, 0.13, 0, 0.32, 0.16, 0.035, "#49484a");
@@ -1702,6 +1740,7 @@ export const places = shops.map((s) => {
     people: stage(inside, i),
     motion,
     bottom,
+    notice,
     g,
     trace,
     emblem,
@@ -1845,6 +1884,16 @@ export function animate(
         uv.needsUpdate = true;
       }
       bottom.position.y = 2.695 - gate.scale.y;
+      // The plate rides the slats. Crop its top at the lintel on the way
+      // down and back up, even when a transfer is reversed halfway through.
+      const plate = places[i].notice;
+      const height = T.MathUtils.clamp(gate.scale.y - 0.92, 0, 1.02);
+      plate.visible = height > 0;
+      if (plate.visible) {
+        plate.scale.y = height;
+        plate.position.y = 0.92 + height / 2;
+        plate.material.map!.repeat.y = height / 1.02;
+      }
       if (i === 5)
         (
           live.getObjectByName("tv") as T.Mesh<
@@ -1911,7 +1960,7 @@ export function free(x: number, z: number, closing: Map<number, number>) {
     (x < -5.08 && Math.abs(z - 4) < 2.1)
   );
 }
-// The four shops beyond the arcade share a counter footprint and clear door line.
+// The shops beyond the arcade share a counter footprint and clear door line.
 function fitOut(p: Parent, i: number, accent: string, action: string) {
   const ink = "#172738",
     paper = "#ffecc0",
@@ -1964,7 +2013,7 @@ function fitOut(p: Parent, i: number, accent: string, action: string) {
     return m;
   };
   const line = i - 6,
-    counter = ["#643827", "#495d77", "#255246", cherry, "#443073", "#244c40"][
+    counter = ["#643827", "#495d77", "#255246", cherry, "#443073", "#244c40", "#332e72", "#235034"][
       line
     ];
   box(
@@ -1975,7 +2024,7 @@ function fitOut(p: Parent, i: number, accent: string, action: string) {
     5.8,
     0.02,
     4,
-    ["#7c5745", "#aca88d", "#536864", "#ab8872", "#414573", "#b5a78a"][line]
+    ["#7c5745", "#aca88d", "#536864", "#ab8872", "#414573", "#b5a78a", "#46416b", "#923f26"][line]
   );
   box(p, 0, 0.51, -2.88, 5.44, 1, 0.78, counter);
   for (let k = 0; k < 46; k++)
@@ -1999,6 +2048,8 @@ function fitOut(p: Parent, i: number, accent: string, action: string) {
     bilingual("ORDER HERE", "COMMANDEZ ICI"),
     bilingual("TRY THE DEMO   •   FREE", "DÉMO   •   ESSAI GRATUIT"),
     bilingual("TELLER   01", "GUICHET   01"),
+    bilingual("TRY A STEREO", "ESSAI DE CHAÎNES STÉRÉO"),
+    bilingual("FOR SUPPER", "POUR LE SOUPER"),
   ][line];
   target(
     panel(0, 0.73, -2.45, 2.06, 0.32, ticket, paper, counter),
@@ -2019,17 +2070,19 @@ function fitOut(p: Parent, i: number, accent: string, action: string) {
     () => shopName(9),
     bilingual("PC   /   CD-ROM", "PC   /   CÉDÉROM"),
     bilingual("SINCE   1932", "DEPUIS   1932"),
+    bilingual("HI-FI   •   STEREO", "HAUTE FIDÉLITÉ"),
+    bilingual("FROM QUÉBEC", "DU QUÉBEC"),
   ][line];
   panel(
     0,
-    2.773,
+    i === 13 ? 2.818 : 2.773,
     -3.58,
-    i >= 10 ? 2.68 : 4.87,
+    i >= 12 ? 3.52 : i >= 10 ? 2.68 : 4.87,
     0.48,
     title,
     i === 9 ? paper : ink,
     i === 9 ? cherry : accent,
-    i === 10 ? "monospace" : i === 7 ? "Arial" : "Georgia"
+    i === 10 ? "monospace" : i === 7 || i === 12 ? "Arial" : "Georgia"
   );
   for (const side of [-1, 1]) {
     for (let k = 0; k < 7; k++)
@@ -2039,8 +2092,8 @@ function fitOut(p: Parent, i: number, accent: string, action: string) {
     panel(
       side * 2,
       2.37,
-      0.048,
-      1.62,
+      i >= 12 ? 0.144 : 0.048,
+      i >= 12 ? 1.39 : 1.62,
       0.28,
       [
         [
@@ -2058,6 +2111,8 @@ function fitOut(p: Parent, i: number, accent: string, action: string) {
         ],
         ["GUIDES", bilingual("NEW RELEASES", "NOUVEAUTÉS")],
         [bilingual("SAVINGS", "ÉPARGNE"), bilingual("PASSBOOKS", "LIVRETS")],
+        [bilingual("COLOUR TV", "TÉLÉ COULEUR"), bilingual("HI-FI SALE", "SOLDE STÉRÉO")],
+        [bilingual("FRESH BREAD", "PAIN FRAIS"), bilingual("ORCHARD APPLES", "POMMES DU VERGER")],
       ][line][side < 0 ? 0 : 1],
       accent,
       ink
@@ -2069,6 +2124,204 @@ function fitOut(p: Parent, i: number, accent: string, action: string) {
   }
   const palette = [cherry, ink, teal, accent, "#e48e2a", paper, "#50375c"];
   let animateShop = (t: number, q: number) => {};
+  if (i === 12) {
+    const violet = "#2d2153", lemon = "#ffe15c";
+    // Three listening stations, with the same colour rings as the demo.
+    const faces = stereos.map(({ trim, model }) =>
+      art(512, 252, (c) => {
+        c.fillStyle = "#252233";
+        c.fillRect(0, 0, 512, 252);
+        for (const x of [95, 417]) {
+          const cone = c.createRadialGradient(x, 141, 3, x, 141, 86);
+          for (const [k, col] of ["#15152c", "#51505d", "#181721", "#4f5268", "#0f1022", trim, "#070712"].entries())
+            cone.addColorStop([0, 0.22, 0.29, 0.68, 0.82, 0.9, 1][k], col);
+          c.fillStyle = cone;
+          c.beginPath();
+          c.arc(x, 141, 86, 0, Math.PI * 2);
+          c.fill();
+          c.fillStyle = trim;
+          c.fillRect(x - 68, 25, 136, 6);
+        }
+        print(c, model, 256, 48, 32, "#fff6dd", "Arial", 142);
+        c.fillStyle = "#0f1020";
+        c.fillRect(180, 65, 152, 69);
+        c.fillStyle = "#838593";
+        c.fillRect(190, 149, 132, 65);
+        print(c, "◉━◉", 256, 195, 39, "#191727");
+        for (let j = 0; j < 6; j++) {
+          c.fillStyle = j === 0 ? "#ff3462" : "#bec4db";
+          c.fillRect(190 + j * 23, 220, 18, 12);
+        }
+      })
+    );
+    const radio = (x: number, y: number, z: number, j: number) => {
+      box(p, x, y, z, 1.23, 0.62, 0.43, ink);
+      box(p, x, y, z + 0.219, 1.23, 0.61, 0, faces[j]);
+      for (const side of [-1, 1])
+        box(p, x + side * 0.33, y + 0.37, z, 0.045, 0.18, 0.085, ink);
+      box(p, x, y + 0.44, z, 0.68, 0.044, 0.085, ink);
+      box(p, x, y + 0.31, z + 0.14, 0.32, 0.036, 0.062, stereos[j].trim);
+    };
+    stereos.forEach(({price, trim}, j) => {
+      const x = (j - 1) * 1.37;
+      radio(x, 1.412, -2.73, j);
+      panel(x + (j === 0 ? 0.202 : 0), 1.035, -2.359, 0.745, 0.187, () => dollars(price), trim, ink)
+        .rotation.z = (1 - j) * 0.046;
+      for (let k = 0; k < 9; k++)
+        box(p, x + (k - 4) * 0.036, 1.45, -2.505, 0.025, 0.033 + (k * 7 % 5) * 0.018, 0.013, trim);
+    });
+    // A wall of cathode-ray sets, tuned to the same station.
+    const bars = art(320, 240, (c) => {
+      ["#fff4cc", "#ffdc48", "#3ce6d9", "#80e62b", "#ec51bf", "#f43245", "#325ee4", "#14163d"]
+        .forEach((paint, k) => {
+          c.fillStyle = paint;
+          c.fillRect(k * 40, 0, 40, 240);
+        });
+      c.fillStyle = "#181b34";
+      c.fillRect(0, 176, 320, 64);
+      print(c, "PIN  •  98", 160, 223, 42, "#f8eedb", "monospace");
+      for (let n = 0; n < 240; n += 4) {
+        c.fillStyle = "#17173e43";
+        c.fillRect(0, n, 320, 1);
+      }
+    });
+    function television(x: number, y: number, z: number) {
+      box(p, x, y, z, 1.04, 0.72, 0.56, "#232239");
+      box(p, x - 0.071, y, z + 0.29, 0.84, 0.619, 0, bars);
+      for (let k = 0; k < 7; k++)
+        box(p, x + 0.43, y + 0.24 - k * 0.039, z + 0.283, 0.089, 0.02, 0.013, "#73728b");
+      box(p, x + 0.427, y - 0.24, z + 0.283, 0.065, 0.039, 0.018, "#ff3456");
+    }
+    for (let k = -2; k <= 2; k++) {
+      if (k) television(k * 1.09, 2.088, -3.48);
+    }
+    box(p, 0, 1.68, -3.51, 5.61, 0.086, 0.67, violet);
+    box(p, 0, 2.49, -3.53, 5.62, 0.045, 0.61, accent);
+    const strip = art(12, 128, (c) => {
+      for (let n = 0; n < 16; n++) {
+        c.fillStyle = n < 3 ? "#ff6385" : n < 7 ? lemon : accent;
+        c.fillRect(0, n * 8, 12, 6);
+      }
+    });
+    const meters = Array.from({ length: 15 }, (_, k) =>
+      box(p, (k - 7) * 0.06, 2.04, -3.17, 0.042, 0.35, 0, strip)
+    );
+    animateShop = (t) => meters.forEach((m, k) => {
+      m.scale.y = 0.31 + Math.sin(k * 0.84 + t * 5) * 0.19 + 0.08 * Math.cos(k + t * 9);
+      m.position.y = 1.85 + m.scale.y / 2;
+    });
+    for (const side of [-1, 1]) {
+      for (let k = 0; k < 5; k++) {
+        const x = side * (1.44 + k * 0.276);
+        box(p, x, 1.09, -0.44, 0.25, 0.36, 0.46, palette[k]);
+        box(p, x, 1.11, -0.199, 0.164, 0.12, 0.028, ink);
+        box(p, x, 1, -0.199, 0.178, 0.028, 0.02, paper);
+      }
+      for (let j = 0; j < 6; j++)
+        for (let k = 0; k < 10; k++) {
+          const y = 0.59 + j * 0.36, z = -0.47 - k * 0.28;
+          box(p, side * 2.715, y, z, 0.21, 0.28, 0.26, palette[(k + j * 3) % 7]);
+          box(p, side * 2.603, y + 0.062, z, 0.025, 0.067, 0.17, paper);
+        }
+      panel(2 * side, 1.118, -0.072, 1.04, 0.234,
+        () => dollars(side < 0 ? 24900 : stereos[1].price), lemon, "#9c2041").rotation.z = side * 0.08;
+    }
+    television(-2, 1.645, -0.402);
+    radio(2, 1.59, -0.435, 1);
+  }
+  if (i === 13) {
+    // One batch for the piles of produce, loaves and jar lids.
+    const stock = new T.InstancedMesh(
+      new T.SphereGeometry(1, 12, 8),
+      new T.MeshLambertMaterial(),
+      320
+    );
+    stock.count = 0;
+    p.add(stock);
+    const piece = new T.Object3D();
+    function oval(x: number, y: number, z: number, w: number, h: number, d: number, col: string, tilt = 0) {
+      piece.position.set(x, y, z);
+      piece.scale.set(w, h, d);
+      piece.rotation.z = tilt;
+      piece.updateMatrix();
+      stock.setMatrixAt(stock.count, piece.matrix);
+      stock.setColorAt(stock.count++, new T.Color(col));
+    }
+    // Striped valance over the preserves, echoed in each window.
+    for (const side of [-1, 1]) {
+      for (let k = 0; k < 9; k++) {
+        const paint = k % 2 ? paper : cherry;
+        const x = side * 2 + (k - 4) * 0.185;
+        box(p, x, 2.38, -0.2, 0.185, 0.42, 0.39, paint).rotation.x = -0.35;
+        oval(x, 2.15, -0.035, 0.094, 0.092, 0.039, paint);
+      }
+      for (let j = 0; j < 6; j++)
+        for (let k = 0; k < 12; k++) {
+          const y = 0.575 + j * 0.36, z = -0.46 - k * 0.24;
+          box(p, side * 2.69, y, z, 0.19, 0.244, 0.19, palette[(j + Math.floor(k / 3)) % 7]);
+          box(p, side * 2.59, y + 0.025, z, 0.014, 0.073, 0.162, paper);
+        }
+    }
+    for (let j = 0; j < 3; j++) {
+      const y = 1.21 + j * 0.435;
+      box(p, 0, y - 0.02, -3.47, 5.6, 0.073, 0.55, wood);
+      for (let k = -11; k <= 11; k++) {
+        const x = k * 0.23;
+        const jam = ["#962b34", "#d36423", "#673041", "#b79823", "#4e752f"][
+          (Math.floor((k + 11) / 5) + j) % 5];
+        box(p, x, y + 0.18, -3.41, 0.196, 0.31, 0.216, jam);
+        box(p, x, y + 0.18, -3.298, 0.184, 0.145, 0.014, paper);
+        box(p, x, y + 0.172, -3.285, 0.079, 0.062, 0.024, jam);
+        oval(x, y + 0.34, -3.41, 0.104, 0.041, 0.112, "#d89a46");
+      }
+    }
+    for (let k = -8; k <= 8; k++)
+      box(p, k * 0.327, 2.428, -3.35, 0.327, 0.092, 0.39, k % 2 ? paper : cherry);
+    const crate = (x: number, y: number, z: number, j: number) => {
+      const {color, price, name} = produce[j];
+      for (let k = 0; k < 3; k++) {
+        box(p, x, y + k * 0.102, z, 1.25, 0.091, 0.62, k % 2 ? "#b16434" : "#da8b47");
+      }
+      for (const s of [-1, 1]) {
+        box(p, x + s * 0.547, y + 0.097, z + 0.317, 0.085, 0.311, 0.035, wood);
+        for (const h of [0, 0.19])
+          box(p, x + s * 0.547, y + h, z + 0.337, 0.024, 0.024, 0.011, ink);
+      }
+      for (let k = 0; k < 24; k++) {
+        const u = x + (k % 6 - 2.5) * 0.194 + Math.sin(k * 6.7) * 0.016,
+          v = y + 0.303 + Math.floor(k / 6) * 0.062 + Math.sin(k * 9) * 0.024,
+          w = z + 0.216 - Math.floor(k / 6) * 0.143;
+        const paint = k % 3 ? color : ["#a1161d", "#e45010", "#b07b40"][j];
+        if (j === 1) {
+          oval(u, v + 0.039, w, 0.063, 0.164, 0.056, paint, -0.62);
+          oval(u + 0.109, v + 0.183, w, 0.034, 0.07, 0.052, "#5f9631", -0.65);
+        } else {
+          oval(u, v, w, 0.101, j ? 0.078 : 0.097, 0.092, paint, Math.sin(k));
+          if (!j) box(p, u, v + 0.096, w, 0.017, 0.06, 0.014, "#563328").rotation.z = Math.cos(k) * 0.4;
+        }
+      }
+      panel(x - (j === 2 ? 0.062 : 0), y + 0.103, z + 0.351, 0.936, 0.258,
+        () => name() + "  " + price + say("¢/lb", " ¢/lb"), paper, "#8b2528", "Georgia")
+        .rotation.z = (j - 1) * 0.043;
+    };
+    produce.forEach((_, j) => crate((j - 1) * 1.34, 1.143, -2.735, j));
+    crate(2, 1.038, -0.437, 0);
+    for (let k = -2; k <= 2; k++) {
+      const x = -2 + 0.21 * k;
+      oval(x, 1.47 + 0.066 * Math.sin(k * 2), -0.48, 0.129, 0.56, 0.122, "#e29236", -k * 0.15);
+      for (let j = 0; j < 3; j++)
+        oval(x + k * j * 0.022, 1.48 + j * 0.136, -0.374, 0.08, 0.022, 0.012, "#ffdc85", 0.45);
+    }
+    for (let n = 0; n < 4; n++)
+      box(p, -2, 0.969 + 0.101 * n, -0.409, 1.28, 0.082, 0.594, "#b8652f");
+    panel(-2, 1.139, -0.103, 0.82, 0.211, () => dollars(125), paper, cherry, "Georgia").rotation.z = 0.06;
+    // Brass scale and a roll of brown paper at the end of the counter.
+    box(p, -2.36, 1.28, -2.81, 0.47, 0.36, 0.34, teal);
+    disk(-2.36, 1.49, -2.81, 0.293, 0.05, brass);
+    disk(-2.36, 1.297, -2.627, 0.16, 0.03, paper).rotation.x = Math.PI / 2;
+    box(p, -2.36, 1.341, -2.602, 0.018, 0.144, 0.022, cherry).rotation.z = -0.47;
+    disk(2.38, 1.395, -2.81, 0.168, 0.6, "#c78b54");
+  }
   if (i === 10) {
     for (const side of [-1, 1]) {
       for (let row = 0; row < 2; row++) {

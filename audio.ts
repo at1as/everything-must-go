@@ -98,6 +98,11 @@ export function effect(id: string, i = 5) {
     note(4300, 0.052, 0.11, 0, "noise");
     note(id === "push" ? 540 : 1910, 0.046, 0.048, 0.006, "triangle");
   }
+  if (id === "bag") {
+    note(153, 0.22, 0.12, 0, "triangle", out, 55);
+    for (let j = 0; j < 4; j++)
+      note(2300 + 600 * j, 0.12, 0.11, j * 0.045, "noise");
+  }
   if (id === "pay") {
     note(1150, 0.22, 0.12);
     for (let j = 0; j < 17; j++)
@@ -119,7 +124,7 @@ export function effect(id: string, i = 5) {
   }
   if (id === "gate" || id === "lift") {
     const up = id === "lift";
-    const tone = [136, 98, 177, 720, 430, 1150, 280, 810, 362, 940, 525, 265][
+    const tone = [136, 98, 177, 720, 430, 1150, 280, 810, 362, 940, 525, 265, 640, 198][
       i
     ];
     note(up ? 66 : tone, 1.23, 0.08, 0, "triangle", d, up ? tone : 52);
@@ -149,6 +154,33 @@ const hooks = [
   [71, 0, 0, 69, 67, 0, 62, 0, 64, 0, 0, 66, 67, 0, 0, 0],
 ];
 const hz = (k: number) => 440 * 2 ** ((k - 69) / 12);
+// One short phrase from Sacha's tape. Switching models cuts the previous
+// preview and changes the voicing, spread and bass of the same tune.
+let preview: GainNode | undefined;
+export function stopDemo() {
+  if (preview) {
+    preview.gain.setTargetAtTime(0, ac.currentTime, 0.009);
+    preview = undefined;
+  }
+}
+export function demo(model: number) {
+  if (!ac) return;
+  stopDemo();
+  preview = ac.createGain();
+  preview.connect(out);
+  const sides = [-1, 1].map((side) => {
+    const pan = ac.createStereoPanner();
+    pan.pan.value = side * (model === 1 ? 0.86 : 0.14);
+    pan.connect(preview!);
+    return pan;
+  });
+  [64, 67, 71, 69, 67, 62, 64, 59].forEach((n, j) => {
+    const t = j * 0.18;
+    note(hz(n), 0.52, 0.14, t, model === 0 ? "sine" : "triangle", sides[j % 2]);
+    if (j % 2 === 0)
+      note(hz(j < 4 ? 40 : 36), 0.63, model === 2 ? 0.28 : 0.07, t, "sine", preview);
+  });
+}
 export function restart() {
   if (ac) {
     beat = 0;
@@ -270,6 +302,14 @@ export function sound(
       note(760, 0.23, 0.052, delay, "triangle", channels[10].gain, 1140);
     if (k === 22)
       note(125, 0.19, 0.12, delay, "triangle", channels[11].gain, 43);
+    if (k === 8) {
+      note(196, 0.62, 0.048, delay, "triangle", channels[12].gain);
+      note(294, 0.55, 0.052, delay + 0.2, "triangle", channels[12].gain);
+    }
+    if (k === 17) {
+      note(880, 0.16, 0.053, delay, "sine", channels[13].gain);
+      note(3400, 0.34, 0.12, delay + 0.2, "noise", channels[13].gain);
+    }
     if (beat % 128 === 80 && closed.some((c) => !c))
       note(126, 5, 0.33, delay, "noise");
     beat++;

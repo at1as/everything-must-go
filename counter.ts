@@ -1,9 +1,9 @@
 import { appName, decimal, dollars, say, shopName } from "./language";
-import { shops, directoryOrder, spend, balance, type State } from "./data";
+import { shops, spend, balance, type State } from "./data";
 import { removeButton, travel } from "./neighbours";
 import { effect } from "./audio";
 import { cam, draw, renderer, held } from "./world";
-import { ice, dial, plan } from "./toys";
+import { ice, dial, mapDestination, plan } from "./toys";
 import { covers } from "./art";
 const ui = document.querySelector("aside")!;
 const mini = document.createElement("canvas");
@@ -315,13 +315,8 @@ function paint(s: State) {
       const rect = (e.target as HTMLCanvasElement).getBoundingClientRect();
       const u = (e.clientX - rect.left) / rect.width,
         v = (e.clientY - rect.top) / rect.height;
-      const index =
-        v > 0.9
-          ? shops.length
-          : directoryOrder[
-              2 * Math.floor((v * 640 - 49) / 78) + Number(u > 0.5)
-            ]?.i;
-      if (v > 0.9 || u < 0.32 || u > 0.68)
+      const index = mapDestination(u, v);
+      if (index !== undefined)
         ui.querySelector<HTMLButtonElement>(
           "[data-id=go" + index + "]"
         )?.click();

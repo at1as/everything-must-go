@@ -1,3 +1,4 @@
+import { market, marketAction } from "./market";
 import { nord, nordAction } from "./nord";
 import { appName, say, shopName } from "./language";
 import { shops, type State } from "./data";
@@ -342,7 +343,8 @@ export function browse(s: State, i: number, digital: boolean) {
   ];
   const shop = shops[i];
   let body = "";
-  if (i >= 10) body = nord(s, i, digital, button);
+  if (i === 12 || i === 13) body = market(s, i, digital, button);
+  else if (i === 10 || i === 11) body = nord(s, i, digital, button);
   else if (i === 6) {
     const book = books[s.book];
     body =
@@ -494,7 +496,13 @@ export function browse(s: State, i: number, digital: boolean) {
     (digital ? removeButton(i) : "");
 }
 export function browseAction(s: State, i: number, action: string) {
-  if (i >= 10) {
+  if (i === 12 || i === 13) {
+    marketAction(s, i, action);
+    browse(s, i, s.apps.includes(i));
+    if (i === 12) ui.classList.add("playing");
+    return;
+  }
+  if (i === 10 || i === 11) {
     nordAction(s, action);
     return browse(s, i, s.apps.includes(i));
   }

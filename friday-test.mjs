@@ -18,6 +18,17 @@ p.on("request", (r) => {
 const tick = async (ms = 75) => {
   for (; ms > 0; ms -= 75) await p.clock.fastForward(Math.min(ms, 75));
 };
+// Native resize events can arrive after the virtual clock has advanced.
+// Wait for Three's canvas to adopt the new CSS size, then draw before aiming.
+async function resize(width, height) {
+  await p.setViewportSize({ width, height });
+  await p.locator(`body > canvas[style*="width: ${width}px"][style*="height: ${height}px"]`).waitFor();
+  await tick(225);
+}
+const hover = async (x, y) => {
+  await p.locator("body > canvas:first-of-type").hover({ position: { x, y } });
+  await tick(825);
+};
 const press = async (k) => {
   await p.keyboard.press(k);
   await tick();
@@ -44,7 +55,27 @@ const shot = async (name) => {
 const apps = () => p.evaluate(() => JSON.parse(localStorage.pinWalk).apps);
 const box = (sel) => p.locator(sel).boundingBox();
 const centred = ({ x, width }) => x + width / 2;
+const order = [12, 13, 10, 11, 8, 9, 6, 7, 0, 1, 2, 3, 4, 5];
+async function checkPanel(ending = false) {
+  const selector = ending ? ".returns button" : "aside .slots button";
+  const ids = await p.locator(selector).evaluateAll(list =>
+    list.map(b => Number(b.dataset.slot ?? b.dataset.id.slice(6)))
+  );
+  assert.deepEqual(ids, order);
+  const clipped = await p.locator("aside button").evaluateAll(list => {
+    const panel = document.querySelector("aside").getBoundingClientRect();
+    return list.filter(b => {
+      const r = b.getBoundingClientRect();
+      return r.top < Math.max(0, panel.top) || r.bottom > Math.min(innerHeight, panel.bottom) ||
+        r.left < Math.max(0, panel.left) || r.right > Math.min(innerWidth, panel.right) ||
+        b.scrollWidth > b.clientWidth + 1 || b.scrollHeight > b.clientHeight + 1 ||
+        !b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+    }).map(b => b.dataset.id);
+  });
+  assert.deepEqual(clipped, []);
+}
 async function checkControls() {
+  assert.equal(await p.locator("#pocket [data-slot]").count(), 14);
   const bad = await p
     .locator(
       "#controls button:visible,#pocket button:visible,#top button:visible"
@@ -79,18 +110,26 @@ try {
     [1280, 720],
     [1680, 900],
   ]) {
-    await p.setViewportSize({ width, height });
-    await tick(150);
+    await resize(width, height);
     for (const lang of ["en", "fr"]) {
       await checkControls();
       await shot("opening-" + width + "-" + lang);
       const phone = await box("#pocket");
       assert(width > 800 ? phone.x > width * 0.83 : phone.y > height * 0.68);
+      await press("Tab");
+      await checkPanel();
+      await press("Tab");
       await press("l");
     }
   }
-  await p.setViewportSize({ width: 638, height: 894 });
-  await tick(150);
+  await resize(638, 894);
+  await press("l");
+  await hover(353, 425);
+  assert.match(await p.locator("#detail").innerText(), /Mina.*vendredis/);
+  const observation = await box("#detail"), phone = await box("#pocket");
+  assert(observation.y > phone.y + phone.height + 4);
+  await p.screenshot({path: "review/pass5/" + (url.startsWith("file:") ? "offline-" : "") + "mina-638-fr.jpg", quality: 95});
+  await press("l");
   await press("Escape");
   await click("captions");
   await click("close");
@@ -125,12 +164,9 @@ try {
   await click("enter");
   await tick(1550);
   await shot("narrow-inside");
-  await p.setViewportSize({ width: 1280, height: 720 });
-  await tick(200);
+  await resize(1280, 720);
   // Mina's copy, not the first tape on the shelf.
-  await p.mouse.move(1075, 373);
-  await tick();
-  await tick(825);
+  await hover(1075, 373);
   assert.match(await p.locator("#detail").innerText(), /Mina/);
   await p.mouse.click(1075, 373);
   await tick();
@@ -151,18 +187,70 @@ try {
   await click("reduced");
   await click("low");
   await click("close");
-  await p.setViewportSize({ width: 638, height: 894 });
-  await tick(225);
+  await resize(638, 894);
   await press("l");
-  for (let i = 0; i < 12; i++) {
+  for (const [i, x] of [[12, 481], [13, 148]]) {
+    await click("visit" + i);
+    await hover(i === 12 ? 265 : 374, 425);
+    assert.match(await p.locator("#detail").innerText(), i === 12 ? /Sacha.*sœur/ : /Odette.*McIntosh/);
+    await press("b");
+    await tick(300);
+    await shot("counter-638-fr-" + i);
+    await p.mouse.click(x, 390);
+    await tick();
+    const save = await p.evaluate(() => JSON.parse(localStorage.pinWalk));
+    if (i === 12) {
+      assert.equal(save.stereo, 2);
+      assert.match(await p.locator("#cc").innerText(), /Sacha/);
+      assert.equal(await p.locator(".levels i").first().evaluate(el => getComputedStyle(el).animationName), "none");
+    } else {
+      assert.equal(save.bag, 1);
+      assert.match(await p.locator("#cc").innerText(), /Froissement/);
+    }
+    await click("close");
+    await press("b");
+  }
+  for (let i = 0; i < 14; i++) {
     await click("visit" + i);
     await checkControls();
     if (i >= 10) await shot("narrow-store" + i);
     await press("e");
+    if (i >= 12) assert.match(await p.locator("#controls").innerText(), /Installation d’Amazon/);
     await tick(325);
     assert(await p.locator("#flyer").isHidden());
     await checkControls();
     assert.equal((await apps()).length, i + 1);
+    if (i === 11) {
+      // Simulate a completed twelve-shop walk from before this extension.
+      const legacy = await p.evaluate(() => {
+        const old = JSON.parse(localStorage.pinWalk);
+        for (const k of ["stereo", "homeStereo", "bag", "deliveredBag"]) delete old[k];
+        old.stamps = 7;
+        old.page = 2;
+        old.song = 0;
+        old.movie = 2;
+        old.wound = true;
+        localStorage.pinWalk = JSON.stringify(old);
+        return old;
+      });
+      await p.reload();
+      await tick(350);
+      assert.deepEqual(await apps(), legacy.apps);
+      assert.equal(await p.locator("#pocket .vacant").count(), 2);
+      assert.match(await p.locator("#controls").innerText(), /Installer Amazon Fresh/);
+      await press("Tab");
+      await checkPanel();
+      await shot("legacy-phone");
+      await press("Tab");
+    }
+    if (i === 12) {
+      const restored = await p.evaluate(() => JSON.parse(localStorage.pinWalk));
+      assert.equal(restored.stamps, 7);
+      assert.equal(restored.page, 2);
+      assert.equal(restored.wound, true);
+      assert.equal(restored.bag, 0);
+      assert.equal(restored.homeStereo, -1);
+    }
   }
   await tick(500);
   assert(await p.locator("#walk.quiet").count());
@@ -172,17 +260,32 @@ try {
     await p.locator("aside").innerText(),
     /Quelle boutique ferais-tu revenir/
   );
+  for (const [width, height] of [[1280, 720], [638, 894]]) {
+    await resize(width, height);
+    for (const lang of ["fr", "en"]) {
+      await checkPanel(true);
+      await shot("decision-" + width + "-" + lang);
+      await press("Tab");
+      await checkPanel();
+      await shot("phone-" + width + "-" + lang);
+      await click("manage");
+      await checkPanel();
+      await click("close");
+      await click("question");
+      await press("l");
+    }
+  }
   await press("ArrowDown");
   await press("ArrowRight");
   await press("Enter");
   await tick(500);
   assert.deepEqual(
     await apps(),
-    Array.from({ length: 11 }, (_, i) => i)
+    Array.from({ length: 13 }, (_, i) => i)
   );
   assert.match(
     await p.locator("#controls").innerText(),
-    /Installer Banque mobile/
+    /Installer Amazon Fresh/
   );
   // A captured French frame should stay French when the live hall changes.
   await click("app2");
@@ -197,9 +300,20 @@ try {
   await click("app2");
   await click("showPic");
   assert.equal(await p.locator("img.snap").getAttribute("src"), photo);
+  await click("close");
+  // Every possible single return, using the actual question buttons.
+  for (const id of order) {
+    await press("e");
+    await tick(1850);
+    await click("remove" + id);
+    await tick(375);
+    assert.deepEqual((await apps()).sort((a,b) => a-b),
+      Array.from({ length: 14 }, (_, i) => i).filter(i => i !== id));
+    assert.equal(await p.locator("#pocket .vacant.here").count(), 1);
+  }
   assert.deepEqual(errors, []);
   console.log(
-    "PASS four sizes, both languages, captions in flight, queued next, exact slot, Mina’s tape, clickable hall, low quality, keyboard return, saved photo across language and reload"
+    "PASS four sizes, both languages, captions in flight, queued next, exact slot, Mina’s tape, clickable hall, low quality, keyboard return, saved photo across language and reload, French observation, legacy game, counter picks, 14 slots and all 14 single returns"
   );
 } catch (e) {
   await shot("friday-failure");

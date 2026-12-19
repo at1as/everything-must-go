@@ -1,6 +1,6 @@
 import { art, translatedArt, print } from "./art";
 import { shops } from "./data";
-import { say, shopName, filmTitle } from "./language";
+import { say, shopName, filmTitle, appName } from "./language";
 
 type Brush = CanvasRenderingContext2D;
 function gradient(c: Brush, stops: string[], vertical = true) {
@@ -22,7 +22,7 @@ function light(c: Brush, x: number, y: number, r: number, col: string) {
 }
 
 // Enamel lightboxes. The type and its shadow are painted together so the
-// translated name always has the same margins, even for Électronique Minuit.
+// translated name always has the same margins, even for Électronique du Pin.
 export function fascia(i: number) {
   const { mark, color } = shops[i];
   const grounds = [
@@ -38,6 +38,8 @@ export function fascia(i: number) {
     "#a32133",
     "#33286f",
     "#07483e",
+    "#2c317a",
+    "#095340",
   ];
   let detached = false,
     offset = 0;
@@ -47,6 +49,12 @@ export function fascia(i: number) {
       type = [2, 5, 9].includes(i) ? "#fff3bf" : color;
     gradient(c, [base, base, "#171324"]);
     gradient(c, ["#14081863", "#ffbb5b14", "#fff6da0a", "#14081863"], false);
+    if (i === 12) {
+      for (const [j, stripe] of ["#ff5171", "#ffc63a", "#3adcd1"].entries()) {
+        c.fillStyle = stripe;
+        c.fillRect(4, 10 + j * 5, 1016, 4);
+      }
+    }
     if (i === 10) {
       for (let y = 0; y < 13; y++)
         for (let x = 0; x < 86; x++) {
@@ -77,7 +85,7 @@ export function fascia(i: number) {
         for (const x of [13, 1011 - w]) c.fillRect(x, 75 + k * 11, w, 5);
       }
     }
-    const serif = [0, 4, 6, 8, 9, 11].includes(i);
+    const serif = [0, 4, 6, 8, 9, 11, 13].includes(i);
     const font = i === 10 ? "monospace" : serif ? "Georgia" : "Arial";
     const text = mark + "  " + shopName(i);
     c.textAlign = "center";
@@ -104,7 +112,7 @@ export function fascia(i: number) {
       );
       c.clip();
     }
-    const y = serif ? 111 : 116;
+    const y = serif ? 111 : i === 12 ? 123 : 116;
     c.strokeStyle = "#180e23b0";
     c.strokeText(text, 514, y + 5, max);
     c.fillStyle = "#150f21";
@@ -179,6 +187,43 @@ export const shutter = art(1024, 480, (c) => {
     );
   }
 });
+// One enamel plate per shutter. The icon and label come from the same shop
+// as the destination phone slot, including when the player changes language.
+export function closedNotice(i: number) {
+  return translatedArt(640, 240, (c) => {
+    const { mark, color } = shops[i];
+    const panel = (
+      x: number,
+      y: number,
+      w: number,
+      h: number,
+      r: number,
+      paint: string
+    ) => {
+      c.fillStyle = paint;
+      c.beginPath();
+      c.roundRect(x, y, w, h, r);
+      c.fill();
+    };
+    const ink = "#181c2a";
+    panel(0, 0, 640, 240, 17, "#0a0c19a8");
+    panel(3, 2, 634, 229, 14, "#f5e8ca");
+    panel(9, 8, 622, 217, 10, ink);
+    panel(14, 13, 612, 76, 6, "#a32d2b");
+    print(c, say("CLOSED", "FERMÉ"), 320, 73, 61, "#fff1d6");
+    for (const x of [38, 602]) {
+      light(c, x, 51, 9, "#6f2824");
+      light(c, x, 49, 7, "#d4bda4");
+      c.fillStyle = "#725755";
+      c.fillRect(x - 6, 48, 12, 3);
+    }
+    panel(37, 107, 99, 99, 22, color);
+    print(c, mark, 86, 181, 66, ink, "Arial", 82);
+    print(c, say("REPLACED BY", "REMPLACÉ PAR"), 374, 135, 33, "#d5ccbb");
+    print(c, appName(i), 374, 200, 66, "#fff5de", "Arial", 443);
+  });
+}
+
 export const streaks = art(256, 384, (c) => {
   gradient(c, ["#ffdab244", "#ffd8c000", "#a9dfff08", "#daeaff12"]);
   c.transform(1, 0, -0.38, 1, 0, 0);

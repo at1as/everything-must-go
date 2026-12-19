@@ -25,7 +25,7 @@ try {
       p.locator('aside [data-id="' + id + '"]').click({ timeout: 2500 }),
     state = () => p.evaluate(() => JSON.parse(localStorage.pin1)),
     tip = () => p.locator("footer").innerText();
-  // Observe the twelve spatial buses without changing any game state.
+  // Observe the fourteen spatial buses without changing any game state.
   await p.addInitScript(() => {
     window.buses = [];
     const connect = AudioNode.prototype.connect;
@@ -131,6 +131,27 @@ try {
     await walk("s", 1424);
     await turn(-side * 785);
   }
+  // Walk the extra six metres past the bank and use both new counters
+  // before renting. Jo's $3.49 and the money for the bus stay untouched.
+  await walk("w", 8955);
+  await shot("metro");
+  for (const side of [-1, 1]) {
+    await turn(side * 785);
+    await walk("w", 1424);
+    assert.match(await tip(), side < 0 ? /Try the stereos/ : /Pack a bag/);
+    await key("e");
+    if (side < 0) await btn("listen1");
+    else {
+      await btn("crate0");
+      await btn("crate2");
+    }
+    await btn("close");
+    await walk("s", 1424);
+    await turn(-side * 785);
+  }
+  assert.equal((await state()).stereo, 1);
+  assert.equal((await state()).bag, 5);
+  await walk("s", 8955);
   const oldStrip = (await state()).strip;
   assert.equal((await state()).spent, 225);
   await walk("s", 6896);
@@ -180,6 +201,28 @@ try {
   await shot("kept");
   assert.equal(await p.locator(".strip").getAttribute("src"), oldStrip);
   await btn("close");
+  // The adult can install in the new row and still needs Jo's movie and song.
+  await walk("w", 15850);
+  for (const i of [12, 13]) {
+    await key("Tab");
+    await btn("visit" + i);
+    const offer = await p.locator("aside").innerText();
+    assert.match(offer, i === 12 ? /Pine Electronics/ : /Maple Market/);
+    assert(!offer.includes("undefined"));
+    await btn("install");
+    await tick(2100);
+    const text = await p.locator("aside").innerText();
+    assert.match(text, i === 12 ? /Wide stereo/ : /Apple and potato pancakes/);
+    await btn(i === 12 ? "takeHome" : "deliverBag");
+    await btn("remove" + i);
+    await tick(1950);
+    assert.deepEqual((await state()).apps, []);
+    assert.equal((await state()).movie, -1);
+    assert.equal((await state()).song, -1);
+    assert.equal((await state()).paidFrom, 1275);
+  }
+  console.log("PASS both new story counters, choices in 2026, no charges or Jo progress");
+  await walk("s", 15850);
   await key("Tab");
   const station = async (adult) => {
     await turn(-785);
@@ -305,7 +348,7 @@ try {
       const gains = await p.evaluate(() =>
         window.buses.map((g) => g.gain.value)
       );
-      assert.equal(gains.length, 12);
+      assert.equal(gains.length, 14);
       assert(gains.slice(0, 6).every((v) => v < 0.001));
       assert(gains.slice(6).every((v) => v > 0.001));
       await walk("a", 940);

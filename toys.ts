@@ -1,5 +1,5 @@
-import { say, shopName } from "./language";
-import { shops } from "./data";
+import { appName, say, shopName } from "./language";
+import { directoryOrder, shops } from "./data";
 type C = CanvasRenderingContext2D;
 const tau = Math.PI * 2;
 export function ice(c: C, door: number, time: number, brake: boolean) {
@@ -206,6 +206,15 @@ export function dial(
     text(say("10 seconds", "10 secondes"), 300, 314, 44, ivory);
   }
 }
+// Use the same seven rows for the printed map, live position and hit testing.
+const rowHeight = 456 / (directoryOrder.length / 2);
+const mapTop = 48;
+export function mapDestination(u: number, v: number) {
+  if (v > 0.9) return shops.length;
+  if (u >= 0.32 && u <= 0.68) return;
+  const row = Math.floor((v * 640 - mapTop) / rowHeight);
+  return directoryOrder[row * 2 + Number(u > 0.5)]?.i;
+}
 export function plan(
   c: C,
   x: number,
@@ -220,7 +229,7 @@ export function plan(
   c.fillStyle = paper ? "#f7e9bf" : "#132532";
   c.fillRect(0, 0, 500, 640);
   const X = (x: number) => 250 + x * 32,
-    Z = (z: number) => 426 + z * 13;
+    Z = (z: number) => mapTop + rowHeight * (0.5 + (z - directoryOrder[0].z) / 6);
   function line(points: number[][], color: string, w: number) {
     c.beginPath();
     for (const [x, z] of points) c.lineTo(X(x), Z(z));
@@ -239,9 +248,10 @@ export function plan(
     const u = s.side === 1 ? 344 : 6,
       y = Z(s.z);
     c.fillStyle = apps.includes(s.i) ? "#858686" : s.color;
-    c.fillRect(u, y - 37, 150, 74);
-    text(s.mark, u + 75, y - 3, 34, "#182336");
-    text(shopName(s.i), u + 75, y + 26, 18, "#182336");
+    c.fillRect(u, y - rowHeight / 2 + 2, 150, rowHeight - 4);
+    text(s.mark, u + 75, y - 11, 21, "#182336");
+    text(shopName(s.i), u + 75, y + 7, 17, "#182336");
+    text(appName(s.i), u + 75, y + 24, 14, "#182336");
   }
   line(
     [
