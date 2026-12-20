@@ -1,6 +1,9 @@
+import { photograph } from "./portraits";
 import { polish } from "./polish";
 import {
   winter,
+  lights,
+  lace,
   fascia,
   streaks,
   festoon,
@@ -16,7 +19,7 @@ import { stage } from "./people";
 import { jackets, gameTitle } from "./nord";
 import { ice, dial } from "./toys";
 import * as T from "three";
-import { shops, films, farEnd } from "./data";
+import { directoryOrder, shops, films, farEnd } from "./data";
 import { dollars, say, shopName, filmTitle, language } from "./language";
 import {
   print,
@@ -254,19 +257,25 @@ box(scene, 0, 3.35, 10.7, 7, 0.3, 4.6, "#695344");
 dusk.wrapT = T.RepeatWrapping;
 dusk.repeat.y = roofLength / 4.2;
 box(scene, 0, 4.91, 8 - roofLength / 2, 6.2, roofLength, 0, dusk).rotation.x = Math.PI / 2;
-for (const z of [0.4, -6.9, -18.8, -26.6, metro + 0.15]) {
-  decal(scene, 0, 4.01, z, 5.94, 1.62, festoon);
-}
+const garlands = shops.filter(s => s.side < 0).map(({ z, i }) => ({
+  i, fir: decal(scene, 0, 4.01, z - 2.9, 5.94, 1.62, festoon),
+}));
 box(scene, 0, 3.04, 6.89, 3.06, 0.45, 0.1, brass);
-box(scene, 0, 3.04, 6.95, 3.02, 0.397, 0, logotype);
+const logo = box(scene, 0, 3.04, 6.95, 3.02, 0.397, 0, logotype);
 for (const x of [-1.33, 1.33])
   box(scene, x, 3.97, 6.89, 0.025, 1.46, 0.025, brass);
+const strips = new Map<number, T.MeshBasicMaterial[]>();
 for (let j = metro; j <= 7; j += 2) {
   box(scene, 0, 4.66, j, 7, 0.28, 0.16, "#635046");
   for (let x = -2; x <= 2; x++) box(scene, x, 4.81, j, 0.04, 0.08, 2, dark);
   for (const x of [-2.55, 2.55]) {
     box(scene, x, 4.42, j, 0.72, 0.19, 1.98, wood);
-    box(scene, x, 4.31, j, 0.15, 0.04, 1.85, label(" ", ivory, ivory));
+    const strip = box(scene, x, 4.31, j, 0.15, 0.04, 1.85, label(" ", ivory, ivory));
+    const address = shops.find(s => s.side * x > 0 && j - s.z > -3 && j - s.z <= 3);
+    if (address) {
+      if (!strips.has(address.i)) strips.set(address.i, []);
+      strips.get(address.i)!.push(strip.material as T.MeshBasicMaterial);
+    }
   }
 }
 for (let j = 0; j < 10; j++) {
@@ -352,7 +361,7 @@ box(dir, 0, -1.1, -0.08, 0.22, 0.95, 0.18, dark);
 const mapFace = target(
   box(dir, 0, 0, 0.075, 1.29, 1.61, 0, directory),
   "map",
-  3.9
+  5
 );
 const modern = group(scene);
 box(
@@ -494,6 +503,21 @@ function lightHall() {
   }
   for (; index < localLights.length; index++) {
     for (const light of localLights[index]) light.intensity = 0;
+  }
+  // Reuse the foyer headlight for the first occupied row in view.
+  if (!flash.intensity && Math.abs(cam.position.x) < 2.6) {
+    const facing = Math.cos(cam.rotation.y);
+    let nearest = Infinity;
+    for (const p of places) {
+      const dz = cam.position.z - p.g.position.z;
+      if (p.progress < 0.25 && dz * facing > 3.6 && Math.abs(dz) < Math.abs(nearest))
+        nearest = dz;
+    }
+    if (Number.isFinite(nearest)) {
+      flash.position.set(0, 2.8, cam.position.z - nearest + Math.sign(nearest) * 2.2);
+      flash.intensity = 12 * T.MathUtils.smoothstep(Math.abs(facing), 0.42, 0.8) *
+        T.MathUtils.smoothstep(Math.abs(nearest), 3.6, 6);
+    }
   }
   tvGlow.intensity = places[5].progress < 0.25 ? 6 : 0;
 }
@@ -1736,8 +1760,17 @@ export const places = shops.map((s) => {
   }
   for (const x of [-2.786, 2.786])
     box(g, x, 1.34, 0.37, 0.095, 2.68, 0.07, "#514844");
+  const bulbs = decal(live, 0, 2.49, 0.25, 5.42, 0.55, lights);
+  const shine = pool(live, 0, 2, 2.04, 2.04, "#ffd689", 0.34, 0.018);
+  shine.material.map = lace;
+  shine.rotation.order = "YXZ";
+  shine.rotation.y = (i % 3) * 0.4;
+  // The print clears the header before it becomes visible. It rides up
+  // with the rail on a reversal, leaving the enamel sign unobstructed.
+  const photo = group(bottom, -2.04, 1.34, 0.075);
+  const people = stage(i);
   return {
-    people: stage(inside, i),
+    bulbs, shine, photo, people,
     motion,
     bottom,
     notice,
@@ -1753,6 +1786,48 @@ export const places = shops.map((s) => {
     progress: 0,
   };
 });
+const prints = photograph(renderer, places.map(p => p.people.pose()));
+for (const [i, p] of places.entries()) {
+  const print = decal(p.photo, 0, 0, 0, 1.05, 1.22, prints[i]);
+  print.material.side = T.FrontSide;
+  p.g.add(p.people.group);
+}
+// Pick the real angled planes first. In the long view the projecting signs
+// can be several shops away from where a ray hits the glass behind them.
+const surfaces = places.flatMap((p,i) =>
+  [p.sign, p.trace, p.emblem, p.otherFace, p.photo.children[0]].map((object,j) => {
+    object.userData = { i, kind: j === 4 ? "print" : "sign" };
+    return object;
+  }));
+export function facadeAt(x: number, y: number) {
+  ray.setFromCamera(new T.Vector2(x, y), cam);
+  for (const {object} of ray.intersectObjects(surfaces, false)) {
+    if (!object.visible || !object.parent!.visible) continue;
+    return object.userData as { i: number, kind: "print" | "sign" };
+  }
+}
+export function directoryAt(x: number, y: number) {
+  ray.setFromCamera(new T.Vector2(x, y), cam);
+  const uv = ray.intersectObject(mapFace, false)[0]?.uv;
+  if (!uv) return -1;
+  const row = Math.floor(((1 - uv.y) * 1000 - 194) / 99);
+  return directoryOrder[row * 2 + Number(uv.x >= 0.5)]?.i ?? -1;
+}
+export function regularAt(x: number, y: number) {
+  ray.setFromCamera(new T.Vector2(x, y), cam);
+  let best = 14;
+  let hit;
+  for (const [i, p] of places.entries()) {
+    const dz = Math.abs(p.g.position.z - cam.position.z);
+    if (p.progress || dz >= best) continue;
+    const person = p.people.notice(ray.ray);
+    if (person >= 0) {
+      hit = {i, person};
+      best = dz;
+    }
+  }
+  return hit;
+}
 for (const [p, ms] of batches) {
   const batch = new T.InstancedMesh(
     cube,
@@ -1781,13 +1856,17 @@ export function draw() {
   lightHall();
   // At an oblique angle the side walls hide the counters. Skip those
   // interiors in the small reflection and the distant ones in the hall.
-  for (const p of places)
-    p.inside.visible =
-      Math.abs(cam.position.z - p.g.position.z) < 7 && p.progress < 1;
+  for (const p of places) {
+    const distance = Math.abs(cam.position.z - p.g.position.z);
+    p.inside.visible = distance < 7 && p.progress < 1;
+    p.people.group.visible = distance < 11 && p.progress < 0.22;
+  }
   reflect(scene, cam);
-  for (const p of places)
-    p.inside.visible =
-      Math.abs(cam.position.z - p.g.position.z) < 14 && p.progress < 1;
+  for (const p of places) {
+    const distance = Math.abs(cam.position.z - p.g.position.z);
+    p.inside.visible = distance < 12 && p.progress < 1;
+    p.people.group.visible = distance < 34 && p.progress < 0.22;
+  }
   renderer.render(scene, cam);
   if (!held.visible) return;
   handCamera.aspect = cam.aspect;
@@ -1828,7 +1907,10 @@ export function animate(
   adult: boolean,
   wound: boolean,
   reduced = false,
-  stamps = 0
+  stamps = 0,
+  dt = 0,
+  row?: number | null,
+  watching = -1
 ) {
   updateTeller(stamps);
   if (
@@ -1842,6 +1924,11 @@ export function animate(
   }
   modern.visible = adult;
   const night = places.reduce((n, p) => n + p.progress, 0) / places.length;
+  logo.material.color.setRGB(1 - night * 0.83, 1 - night * 0.76, 1 - night * 0.51);
+  for (const { i, fir } of garlands) {
+    const off = (places[i].progress + places[i + 1].progress) / 2;
+    fir.material.color.setRGB(1 - off * 0.97, 1 - off * 0.95, 1 - off * 0.84);
+  }
   skylight.color.setRGB(
     1 - 0.68 * night,
     0.89 - 0.41 * night,
@@ -1857,13 +1944,23 @@ export function animate(
   foyer.intensity = 4 - 3.65 * night;
   foyer.color.setRGB(1 - 0.61 * night, 0.7, 0.42 + 0.58 * night);
   flash.intensity = reduced ? 0 : Math.max(0, 1 - Math.abs(t - 2) / 2) * 33;
-  flash.position.x = t * 4 - 8;
+  flash.position.set(t * 4 - 8, 1.6, 7);
   if (!reduced)
     for (let j = 1; j < snow.length; j += 3) snow[j] = (snow[j] + 6.987) % 7;
   flakes.attributes.position.needsUpdate = true;
   places.forEach(
     ({ bottom, gate, emblem, sign, progress, live, inside }, i) => {
-      places[i].people.animate(reduced ? 0 : t, progress, cam.position);
+      const { people, shine, bulbs, photo } = places[i];
+      const gather = row === undefined
+        ? T.MathUtils.smoothstep(Math.abs(cam.position.z - shops[i].z), 2, 6)
+        : Number(row !== null && row !== shops[i].z);
+      people.animate(reduced ? 0 : t, progress, cam.position, reduced ? -1 : dt,
+        gather, !places[i ^ 1].progress, watching);
+      const off = T.MathUtils.smoothstep(progress, 0.18, 0.38);
+      for (const mat of strips.get(i) ?? [])
+        mat.color.setRGB(1 - 0.97 * off, 1 - 0.93 * off, 1 - 0.79 * off);
+      bulbs.material.opacity = (1 - off) * (reduced ? 1 : 0.91 + 0.09 * Math.sin(3.5 * t + i));
+      shine.material.opacity = (1 - off) * (reduced ? 0.35 : 0.35 + 0.04 * Math.sin(t * 2 + i));
       const q = Math.max(0, (progress - 0.34) / 0.66);
       places[i].motion(reduced ? 0 : t, q, adult, wound);
       places[i].otherFace.visible = emblem.visible = q === 0;
@@ -1884,6 +1981,10 @@ export function animate(
         uv.needsUpdate = true;
       }
       bottom.position.y = 2.695 - gate.scale.y;
+      const stuck = T.MathUtils.smoothstep(q, 0.76, 0.96);
+      photo.visible = stuck > 0;
+      photo.scale.setScalar(stuck);
+      photo.rotation.z = (i % 2 ? 1 : -1) * (0.115 + (1 - stuck) * 0.14);
       // The plate rides the slats. Crop its top at the lintel on the way
       // down and back up, even when a transfer is reversed halfway through.
       const plate = places[i].notice;

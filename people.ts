@@ -100,6 +100,7 @@ const regulars = [
 ];
 // Character 12 is Mina. Shop numbers and cast numbers diverge here.
 const customers = [[0], [1], [2], [3], [4], [5, 12], [6], [7], [8], [9], [10], [11], [13], [14]];
+export const names = (i: number) => customers[i].map(id => regulars[id][0]).join(" & ");
 export const recommendation = (id: number) => (id === 12 ? 4 : 0);
 export function observation(id: number) {
   const [name, en, fr] = regulars[id];
@@ -107,17 +108,20 @@ export function observation(id: number) {
 }
 
 const round = new T.SphereGeometry(0.5, 12, 9),
+  distant = new T.SphereGeometry(0.5, 6, 4),
   block = new T.BoxGeometry();
 const navy = "#211c30",
   cream = "#fff1c7";
-export function stage(parent: T.Group, i: number) {
+export function stage(i: number) {
+  const group = new T.Group();
+  let aisle = 0;
   let greeting = -Infinity;
   const figures = new Map<number, T.Group>();
   const actors = customers[i].map((id) => {
     const [x, z, yaw, coat, trim, skin, hair, size] = cast[id];
     const root = new T.Group();
     figures.set(id, root);
-    parent.add(root);
+    group.add(root);
     root.position.set(x, 0.022, z);
     root.rotation.y = yaw;
     root.scale.setScalar(size);
@@ -129,7 +133,9 @@ export function stage(parent: T.Group, i: number) {
     const parts = [round, block].map((geo) => {
       const mesh = new T.InstancedMesh(geo, mat, 96);
       root.add(mesh);
-      mesh.frustumCulled = false;
+      // The instance transforms change on every pose. A fixed local bound
+      // contains the hat, waving arms, paper, booth strip and boots.
+      mesh.boundingSphere = new T.Sphere(new T.Vector3(0, 1.03, 0), 1.37);
       return { mesh, nodes: [] as T.Object3D[] };
     });
     const joint = (p: T.Object3D, x: number, y: number, z: number) => {
@@ -156,49 +162,20 @@ export function stage(parent: T.Group, i: number) {
       nodes.push(n);
       return n;
     };
-    const rig = new T.Group(),
-      seated = i === 9,
-      hip = seated ? 0.95 : 0.79;
-    const body = joint(rig, 0, hip, 0),
+    const rig = new T.Group(), seated = i === 9;
+    const body = joint(rig, 0, 0.79, 0),
       head = joint(body, 0, 0.78, 0);
     const broad = [1, 3, 8, 11, 13].includes(id) ? 0.58 : 0.49;
-    if (!seated) shape(rig, 0, 0.009, 0, 0.79, 0.014, 0.52, "#392634");
-    for (const side of [-1, 1]) {
+    const shadow = shape(rig, 0, 0.009, 0, 0.79, 0.014, 0.52, "#392634");
+    const legs = [-1, 1].map(side => {
       const u = side * 0.139;
-      shape(
-        rig,
-        u,
-        0.11,
-        seated ? 0.44 : 0.055 + u * 0.42,
-        0.225,
-        0.19,
-        0.37,
-        navy
-      );
-      shape(
-        rig,
-        u,
-        0.055,
-        seated ? 0.44 : 0.055 + u * 0.42,
-        0.222,
-        0.064,
-        0.33,
-        "#533536",
-        1
-      );
-      shape(
-        rig,
-        u,
-        0.46,
-        seated ? 0.38 : u * 0.2,
-        0.218,
-        seated ? 0.91 : 0.83,
-        0.24,
-        "#263456",
-        1
-      );
-      if (seated) shape(rig, u, 0.91, 0.2, 0.22, 0.2, 0.56, "#263456", 1);
-    }
+      const foot = joint(rig, u, 0, 0);
+      shape(foot, 0, 0.11, 0.055, 0.225, 0.19, 0.37, navy);
+      shape(foot, 0, 0.055, 0.055, 0.222, 0.064, 0.33, "#533536", 1);
+      const leg = shape(rig, u, 0.46, 0, 0.218, 0.83, 0.24, "#263456", 1);
+      const thigh = seated ? shape(rig, u, 0.91, 0.2, 0.22, 0.2, 0.56, "#263456", 1) : null;
+      return { side, foot, leg, thigh };
+    });
     shape(body, 0, 0.255, 0, broad, 0.68, 0.385, coat);
     for (let j = 0; j < 4; j++)
       shape(
@@ -407,13 +384,44 @@ export function stage(parent: T.Group, i: number) {
       ({ 1: 0.38, 4: 0.26, 5: -0.47, 12: 1.23, 13: -1.31, 14: 1.24 } as Record<number, number>)[
         id
       ] ?? 0;
-    return (time: number, q: number, camera: T.Vector3) => {
+    let glance = 0;
+    return (time: number, q: number, camera: T.Vector3, paired: boolean, studio = false, attention = -1, dt = 0) => {
       const shop = shops[i];
       const step =
         T.MathUtils.smoothstep(camera.x * shop.side, 2.24, 3.13) *
         (1 - T.MathUtils.smoothstep(Math.abs(camera.z - shop.z), 2.5, 3.3));
-      root.position.x = x + sideStep * step;
-      root.position.z = z - (i >= 12 ? 0.52 : id === 12 ? 0.38 : id === 5 ? 0.24 : 0) * step;
+      // Keep both sides of the doorway clear. Each person has a different
+      // mark in the concourse and passes through the opening on the way there.
+      const walk = T.MathUtils.smoothstep(aisle, id === 12 ? 0.12 : 0, 1);
+      const distance = [1.94, 1.34, 1.62, 1.96, 1.26, 1.03, 2.25, 1.31, 1.01, 1.69, 2.03, 1.04, 1.98, 1.39, 1.84][id];
+      const stride = Math.sin(walk * Math.PI);
+      const standing = seated ? T.MathUtils.smoothstep(walk, 0, 0.18) : 1;
+      const turn = T.MathUtils.smoothstep(walk, 0.61, 1);
+      const across = T.MathUtils.smoothstep(walk, 0, 0.36);
+      const cycle = walk * (id % 2 ? 6 : 7) * Math.PI;
+      const atDoor = T.MathUtils.lerp(x, Math.sign(x) * (i === 5 ? 0.51 : 0.34), across);
+      root.position.x = atDoor + sideStep * step + turn * (id === 12 ? 0.04 : id === 5 ? 0.42 : 0.44 * Math.sin(id * 2));
+      root.position.z = T.MathUtils.lerp(z, 3.25 - distance, walk) -
+        (i >= 12 ? 0.52 : id === 12 ? 0.38 : id === 5 ? 0.24 : 0) * step;
+      root.rotation.y = yaw * (1 - across) + turn * shop.side *
+        (id === 12 ? -0.02 : paired ? 0.66 : 1.12);
+      const bounce = stride * Math.abs(Math.cos(cycle)) * 0.048;
+      body.position.y = 0.79 + 0.16 * (1 - standing) + bounce;
+      shadow.scale.y = 0.014 * standing;
+      for (const {side, foot, leg, thigh} of legs) {
+        foot.position.y = Math.max(0, side * Math.cos(cycle)) * stride * 0.14;
+        foot.position.z = 0.38 * (1 - standing) + standing * side * (0.058 + 0.24 * Math.sin(cycle) * stride);
+        leg.position.setY(0.46 + (bounce + foot.position.y) * 0.5);
+        leg.position.z = foot.position.z * (1 - standing * 0.5);
+        leg.scale.y = 0.91 - 0.08 * standing - foot.position.y;
+        leg.rotation.x = -standing * Math.atan2(foot.position.z, 0.78);
+        if (thigh) thigh.scale.z = 0.56 * (1 - standing);
+      }
+      if (studio) {
+        root.position.set(i === 5 ? (id === 5 ? -0.3 : 0.3) : 0, seated ? -0.16 : 0, 0);
+        root.rotation.y = id === 5 ? 0.19 : id === 12 ? -0.23 : 0.28 * Math.sin(id + 2);
+        root.scale.setScalar(i === 5 ? 0.94 : 1);
+      } else root.scale.setScalar(size);
       const near = Math.hypot(
         camera.z - shop.z - root.position.x * shop.side,
         camera.x - shop.side * (3.25 - root.position.z)
@@ -428,6 +436,8 @@ export function stage(parent: T.Group, i: number) {
         T.MathUtils.smoothstep(near, 0.38, 0.77);
       root.visible = alpha > 0;
       if (!root.visible) return;
+      parts[0].mesh.geometry = !studio && near > 11 ? distant : round;
+      mat.emissive.setRGB(0.006 + turn * 0.009, 0.003 + turn * 0.004, 0.006 + turn * 0.005);
       mat.opacity = alpha;
       mat.transparent = alpha < 1;
       const t = time + [2, 1, 3, 0, 2, 1, 2, 1, 0, 1, 2, 3, 1, 0, 2][id];
@@ -446,6 +456,7 @@ export function stage(parent: T.Group, i: number) {
           0.52, 0.04, 0.95, 0.67, 1.27, 0.84, 0.34, 0.25, 0.51, 0.77, 0.61,
           0.59, 0.72, 1.2,
         ][i] * gesture;
+      body.rotation.z = 0;
       body.rotation.x =
         i === 1
           ? 0.23 + 0.08 * gesture
@@ -516,7 +527,28 @@ export function stage(parent: T.Group, i: number) {
       head.rotation.y += hello * (-yaw * 0.88 - head.rotation.y);
       head.rotation.x +=
         hello * (0.11 + 0.15 * Math.sin(age * 8) - head.rotation.x);
-      const blink = Math.sin(t * 1.61 + id) > 0.998;
+      // Partners take turns. Without a reply the person looks up the hall.
+      if (turn) {
+        const reply = paired ? T.MathUtils.smoothstep(shop.side * Math.sin(time * 1.18 + shop.z), -0.1, 0.65) : 0;
+        head.rotation.y += turn * (shop.side * (paired ? 0.62 : 1.34) - root.rotation.y
+          + 0.22 * Math.sin(1.8 * t) - head.rotation.y);
+        head.rotation.x += turn * (0.06 + 0.15 * reply * Math.sin(t * 6) - head.rotation.x);
+        body.rotation.z += 0.055 * turn * reply;
+      }
+      // Respond when someone lingers over a face. Turn only as far as
+      // the neck allows, in the person's local space.
+      glance = dt < 0 || q ? 0 : T.MathUtils.damp(glance, Number(attention === id), 5, dt);
+      if (glance > 0.005) {
+        const toDoor = Math.atan2(shop.side * (camera.z - shop.z) - root.position.x,
+          3.25 - shop.side * camera.x - root.position.z);
+        const turnTo = T.MathUtils.clamp(toDoor - root.rotation.y, -1.21, 1.21);
+        head.rotation.y = T.MathUtils.lerp(head.rotation.y, turnTo, glance);
+        head.rotation.x *= 1 - glance;
+      }
+      if (studio) {
+        head.rotation.set(0.02, -root.rotation.y * 0.85, i === 5 ? (id === 5 ? -0.18 : 0.21) : 0.15 * Math.sin(id * 3.7));
+      }
+      const blink = !studio && Math.sin(t * 1.61 + id) > 0.998;
       eyes.forEach((eye, k) => {
         eye.visible = !blink || k % 2 === 0;
         if (k % 2 === 0) eye.scale.y = blink ? 0.007 : 0.057;
@@ -554,6 +586,13 @@ export function stage(parent: T.Group, i: number) {
           elbow.rotation.x +=
             (1.69 + 0.24 * Math.sin(age * 14) - elbow.rotation.x) * hello;
         }
+        if (studio) {
+          shoulder.rotation.x = active ? 0.61 : 0.08;
+          shoulder.rotation.z = (k ? 1 : -1) * 0.21;
+          elbow.rotation.x = active ? 1.39 : 0.18;
+        } else if (!active && !both) {
+          shoulder.rotation.x += 0.36 * stride * Math.sin(cycle);
+        }
         shoulder.rotation.x *= -1;
         elbow.rotation.x *= -1;
         if (active) {
@@ -564,6 +603,7 @@ export function stage(parent: T.Group, i: number) {
       });
       rig.updateMatrixWorld();
       if (sleeve) {
+        sleeve.visible = !studio;
         sleeve.matrix
           .makeTranslation(0, 0.113, 0.053)
           .premultiply(prop.matrixWorld);
@@ -578,13 +618,24 @@ export function stage(parent: T.Group, i: number) {
   });
   const probe = new T.Vector3();
   return {
-    animate(time: number, q: number, camera: T.Vector3) {
-      for (const act of actors) act(time, q, camera);
+    group,
+    pose() {
+      for (const act of actors) act(1, 0, probe, false, true);
+      return group;
+    },
+    animate(time: number, q: number, camera: T.Vector3, dt: number, gather: number, paired: boolean, attention: number) {
+      if (q || dt < 0) aisle = q ? 0 : gather;
+      else aisle += T.MathUtils.clamp(gather - aisle, -dt * 0.74, dt * 0.63);
+      group.visible = q < 0.22 && Math.abs(camera.z - shops[i].z) < 34;
+      if (!group.visible) return;
+      for (const act of actors) act(time, q, camera, paired, false, attention, dt);
     },
     greet(time: number) {
       greeting = time;
+      if (time === -Infinity) aisle = 0;
     },
     notice(ray: T.Ray) {
+      if (!group.visible) return -1;
       for (const [id, root] of figures) {
         if (!root.visible) continue;
         root.getWorldPosition(probe);

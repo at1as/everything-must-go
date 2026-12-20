@@ -10,6 +10,7 @@ const channels: {
   gain: GainNode;
   pan: StereoPannerNode;
   filter: BiquadFilterNode;
+  audible: boolean;
 }[] = [];
 export function start() {
   if (ac) {
@@ -37,7 +38,7 @@ export function start() {
       pan = ac.createStereoPanner(),
       filter = ac.createBiquadFilter();
     gain.connect(filter).connect(pan).connect(out);
-    channels.push({ gain, pan, filter });
+    channels.push({ gain, pan, filter, audible: false });
   }
   next = ac.currentTime;
 }
@@ -72,6 +73,19 @@ function note(
   src.start(t);
   src.stop(t + len);
 }
+// Two halves of a door chime. One plays here, its answer comes from
+// the other storefront's own bus. A closed shop leaves the rest empty.
+export function welcome(i: number) {
+  if (!ac) return;
+  const base = [64, 69, 62, 67, 60, 64, 57][i >> 1];
+  for (const [k, pitch] of [base, base + 7, base + 12, base + 16].entries()) {
+    const bus = channels[k < 2 ? i : i ^ 1].gain;
+    const delay = [0, 0.14, 0.66, 0.83][k];
+    note(hz(pitch + 12), 1.2, 0.14, delay, "sine", bus);
+    note(hz(pitch + 24) * 1.006, 0.45, 0.027, delay, "sine", bus);
+  }
+}
+
 export function effect(id: string, i = 5) {
   if (!ac) return;
   const d = channels[i].pan;
@@ -200,7 +214,7 @@ export function sound(
   if (!ac) return;
   const t = ac.currentTime;
   out.gain.setTargetAtTime(mute ? 0 : 0.74, t, 0.02);
-  room.gain.setTargetAtTime(clean >= 0 ? 0.01 : 0.07, t, 0.1);
+  room.gain.setTargetAtTime(clean >= 0 || closed.every(Boolean) ? 0.01 : 0.07, t, 0.1);
   shops.forEach(({ side, z: sz, i }, j) => {
     const dx = side * 4 - x,
       dz = sz - z,
@@ -210,18 +224,17 @@ export function sound(
     ch.pan.pan.value =
       (dx * Math.cos(yaw) - dz * Math.sin(yaw)) / Math.max(1, dist);
     ch.filter.frequency.value = Math.abs(dz) > 1.4 ? 520 : 4100;
-    // Silent sources may not process a scheduled fade until their next note.
-    // Latch the bus itself off. The shutter feeds the panner downstream.
-    if (direct || closed[i]) {
-      ch.gain.gain.cancelScheduledValues(0);
-      ch.gain.gain.value = 0;
-    } else {
-      ch.gain.gain.setTargetAtTime(
-        Math.min(1, 2 / (1 + dist)) * (clean >= 0 ? 0.11 : 1),
-        t,
-        0.055
-      );
-    }
+    // A silent or suspended source need not process a scheduled ramp.
+    // Latch both edges, including the switch back from headphones.
+    // Gate sounds feed the panner downstream of this control.
+    const audible = !direct && !closed[i];
+    const level = Math.min(1, 2 / (1 + dist)) * (clean >= 0 ? 0.11 : 1);
+    const gain = ch.gain.gain;
+    if (!audible || !ch.audible) {
+      gain.cancelScheduledValues(0);
+      gain.value = audible ? level : 0;
+    } else gain.setTargetAtTime(level, t, 0.055);
+    ch.audible = audible;
   });
   if (!arcadeLeaving && !closed[1] && t >= phrase) {
     phrase = t + 1.92;
@@ -285,16 +298,19 @@ export function sound(
         note(2100, 0.16, 0.07, delay + 0.08 * j, "noise", channels[8].gain);
     if (k % 4 === 0) note(6400, 2, 0.043, delay, "noise", channels[9].gain);
     if (k === 29) note(1040, 0.68, 0.04, delay, "sine", channels[9].gain);
-    // Short voiced syllables and breath through the local shop bus.
+    // A question on one side of the passage and an answer on the other.
+    // Offset the seven conversations so that a walk never starts a chorus.
     for (const { i } of shops) {
-      if (closed[i] || (beat + 7 * i) % (23 + i) !== 0) continue;
+      const row = i >> 1;
+      if (closed[i] || (beat + row * 11) % (29 + row) !== (i % 2) * 4) continue;
       const bus = channels[i].gain,
         base = 123 + ((i * 41) % 105);
       for (let j = 0; j < 2 + (i % 3); j++) {
         const f = base * (1 + 0.13 * Math.sin(j * 4 + i)),
           start = delay + j * 0.165;
-        note(f, 0.24, 0.044, start, "triangle", bus, f * 0.91);
-        note(f * 3, 0.19, 0.015, start, "sine", bus, f * 2.74);
+        const end = f * (i % 2 ? 0.9 : 1.14);
+        note(f, 0.24, 0.056, start, "triangle", bus, end);
+        note(f * 3, 0.19, 0.018, start, "sine", bus, end * 3);
         note(2550, 0.12, 0.018, start, "noise", bus);
       }
     }

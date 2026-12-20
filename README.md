@@ -6,17 +6,19 @@ You’re standing outside a video store in Montréal. Install Video and watch th
 
 Use desktop Chrome with WebGL2. Choose **EN** or **FR** at the top of the screen, or press **L** at any time. English is the default. The browser remembers the language across both the walk and the story. Switch in place to read the signs, map, products, prices and receipts in either language. Les Galeries du Pin keeps its name, and photos you have already taken stay as you captured them.
 
-**Pour jouer en français**, choisis **FR** en haut de l’écran. Clique sur **Installer Vidéo** pour voir la boutique fermer. Choisis **Désinstaller Vidéo** pour la rouvrir, puis **Entrer** pour parcourir les cassettes. Pour retrouver une autre boutique, ouvre **Téléphone → Désinstaller…** et choisis son appli.
+**Pour jouer en français**, choisis **FR** en haut de l’écran. Clique sur l’enseigne de **Vidéo du Pin** ou sur **Installer Vidéo** pour voir la boutique fermer. Clique sur la photo de Rémi et Mina pour lire leur mot, puis sur **En face** pour retrouver celui de Nadia. Choisis **Désinstaller Vidéo** pour la rouvrir, puis **Entrer** pour parcourir les cassettes. Pour retrouver une autre boutique, ouvre **Téléphone → Désinstaller…** et choisis son appli.
 
-Start with **Install Video**. Watch the two customers, then the play symbol on the marquee. It travels to the phone as the store goes dark and the shutter drops. The notice on each shutter tells you which app took the shop’s place. Try **Next shop** to cross the hall, or **Uninstall Video** to bring the store back. Choose **Go inside** to look around. Click a case, sleeve or counter. **Step outside** takes you back to the sign.
+Click the **Pine Video sign** or **Install Video**. Watch Rémi and Mina, then follow the play symbol into your phone. Click the enamel notice to open Video, or click the dark sign to bring the shop back. The **Uninstall** button does the same thing. **Next shop** takes you across the hall.
 
-Choose **View mall** and click a storefront to walk there. The phone follows the same seven rows as the directory at the entrance. Press **Tab** to see every shop paired with its app. In narrow windows the small phone turns sideways, with the entrance on the right. Hover over a slot to read its destination. An outline is a shop you can walk to. A coloured square opens the app. Choose **Phone → Uninstall…** and pick any app to walk to its old address and reopen the shop. You can leave any combination of shops open.
+**View mall** pulls back to the entrance. Look down the aisle, then try it again with a few shops closed. Click a shop name on the standing directory or a storefront to walk there. At the shop, click the window or **Go inside** to look around. Try a case, sleeve or counter. Inside Pine Video, click Rémi or Mina to see their pick. **Step outside** takes you back to the sign.
 
-Pause the pointer over someone to get to know them. Inside Pine Video, click Rémi or Mina to look at the movie they’re holding. Try bringing a shop back and watch for a greeting.
+**The photographs** are optional. Hover over a regular to get to know them. Click them from outside, or click the photo left on a shutter. Each note has another half across the hall. Try the post office and the bookshop. Listen when you reopen a shop, then try it with the shop opposite closed.
+
+**The phone** follows the same seven rows as the directory. In narrow windows it turns sideways, with the entrance on the right. Hover over a slot to read its destination. An outline takes you to a shop. Tap the current outline to step inside. A coloured square opens the app. Press **Tab** to see all the names. Choose **Phone → Uninstall…** and pick an app to walk to its old address and reopen the shop. You can leave any combination of shops open.
 
 Down by the métro, play Sacha’s demo tape on three stereos at Pine Electronics. Your pick is waiting in Amazon. Across the hall at Maple Market, click the crates to pack a paper bag. Each combination suggests a different supper. Open Amazon Fresh to see the same bag or change what’s in it. The game remembers both choices when you return.
 
-Laisse le pointeur sur une personne pour en apprendre un peu plus sur elle. Chez Vidéo du Pin, clique sur Rémi ou Mina pour examiner la cassette que chacun te propose. Pour changer de boutique, choisis **Voir les Galeries** et clique sur une devanture.
+Laisse le pointeur sur une personne pour en apprendre un peu plus sur elle. Chez Vidéo du Pin, clique sur Rémi ou Mina pour examiner la cassette que chacun te propose. Pour changer de boutique, choisis **Voir les Galeries** et clique sur une devanture ou sur un nom dans le répertoire. De l’extérieur, clique sur un visage ou sur la photo collée à la grille. Essaie la librairie et le bureau de poste.
 
 Près du métro, essaie les trois chaînes stéréo chez Électronique du Pin. Retrouve ton modèle préféré dans Amazon. Au Marché de l’Érable, choisis des pommes, des carottes ou des patates pour le souper. Tu retrouveras ton sac dans Amazon Fresh.
 
@@ -27,6 +29,7 @@ Quand la dernière grille se ferme, choisis une boutique à faire revenir ou res
 | Key | Action |
 | --- | --- |
 | E | Install or uninstall at a storefront, interact inside |
+| P | Read the note at a shop, then switch to the one across the hall |
 | L | Switch between English and Canadian French |
 | N | Walk to the next shop |
 | B | Enter an open shop or step outside |
@@ -34,7 +37,7 @@ Quand la dernière grille se ferme, choisis une boutique à faire revenir ou res
 | Mouse drag or arrow keys | Look around |
 | Tab | Open or lower the phone or the 1998 note |
 | F / R / C | Flip a case, read the large print or revisit a carried tape |
-| Arrow keys, then Enter | Choose a shop or stay when the last shutter closes |
+| Arrow keys, then Enter | Choose on the phone, on a print or at the last shutter |
 | Esc | Back or pause |
 
 Use the menu in the top right for **Friday Night, 1998**, the original story with Jo. You have $15, a movie to rent and a bus to catch. The game sets aside $3.49 for the rental. It has a separate save. Settings include mute, captions, reduced motion, quality and sensitivity.
@@ -68,15 +71,15 @@ Use Node 22.14, npm and an installed copy of Google Chrome.
 
 ```sh
 npm ci
-npm run build -- --outDir dist-pass5
-npm run preview -- --host 127.0.0.1 --port 4174 --strictPort --outDir dist-pass5
+npm run build -- --outDir dist-pass6
+npm run preview -- --host 127.0.0.1 --port 4174 --strictPort --outDir dist-pass6
 ```
 
-Open [the preview](http://127.0.0.1:4174/). For development use `npm run dev -- --host 127.0.0.1`. To make a portable HTML file after building, run `node standalone.mjs dist-pass5` and open `dist-pass5/Everything-Must-Go.html` in Chrome. The browser stores progress separately for each origin. A file opened directly can have its own save.
+Open [the preview](http://127.0.0.1:4174/). For development use `npm run dev -- --host 127.0.0.1`. To make a portable HTML file after building, run `node standalone.mjs dist-pass6` and open `dist-pass6/Everything-Must-Go.html` in Chrome. The browser stores progress separately for each origin. A file opened directly can have its own save.
 
 ## Test
 
-With the preview running, set `export TEST_URL=http://127.0.0.1:4174/` and run `npm test` and `node measure.mjs`. Set `TEST_URL` to use a different preview, including the trailing slash. The browser tests use disposable profiles and write screenshots to `review/pass5/`. After exporting, run the pointer and keyboard checks against the file itself with `TEST_URL="file://$PWD/dist-pass5/Everything-Must-Go.html" node friday-test.mjs`.
+With the preview running, set `export TEST_URL=http://127.0.0.1:4174/` and run `npm test` and `node measure.mjs`. Set `TEST_URL` to use a different preview, including the trailing slash. The browser tests use disposable profiles and write screenshots to `review/pass6/`. After exporting, run the pointer and keyboard checks against the file itself with `TEST_URL="file://$PWD/dist-pass6/Everything-Must-Go.html" node friday-test.mjs` and repeat with `hall-test.mjs`.
 
 ## Credits
 

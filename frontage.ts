@@ -464,3 +464,50 @@ export const winter = translatedArt(400, 570, (c) => {
   c.lineWidth = 15;
   c.strokeRect(0, 0, 400, 570);
 });
+
+// Evergreen cuttings, glass bulbs and a few strands of tinsel along the
+// lintel. The middle hangs lower over the doorway than over the window type.
+export const lights = art(1536, 156, c => {
+  const height = (x: number) => 8 + 39 * Math.sin(Math.PI * x / 1536) ** 12
+    + 10 * Math.sin(3 * Math.PI * x / 1536) ** 2;
+  for (let k = 0; k < 2100; k++) {
+    const x = Math.random() * 1536, y = height(x);
+    c.strokeStyle = ["#071421", "#082722", "#1a4939", "#266048", "#8f995d"][k % 5];
+    c.lineWidth = 1 + Math.random() * 4;
+    c.beginPath();
+    c.moveTo(x, y - 14);
+    c.lineTo(x + Math.cos(x / 29) * 29 + 15 * Math.random(), y + Math.random() * 28);
+    c.stroke();
+  }
+  for (let j = 0; j < 31; j++) {
+    const x = 25 + j * 49.5, y = height(x) + 24;
+    const tint = ["#ffb333", "#ff4832", "#ffe68d", "#44fbc8", "#ff8833", "#ffc443"][j % 6];
+    c.save();
+    c.translate(x, y);
+    c.rotate(0.43 * Math.sin(x));
+    c.fillStyle = "#202428";
+    c.fillRect(-6, -14, 12, 16);
+    c.shadowBlur = 25;
+    c.shadowColor = tint;
+    light(c, 0, 9, 14, tint + "77");
+    c.scale(0.78, 1.3);
+    light(c, 0, 7, 10, tint);
+    light(c, -1, 7, 6, "#fffbd4");
+    c.restore();
+  }
+});
+
+// A circle of light through a punched-paper shade on the polished floor.
+export const lace = art(512, 512, c => {
+  const g = c.createRadialGradient(256, 256, 0, 256, 256, 255);
+  g.addColorStop(0, "#fff2bb6b");
+  g.addColorStop(0.6, "#ffecc54c");
+  g.addColorStop(1, "transparent");
+  c.fillStyle = g;
+  c.fillRect(0, 0, 512, 512);
+  flake(c, 256, 256, 158, "#fff6d5b8");
+  for (let j = 0; j < 24; j++) {
+    const a = Math.PI * j / 12;
+    light(c, 256 + 177 * Math.sin(a), 256 + 177 * Math.cos(a), j % 2 ? 3 : 8, "#ffeabea3");
+  }
+});

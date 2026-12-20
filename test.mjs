@@ -49,7 +49,7 @@ try {
     await tick();
     await p.screenshot({
       animations: "disabled",
-      path: "review/pass5/story/" + n + ".png",
+      path: "review/pass6/story/" + n + ".png",
     });
   };
   const walk = async (k, ms) => {

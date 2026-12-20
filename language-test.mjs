@@ -48,7 +48,7 @@ const lang = async (l) => {
   );
 };
 const shot = async (name) =>
-  p.screenshot({ path: "review/pass5/language-" + name + ".jpg", quality: 84 });
+  p.screenshot({ path: "review/pass6/language-" + name + ".jpg", quality: 84 });
 const text = async (re, where = "aside") =>
   assert.match(await p.locator(where).innerText(), re);
 const save = () => p.evaluate(() => localStorage.pinWalk);

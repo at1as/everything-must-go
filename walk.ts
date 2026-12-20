@@ -1,5 +1,7 @@
 import { activity, appName, language, say, shopName } from "./language";
 import { directoryOrder, shops, tour, type State } from "./data";
+import { portraits } from "./portraits";
+import { names } from "./people";
 import { cam, signPoint } from "./world";
 
 const el = (id: string) => document.getElementById(id)!;
@@ -47,9 +49,10 @@ export function slots(
           (installed ? "installed" : "vacant") +
           '" style="--tint:' +
           color +
-          '"><i>' +
-          mark +
-          "</i>" +
+          '">' +
+          (removing && installed
+            ? '<img alt="" src="' + portraits[i] + '">'
+            : "<i>" + mark + "</i>") +
           (compact
             ? ""
             : "<span>" +
@@ -159,9 +162,14 @@ export function initWalk(s: State) {
   automatic = [];
   arrived = undefined;
   flight = null;
-  flyer.hidden = true;
+  wake.hidden = flyer.hidden = true;
   visited = !!s.apps.length;
   place(overview ? entrance : outside(focus));
+}
+// On a long guided walk let the player pass the groups in the aisle.
+// Only the pair at the chosen stop should head for their counters.
+export function guidedRow() {
+  return staged ? shops[focus]?.z ?? Infinity : undefined;
 }
 export function navigating() {
   return !overview && (!staged || walking());
@@ -226,14 +234,17 @@ export function go(
     const a = points.at(-1) ?? source,
       dz = target.z - a.z;
     if (Math.abs(dz) > 3.4 || (a.z > 6.5 && i >= 0) || (i < 0 && a.z < 8.5)) {
-      const heading = dz > 0 ? Math.PI : 0;
+      // Pull back into the establishing view. Keep the lit shops and
+      // the groups stepping out into the aisle in front of the lens.
+      const heading = i >= 0 && dz > 0 ? Math.PI : 0;
       // The standing directory leaves a narrow passage on the left.
       if (a.z >= 6.5 && a.z <= 8.2 && a.x < -2.25)
         leg({ ...a, z: dz < 0 ? 6.42 : 8.34 }, 0.24);
       const start = points.at(-1) ?? source;
       const z = start.z;
       leg({ x: 0.18, z, yaw: heading, pitch: 0 }, 0.5);
-      leg({ x: 0.18, z: target.z, yaw: heading, pitch: 0 });
+      if (i < 0) leg(target, Math.min(3.2, 1.44 + 0.05 * Math.abs(dz)));
+      else leg({ x: 0.18, z: target.z, yaw: heading, pitch: 0 });
     }
     leg(target);
   }
@@ -294,13 +305,20 @@ export function transfer(i: number, install: boolean, reduced: boolean) {
   flyer.textContent = shop.mark;
   flyer.style.background = shop.color;
 }
+// The small incandescent bulbs follow the symbol, in either direction.
+// Re-evaluate the arc from the live endpoints even on a resize or language flip.
+const wake = document.createElement("div");
+wake.id = "wake";
+wake.hidden = true;
+flyer.before(wake);
+const sparks = Array.from({ length: 14 }, () => wake.appendChild(document.createElement("i")));
 function renderFlight(dt: number) {
   if (!flight) return;
   const { id, install, reduce } = flight;
   const t = (flight.time += dt);
   const slot = pocket.querySelector<HTMLElement>('[data-slot="' + id + '"] i');
   if (!slot || t >= 1.32 || reduce) {
-    flyer.hidden = true;
+    wake.hidden = flyer.hidden = true;
     flight = null;
     slot?.classList.remove("pending");
     return;
@@ -317,7 +335,20 @@ function renderFlight(dt: number) {
     95 * Math.sin(f * Math.PI);
   const scale =
     (76 * (1 - f) + box.width * f + 28 * Math.sin(f * Math.PI)) / 72;
-  flyer.hidden = !start.visible || hud.hidden;
+  wake.hidden = flyer.hidden = !start.visible || hud.hidden;
+  const dx = box.left + box.width / 2 - start.x;
+  const dy = box.top + box.height / 2 - start.y;
+  wake.style.color = shops[id].color;
+  sparks.forEach((dot, k) => {
+    const life = 1 - k / sparks.length;
+    const lag = Math.min(0.46, Math.abs(1 - f) * 1.4, Math.abs(f) * 1.4);
+    const a = f + (install ? -1 : 1) * (1 - life + 0.09) * lag;
+    const px = start.x + dx * a;
+    const py = start.y + dy * a - 95 * Math.sin(Math.PI * a)
+      + (11 + 21 * (1 - life)) * Math.sin(k * 2.3 + f * 7);
+    dot.style.transform = 'translate3d(' + px + 'px,' + py + 'px,0) scale(' + life + ')';
+  });
+  wake.style.opacity = String(Math.min(1, Math.sin(f * Math.PI) * 3));
   flyer.style.transform =
     "translate3d(" +
     x +
@@ -344,7 +375,7 @@ export function drawWalk(
   hud.classList.toggle("quiet", !story && settling());
   hud.inert = shot;
   if (story && !shot) {
-    flyer.hidden = true;
+    wake.hidden = flyer.hidden = true;
     return;
   }
   const ids = language + ":" + s.apps.join(",");
@@ -361,8 +392,7 @@ export function drawWalk(
         "raise"
       );
     status.classList.remove("address");
-    status.textContent =
-      s.apps.length + " / " + shops.length + say(" apps", " applis");
+    status.textContent = say("18:42", "18 h 42");
   }
   renderFlight(mode === "pause" || mode === "new" ? 0 : dt);
   if (hud.hidden || shot) {
@@ -400,8 +430,8 @@ export function drawWalk(
     ? ""
     : first && room < 0
       ? say(
-          "Install an app to close its shop. Uninstall to bring it back.",
-          "Installe une appli pour fermer la boutique. Désinstalle-la pour la rouvrir."
+          "Click the sign to install Video and close the shop.",
+          "Clique sur l’enseigne pour installer Vidéo et fermer la boutique."
         )
       : all
         ? say(
@@ -410,8 +440,8 @@ export function drawWalk(
           )
         : overview
           ? say(
-              "Click a storefront or choose a shop on the phone.",
-              "Clique sur une devanture ou choisis une boutique sur le téléphone."
+              "Click a storefront, a face or a name on the directory.",
+              "Clique sur une devanture, un visage ou un nom du répertoire."
             )
           : room >= 0
             ? say(
@@ -420,21 +450,16 @@ export function drawWalk(
               )
             : closed && shop && !busy.has(id)
               ? say(
-                  "Uninstall " +
-                    appName(id) +
-                    " to bring back " +
-                    shopName(shop.i) +
-                    ".",
-                  "Désinstalle " +
-                    appName(id) +
-                    (id === 13 ? " pour retrouver le " : " pour retrouver ") +
-                    shopName(shop.i) +
-                    "."
-                )
-              : say(
-                  "WASD walk　 ·　 Drag to look　 ·　 Tab phone",
-                  "WASD pour marcher　 ·　 Souris pour regarder　 ·　 Tab pour le téléphone"
-                );
+                  "Click the photo to read the note. Uninstall to bring back ",
+                  "Clique sur la photo pour lire le mot. Désinstalle l’appli pour faire revenir "
+                ) + names(id) + "."
+              : shop && staged
+                ? say("Click the sign to install. Click the window to go inside.",
+                    "Clique sur l’enseigne pour installer l’appli ou sur la vitrine pour entrer.")
+                : say(
+                    "WASD walk　 ·　 Drag to look　 ·　 Tab phone",
+                    "WASD pour marcher　 ·　 Souris pour regarder　 ·　 Tab pour le téléphone"
+                  );
   for (const slot of pocket.querySelectorAll<HTMLElement>("[data-slot]"))
     slot.classList.toggle("here", Number(slot.dataset.slot) === id);
   if (moving) {
@@ -507,17 +532,18 @@ export function drawWalk(
     ?.setAttribute("aria-label", say("Previous shop", "Boutique précédente"));
 }
 export function listenWalk(act: (a: string) => void) {
-  let count = "";
+
   pocket.onpointerover = (e) => {
     const slot = (e.target as HTMLElement).closest("button[data-slot]");
     if (slot) {
-      count = status.textContent!;
-      status.textContent = slot.getAttribute("aria-label");
+      status.textContent = slot.matches(".vacant.here")
+        ? say("Go inside", "Entrer") + " · " + shopName(Number(slot.getAttribute("data-slot")))
+        : slot.getAttribute("aria-label");
       status.classList.add("address");
     }
   };
   pocket.onpointerout = () => {
-    if (status.classList.contains("address")) status.textContent = count;
+    status.textContent = say("18:42", "18 h 42");
     status.classList.remove("address");
   };
   hud.onclick = el("top").onclick = (e) => {
