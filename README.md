@@ -1,6 +1,6 @@
 # Everything Must Go
 
-You’re standing outside a video store in Montréal. Install Video and watch the first of fourteen shops close. How much of Les Galeries du Pin belongs on your phone?
+You’re standing outside a video store in Montréal. Install Video and watch the first of sixteen shops close. How much of Les Galeries du Pin belongs on your phone?
 
 ## Play
 
@@ -14,15 +14,19 @@ Click the **Pine Video sign** or **Install Video**. Watch Rémi and Mina, then f
 
 **The photographs** are optional. Hover over a regular to get to know them. Click them from outside, or click the photo left on a shutter. Each note has another half across the hall. Try the post office and the bookshop. Listen when you reopen a shop, then try it with the shop opposite closed.
 
-**The phone** follows the same seven rows as the directory. In narrow windows it turns sideways, with the entrance on the right. Hover over a slot to read its destination. An outline takes you to a shop. Tap the current outline to step inside. A coloured square opens the app. Press **Tab** to see all the names. Choose **Phone → Uninstall…** and pick an app to walk to its old address and reopen the shop. You can leave any combination of shops open.
+**The phone** follows the same eight rows as the directory. In narrow windows it turns sideways, with the entrance on the right. Hover over a slot to read its destination. An outline takes you to a shop. Tap the current outline to step inside. A coloured square opens the app. Press **Tab** to see all the names. Choose **Phone → Uninstall…** and pick an app to walk to its old address and reopen the shop. You can leave any combination of shops open.
+
+**At Starlight Cinema** choose a seat for *Snow Express*. Play a few seconds, leave, then install Netflix. Open it to finish the same short. Across the aisle at Velvet Clothing, click a coat and see Inès model it. Her new colour follows her back into the hall. Install SHEIN to save your favourite.
 
 Down by the métro, play Sacha’s demo tape on three stereos at Pine Electronics. Your pick is waiting in Amazon. Across the hall at Maple Market, click the crates to pack a paper bag. Each combination suggests a different supper. Open Amazon Fresh to see the same bag or change what’s in it. The game remembers both choices when you return.
 
 Laisse le pointeur sur une personne pour en apprendre un peu plus sur elle. Chez Vidéo du Pin, clique sur Rémi ou Mina pour examiner la cassette que chacun te propose. Pour changer de boutique, choisis **Voir les Galeries** et clique sur une devanture ou sur un nom dans le répertoire. De l’extérieur, clique sur un visage ou sur la photo collée à la grille. Essaie la librairie et le bureau de poste.
 
+Au **Cinéma Étoile**, choisis ta place pour *L’Express des neiges*. Lance le film, sors de la salle et installe Netflix pour voir la suite. En face, chez **Mode Velours**, choisis un manteau pour Inès. Retrouve-le dans SHEIN et ajoute-le à tes favoris.
+
 Près du métro, essaie les trois chaînes stéréo chez Électronique du Pin. Retrouve ton modèle préféré dans Amazon. Au Marché de l’Érable, choisis des pommes, des carottes ou des patates pour le souper. Tu retrouveras ton sac dans Amazon Fresh.
 
-After the last shutter closes, take a moment in the empty hall. Choose one of the fourteen names to reopen just that shop. You can also stay in the empty hall. Choose **Bring a shop back** at the entrance or **View mall** to return to the question.
+After the last shutter closes, take a moment in the empty hall. Choose one of the sixteen names to reopen just that shop. You can also stay in the empty hall. Choose **Bring a shop back** at the entrance or **View mall** to return to the question.
 
 Quand la dernière grille se ferme, choisis une boutique à faire revenir ou reste dans les Galeries vides. Pour retrouver la question, choisis **Voir les Galeries**.
 
@@ -60,6 +64,8 @@ Use the menu in the top right for **Friday Night, 1998**, the original story wit
 | Pine Bank | Caisse du Pin | Mobile Banking | Pull a ticket and stamp your passbook, then claim a bonus on the phone |
 | Pine Electronics | Électronique du Pin | Amazon | Compare the sound of three stereos and take one home |
 | Maple Market | Marché de l’Érable | Amazon Fresh | Fill a bag from the crates and have it delivered |
+| Starlight Cinema | Cinéma Étoile | Netflix | Choose a seat and finish *Snow Express* on your phone |
+| Velvet Clothing | Mode Velours | SHEIN | Try three coats on Inès and save a favourite |
 
 At North Pixel Games, each box opens a different puzzle. Click a window to switch it and its immediate neighbours above, below and on either side. The best move count follows you between the demo and the phone. The bank keeps a separate snow fund. Its 25¢ bonuses never touch the rental budget.
 
@@ -71,16 +77,16 @@ Use Node 22.14, npm and an installed copy of Google Chrome.
 
 ```sh
 npm ci
-npm run build -- --outDir dist-pass6
-npm run preview -- --host 127.0.0.1 --port 4174 --strictPort --outDir dist-pass6
+npm run build -- --outDir dist-pass7
+npm run preview -- --host 127.0.0.1 --port 4174 --strictPort --outDir dist-pass7
 ```
 
-Open [the preview](http://127.0.0.1:4174/). For development use `npm run dev -- --host 127.0.0.1`. To make a portable HTML file after building, run `node standalone.mjs dist-pass6` and open `dist-pass6/Everything-Must-Go.html` in Chrome. The browser stores progress separately for each origin. A file opened directly can have its own save.
+Open [the preview](http://127.0.0.1:4174/). For development use `npm run dev -- --host 127.0.0.1`. To make a portable HTML file after building, run `node standalone.mjs dist-pass7` and open `dist-pass7/Everything-Must-Go.html` in Chrome. The browser stores progress separately for each origin. A file opened directly can have its own save.
 
 ## Test
 
-With the preview running, set `export TEST_URL=http://127.0.0.1:4174/` and run `npm test` and `node measure.mjs`. Set `TEST_URL` to use a different preview, including the trailing slash. The browser tests use disposable profiles and write screenshots to `review/pass6/`. After exporting, run the pointer and keyboard checks against the file itself with `TEST_URL="file://$PWD/dist-pass6/Everything-Must-Go.html" node friday-test.mjs` and repeat with `hall-test.mjs`.
+With the preview running, set `export TEST_URL=http://127.0.0.1:4174/` and run `npm test` and `node measure.mjs`. Set `TEST_URL` to use a different preview, including the trailing slash. The browser tests use disposable profiles and write screenshots to `review/pass7/`. After exporting, run the pointer and keyboard checks against the file itself with `TEST_URL="file://$PWD/dist-pass7/Everything-Must-Go.html" node friday-test.mjs` and repeat with `hall-test.mjs`.
 
 ## Credits
 
-Three.js is bundled under the [MIT licence](public/THREE-LICENSE.txt). Vite, TypeScript, type declarations and Playwright are development and test tools. Drawings, texture generation, music and sounds are original to this project. Fonts come from the browser. Uber Eats, Amazon and Amazon Fresh appear as plain text in fictional apps. The game has no connection to these services.
+Three.js is bundled under the [MIT licence](public/THREE-LICENSE.txt). Vite, TypeScript, type declarations and Playwright are development and test tools. Drawings, texture generation, music and sounds are original to this project. Fonts come from the browser. Uber Eats, Amazon, Amazon Fresh, Netflix and SHEIN appear as plain text in fictional apps. The game has no connection to these services.

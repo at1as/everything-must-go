@@ -2,6 +2,7 @@ import * as T from "three";
 import { covers } from "./art";
 import { jackets } from "./nord";
 import { say } from "./language";
+import { coats } from "./snow";
 import { shops } from "./data";
 
 // Local stage marks, facing, coat, trim, complexion, hair, stature.
@@ -22,6 +23,8 @@ const cast: [number, number, number, string, string, string, string, number][] =
     [0.32, -1.67, -0.7, "#cf3846", "#fff0bd", "#b16544", "#301927", 0.94],
     [-0.57, -1.57, 0.5, "#bc317c", "#71f5de", "#8e482e", "#20192a", 1],
     [0.63, -1.48, -0.6, "#205c86", "#ffc037", "#fab17a", "#d6c0a1", 0.96],
+    [-0.72, -1.51, 0.52, "#21497c", "#ffbc42", "#ae6242", "#311832", 1.04],
+    [0.69, -1.47, -0.59, "#ae2540", "#ffe8bd", "#ffbb80", "#3d212f", 0.97],
   ];
 // A small observation for each regular, including the two sides of the
 // argument at the video store. These never intercept a click or a key.
@@ -97,9 +100,11 @@ const regulars = [
     "She can tell a McIntosh by the smell alone.",
     "Elle reconnaît une McIntosh juste à l’odeur.",
   ],
+  ["Félix", "He’s carrying two tickets and one big popcorn.", "Il a deux billets et un gros maïs soufflé."],
+  ["Inès", "She sews a little star inside every pocket.", "Elle coud une petite étoile dans chaque poche."],
 ];
 // Character 12 is Mina. Shop numbers and cast numbers diverge here.
-const customers = [[0], [1], [2], [3], [4], [5, 12], [6], [7], [8], [9], [10], [11], [13], [14]];
+const customers = [[0], [1], [2], [3], [4], [5, 12], [6], [7], [8], [9], [10], [11], [13], [14], [15], [16]];
 export const names = (i: number) => customers[i].map(id => regulars[id][0]).join(" & ");
 export const recommendation = (id: number) => (id === 12 ? 4 : 0);
 export function observation(id: number) {
@@ -114,6 +119,7 @@ const navy = "#211c30",
   cream = "#fff1c7";
 export function stage(i: number) {
   const group = new T.Group();
+  const fabric: [T.InstancedMesh, number, boolean][] = [];
   let aisle = 0;
   let greeting = -Infinity;
   const figures = new Map<number, T.Group>();
@@ -158,6 +164,7 @@ export function stage(i: number) {
       const n = joint(p, x, y, z);
       n.scale.set(w, h, d);
       const { mesh, nodes } = parts[square];
+      if (i === 15 && (col === coat || col === trim)) fabric.push([mesh, nodes.length, col === trim]);
       mesh.setColorAt(nodes.length, new T.Color(col));
       nodes.push(n);
       return n;
@@ -243,7 +250,7 @@ export function stage(i: number) {
         hair,
         1
       ).rotation.z = side * 0.16;
-      if ([3, 6, 8, 14].includes(id)) {
+      if ([3, 6, 8, 14, 15].includes(id)) {
         shape(head, side * 0.091, 0, 0.206, 0.149, 0.135, 0.027, navy);
         shape(head, side * 0.091, 0, 0.22, 0.116, 0.102, 0.019, "#82acb0");
       }
@@ -261,7 +268,7 @@ export function stage(i: number) {
         0.013,
         "#732a31"
       ).rotation.z = side * 0.54;
-    if ([0, 4, 12, 14].includes(id)) {
+    if ([0, 4, 12, 14, 16].includes(id)) {
       for (let k = 0; k < 12; k++)
         shape(
           head,
@@ -311,6 +318,18 @@ export function stage(i: number) {
       item(0, 0.225, 0, 0.084, 0.048, 0.066, trim);
       shape(body, -0.19, 0.32, 0.421, 0.27, 0.135, 0.24, "#ed4532");
       shape(body, -0.19, 0.38, 0.421, 0.28, 0.05, 0.25, cream);
+    } else if (i === 14) {
+      item(0, 0.091, 0, 0.24, 0.248, 0.203, "#c92f3c");
+      for (let j = -2; j <= 2; j++)
+        item(j * 0.048, 0.091, 0.104, 0.022, 0.246, 0.01, cream);
+      for (let j = 0; j < 11; j++)
+        shape(prop, (j % 4 - 1.5) * 0.056, 0.22 + 0.023 * Math.sin(j * 2),
+          (Math.floor(j / 4) - 1) * 0.064, 0.084, 0.08, 0.079, j % 2 ? cream : trim);
+    } else if (i === 15) {
+      item(0, 0.01, 0, 0.33, 0.26, 0.14, "#fdc7dc");
+      item(0, 0.06, 0.075, 0.33, 0.032, 0.01, "#8c274e");
+      for (const side of [-1,1]) item(side * 0.084, 0.16, 0, 0.014, 0.12, 0.015, cream);
+      item(0, 0.22, 0, 0.182, 0.017, 0.016, cream);
     } else if (i === 13) {
       shape(prop, 0, 0.101, 0, 0.19, 0.166, 0.18, "#e42d25");
       item(0, 0.193, 0, 0.012, 0.054, 0.012, "#4b271b");
@@ -381,7 +400,7 @@ export function stage(i: number) {
     // Leave a clear line to the tapes, albums and joystick as the player approaches.
     // Moving past a display should never dismiss the whole vignette.
     const sideStep =
-      ({ 1: 0.38, 4: 0.26, 5: -0.47, 12: 1.23, 13: -1.31, 14: 1.24 } as Record<number, number>)[
+      ({ 1: 0.38, 4: 0.26, 5: -0.47, 12: 1.23, 13: -1.31, 14: 1.24, 15: -1.36, 16: 1.41 } as Record<number, number>)[
         id
       ] ?? 0;
     let glance = 0;
@@ -393,7 +412,7 @@ export function stage(i: number) {
       // Keep both sides of the doorway clear. Each person has a different
       // mark in the concourse and passes through the opening on the way there.
       const walk = T.MathUtils.smoothstep(aisle, id === 12 ? 0.12 : 0, 1);
-      const distance = [1.94, 1.34, 1.62, 1.96, 1.26, 1.03, 2.25, 1.31, 1.01, 1.69, 2.03, 1.04, 1.98, 1.39, 1.84][id];
+      const distance = [1.94, 1.34, 1.62, 1.96, 1.26, 1.03, 2.25, 1.31, 1.01, 1.69, 2.03, 1.04, 1.98, 1.39, 1.84, 1.55, 1.24][id];
       const stride = Math.sin(walk * Math.PI);
       const standing = seated ? T.MathUtils.smoothstep(walk, 0, 0.18) : 1;
       const turn = T.MathUtils.smoothstep(walk, 0.61, 1);
@@ -440,7 +459,7 @@ export function stage(i: number) {
       mat.emissive.setRGB(0.006 + turn * 0.009, 0.003 + turn * 0.004, 0.006 + turn * 0.005);
       mat.opacity = alpha;
       mat.transparent = alpha < 1;
-      const t = time + [2, 1, 3, 0, 2, 1, 2, 1, 0, 1, 2, 3, 1, 0, 2][id];
+      const t = time + [2, 1, 3, 0, 2, 1, 2, 1, 0, 1, 2, 3, 1, 0, 2, 3, 1][id];
       const pulse = (period: number, phase = 0) =>
         T.MathUtils.smoothstep(
           Math.sin((t * 6.283) / period + phase),
@@ -448,13 +467,13 @@ export function stage(i: number) {
           0.87
         );
       const gesture = pulse(
-        [7, 2, 4, 5, 6, 5, 8, 4, 6, 4, 5, 6, 5, 3, 6][id],
+        [7, 2, 4, 5, 6, 5, 8, 4, 6, 4, 5, 6, 5, 3, 6, 5, 7][id],
         id === 12 ? Math.PI : 0
       );
       const lift =
         [
           0.52, 0.04, 0.95, 0.67, 1.27, 0.84, 0.34, 0.25, 0.51, 0.77, 0.61,
-          0.59, 0.72, 1.2,
+          0.59, 0.72, 1.2, 0.49, 0.18,
         ][i] * gesture;
       body.rotation.z = 0;
       body.rotation.x =
@@ -513,6 +532,14 @@ export function stage(i: number) {
         case 12:
           head.rotation.x = 0.14 + 0.13 * Math.sin(t * 8);
           body.rotation.z = 0.077 * Math.sin(t * 4);
+          break;
+        case 14:
+          head.rotation.x = -0.08 + 0.29 * gesture;
+          head.rotation.y = 0.25 * Math.sin(0.61*t);
+          break;
+        case 15:
+          head.rotation.y = -0.4 * gesture;
+          body.rotation.y = 0.23 * gesture;
           break;
         case 13:
           head.rotation.x = 0.32 - 0.21 * gesture;
@@ -619,6 +646,13 @@ export function stage(i: number) {
   const probe = new T.Vector3();
   return {
     group,
+    wear(j: number) {
+      const {color, trim} = coats[j];
+      for (const [mesh, slot, edging] of fabric) {
+        mesh.setColorAt(slot, new T.Color(edging ? trim : color));
+        mesh.instanceColor!.needsUpdate = true;
+      }
+    },
     pose() {
       for (const act of actors) act(1, 0, probe, false, true);
       return group;

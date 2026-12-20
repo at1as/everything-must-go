@@ -118,6 +118,7 @@ function grain(c: C, n: number) {
   }
   c.drawImage(layer, 0, 0);
 }
+export const directoryPitch = 696 / (directoryOrder.length / 2);
 export const directory = translatedArt(800, 1000, (c) => {
   c.fillStyle = "#f2e6c7";
   c.fillRect(0, 0, 800, 1000);
@@ -125,12 +126,12 @@ export const directory = translatedArt(800, 1000, (c) => {
   print(c, say("↑   SUBWAY   ↑", "↑   MÉTRO   ↑"), 400, 179, 34, "#373339");
   for (const [i, s] of directoryOrder.entries()) {
     const x = 205 + 390 * (s.i % 2),
-      y = 198 + 99 * Math.floor(i / 2);
+      y = 198 + directoryPitch * Math.floor(i / 2);
     c.fillStyle = "#343338";
-    c.fillRect(x - 175, y, 350, 91);
-    print(c, s.mark, x - 139, y + 58, 43, s.color, "Arial", 57);
-    print(c, shopName(s.i), x + 29, y + 39, 31, "ivory", "Arial", 267);
-    print(c, appName(s.i), x + 29, y + 73, 26, s.color, "Arial", 267);
+    c.fillRect(x - 175, y, 350, directoryPitch - 6);
+    print(c, s.mark, x - 139, y + 54, 43, s.color, "Arial", 57);
+    print(c, shopName(s.i), x + 29, y + 35, 31, "ivory", "Arial", 267);
+    print(c, appName(s.i), x + 29, y + 66, 26, s.color, "Arial", 267);
   }
   print(
     c,

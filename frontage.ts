@@ -40,13 +40,15 @@ export function fascia(i: number) {
     "#07483e",
     "#2c317a",
     "#095340",
+    "#890d28",
+    "#632049",
   ];
   let detached = false,
     offset = 0;
   const paint = (c: Brush) => {
     c.reset();
     const base = grounds[i],
-      type = [2, 5, 9].includes(i) ? "#fff3bf" : color;
+      type = [2, 5, 9, 14].includes(i) ? "#fff3bf" : color;
     gradient(c, [base, base, "#171324"]);
     gradient(c, ["#14081863", "#ffbb5b14", "#fff6da0a", "#14081863"], false);
     if (i === 12) {
@@ -62,7 +64,7 @@ export function fascia(i: number) {
           c.fillRect(x * 12, y * 12, 10, 10);
         }
     }
-    const marquee = i === 5 || i === 9;
+    const marquee = i === 5 || i === 9 || i === 14;
     for (const y of [9, 147]) {
       c.fillStyle = type;
       c.fillRect(10, y - 1, 1004, 2);
@@ -85,7 +87,7 @@ export function fascia(i: number) {
         for (const x of [13, 1011 - w]) c.fillRect(x, 75 + k * 11, w, 5);
       }
     }
-    const serif = [0, 4, 6, 8, 9, 11, 13].includes(i);
+    const serif = [0, 4, 6, 8, 9, 11, 13, 14, 15].includes(i);
     const font = i === 10 ? "monospace" : serif ? "Georgia" : "Arial";
     const text = mark + "  " + shopName(i);
     c.textAlign = "center";

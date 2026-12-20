@@ -37,6 +37,8 @@ export const shops = [
   ],
   ["Pine Electronics", "Électronique du Pin", "ϟ", "#6bf0ea", "Amazon", "stereo", "hifi"],
   ["Maple Market", "Marché de l’Érable", "♧", "#c6eb77", "Amazon Fresh", "scale", "produce"],
+  ["Starlight Cinema", "Cinéma Étoile", "N", "#ff696b", "Netflix", "projector", "cinema"],
+  ["Velvet Clothing", "Mode Velours", "S", "#ffcee8", "SHEIN", "hanger", "fitting"],
 ].map(([nameEn, nameFr, mark, color, app, sound, action], i) => ({
   nameEn,
   nameFr,
@@ -53,7 +55,7 @@ export const shops = [
 export const directoryOrder = [...shops].sort(
   (a, b) => a.z - b.z || a.side - b.side
 );
-export const tour = [5, 4, 2, 3, 1, 0, 6, 7, 9, 8, 10, 11, 13, 12];
+export const tour = [5, 4, 2, 3, 1, 0, 6, 7, 9, 8, 10, 11, 13, 12, 14, 15];
 export const farEnd = directoryOrder[0].z - 2.8;
 export const experiences = [
   "Plan a trip",
@@ -70,6 +72,8 @@ export const experiences = [
   "Take a number",
   "Try the stereos",
   "Pack a bag for supper",
+  "Choose a cinema seat",
+  "Try on a coat",
 ];
 export const tracks = ["Rue des Pins", "Taxi de nuit", "Décembre en juin"];
 export const films = [
@@ -153,6 +157,7 @@ export const films = [
   a: String(a),
   b: String(b),
 }));
+export const filmFrames = 12 * 12; // twelve seconds of film at 12 fps
 export const fresh = () => ({
   version: 1,
   book: 0,
@@ -190,6 +195,10 @@ export const fresh = () => ({
   homeStereo: -1,
   bag: 0,
   deliveredBag: 0,
+  seat: -1,
+  coat: 0,
+  savedCoat: -1,
+  filmFrame: 0,
 });
 export type State = ReturnType<typeof fresh>;
 export const walkSave = () => ({ ...fresh(), adult: true });
@@ -223,6 +232,9 @@ export function restore(raw: string, walk = false) {
       for (const k of [
         "stereo",
         "homeStereo",
+        "seat",
+        "coat",
+        "savedCoat",
         "game",
         "dish",
         "book",
@@ -238,6 +250,8 @@ export function restore(raw: string, walk = false) {
         if (!Number.isInteger(result[k]) || result[k] < first || result[k] > 2)
           result[k] = first;
       }
+      if (!Number.isInteger(result.filmFrame) || result.filmFrame < 0 || result.filmFrame > filmFrames)
+        result.filmFrame = 0;
       // Each bit represents one crate, independent of the other two.
       for (const k of ["bag", "deliveredBag"] as const)
         if (!Number.isInteger(result[k]) || result[k] < 0 || result[k] > 7)

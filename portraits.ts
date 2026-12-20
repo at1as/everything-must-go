@@ -34,6 +34,10 @@ const notes = [
     "Odette, elle a enregistré son premier spectacle au marché. Écoute bien. C’est ta caisse qui marque le rythme."],
   ["Sacha, tell your sister she can play here Friday. I’ll move the apples.",
     "Sacha, dis à ta sœur qu’elle peut jouer ici vendredi. Je vais déplacer les pommes."],
+  ["Inès, I saved you the seat beside mine. Leave your coat on it till you finish closing up.",
+    "Inès, je t’ai gardé la place à côté de moi. Laisse ton manteau dessus le temps de fermer."],
+  ["Félix, check the inside pocket. I found our ticket stubs from the night we met.",
+    "Félix, fouille dans la poche intérieure. J’ai retrouvé nos billets du soir où on s’est rencontrés."],
 ];
 export const inscription = (i: number) => say(notes[i][0], notes[i][1]);
 

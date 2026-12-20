@@ -48,7 +48,7 @@ const lang = async (l) => {
   );
 };
 const shot = async (name) =>
-  p.screenshot({ path: "review/pass6/language-" + name + ".jpg", quality: 84 });
+  p.screenshot({ path: "review/pass7/language-" + name + ".jpg", quality: 84 });
 const text = async (re, where = "aside") =>
   assert.match(await p.locator(where).innerText(), re);
 const save = () => p.evaluate(() => localStorage.pinWalk);
@@ -68,6 +68,8 @@ const names = {
     "Pine Bank",
     "Pine Electronics",
     "Maple Market",
+    "Starlight Cinema",
+    "Velvet Clothing",
   ],
   fr: [
     "Voyages Atlas",
@@ -84,13 +86,15 @@ const names = {
     "Caisse du Pin",
     "Électronique du Pin",
     "Marché de l’Érable",
+    "Cinéma Étoile",
+    "Mode Velours",
   ],
 };
 const apps = {
   en: ["Maps", "Games", "Camera", "Clock", "Music", "Video", "Books", "Email",
-    "News", "Uber Eats", "App Store", "Mobile Banking", "Amazon", "Amazon Fresh"],
+    "News", "Uber Eats", "App Store", "Mobile Banking", "Amazon", "Amazon Fresh", "Netflix", "SHEIN"],
   fr: ["Plans", "Jeux", "Appareil photo", "Horloge", "Musique", "Vidéo", "Livres",
-    "Courriel", "Actualités", "Uber Eats", "App Store", "Banque mobile", "Amazon", "Amazon Fresh"],
+    "Courriel", "Actualités", "Uber Eats", "App Store", "Banque mobile", "Amazon", "Amazon Fresh", "Netflix", "SHEIN"],
 };
 async function checkPrint(lang) {
   const labels = await p.evaluate(() => window.printed.splice(0));
@@ -99,7 +103,7 @@ async function checkPrint(lang) {
   const plates = labels.filter(([w]) => w === 640).map(([, text]) => text);
   const closed = lang === "en" ? "CLOSED" : "FERMÉ";
   const by = lang === "en" ? "REPLACED BY" : "REMPLACÉ PAR";
-  assert.equal(plates.filter((t) => t === closed).length, 14);
+  assert.equal(plates.filter((t) => t === closed).length, 16);
   for (const [i, name] of names[lang].entries()) {
     const app = apps[lang][i];
     assert(has(800, app), "Directory app " + app);
@@ -115,13 +119,16 @@ async function checkPrint(lang) {
       await p
         .locator('#pocket [data-slot="' + i + '"]')
         .getAttribute("aria-label"),
-      (lang === "en" ? "Walk to " : i === 13 ? "Aller au " : i === 12 ? "Aller chez " : "Aller à ") + name
+      (lang === "en" ? "Walk to " : (i === 13 || i === 14) ? "Aller au " : (i === 12 || i === 15) ? "Aller chez " : "Aller à ") + name
     );
   }
   for (const [width, en, fr] of [
     [1024, "TAPE RETURN", "CHUTE À VIDÉOS"],
     [400, "WINTER   •   1998", "HIVER   •   1998"],
     [384, "▶ PLAY", "▶ LECTURE"],
+    [512, "BOX OFFICE", "BILLETTERIE"],
+    [512, "WINTER   COLLECTION", "COLLECTION   D’HIVER"],
+    [512, "Spruce", "Épinette"],
     [512, "HI-FI SALE", "SOLDE STÉRÉO"],
     [512, "FRESH BREAD", "PAIN FRAIS"],
     [512, "Apples  79¢/lb", "Pommes  79 ¢/lb"],
@@ -263,6 +270,14 @@ try {
         await lang("fr");
         await click("credit");
         await text(/0,25/);
+      } else if (i === 14 || i === 15) {
+        await click(i === 14 ? "seat1" : "coat1");
+        const selection = await save();
+        await text(i === 14 ? /L’Express des neiges/ : /molleton/);
+        await lang("en");
+        await text(i === 14 ? /Snow Express/ : /Fleece/);
+        await lang("fr");
+        assert.equal(await save(), selection);
       } else {
         await click(i === 12 ? "listen1" : "crate1");
         const selected = await save();
@@ -312,6 +327,12 @@ try {
     }
     await click("app" + i, "#pocket");
     await text(new RegExp("Désinstaller " + app));
+    if (i === 14 || i === 15) {
+      await text(i === 14 ? /Ta place au cinéma Étoile · D7/ : /molleton/);
+      await lang("en");
+      await text(i === 14 ? /Your seat at Starlight · D7/ : /Fleece/);
+      await lang("fr");
+    }
     if (i === 12 || i === 13) {
       await text(i === 12 ? /Duo 90/ : /Carottes glacées/);
       await click(i === 12 ? "takeHome" : "deliverBag");

@@ -40,7 +40,7 @@ const state = () =>
 const screen = async (name) => {
   await page.mouse.move(1, 1);
   await page.screenshot({
-    path: "review/pass6/" + name + ".jpg",
+    path: "review/pass7/" + name + ".jpg",
     quality: 86,
     animations: "disabled",
   });
@@ -70,9 +70,39 @@ const apps = [
   "Mobile Banking",
   "Amazon",
   "Amazon Fresh",
+  "Netflix",
+  "SHEIN",
 ];
-const tour = [5, 4, 2, 3, 1, 0, 6, 7, 9, 8, 10, 11, 13, 12];
+const tour = [5, 4, 2, 3, 1, 0, 6, 7, 9, 8, 10, 11, 13, 12, 14, 15];
 const chapter = async (i, app) => {
+  if (i === 14) {
+    if (!app) {
+      await click("seat1");
+      await click("filmPlay");
+      await tick(4350);
+      await click("filmPlay");
+    }
+    const { seat, filmFrame } = await state();
+    assert.equal(seat, 1);
+    assert(filmFrame > 43 && filmFrame < 70);
+    assert.match(await page.locator("aside").innerText(), /D7/);
+    assert.equal(Number(await page.locator("#screening + progress").getAttribute("value")),filmFrame);
+    if (app) {
+      await click("filmPlay");
+      await tick(1950);
+      await click("filmPlay");
+      assert((await state()).filmFrame > filmFrame);
+    }
+  }
+  if (i === 15) {
+    if (!app) await click("coat2");
+    assert.equal((await state()).coat, 2);
+    assert.match(await page.locator(".tailor").innerText(), /Quilted/);
+    if (app) {
+      await click("wish");
+      assert.equal((await state()).savedCoat, 2);
+    }
+  }
   if (i === 12) {
     if (!app) await click("listen2");
     const selected = await state();
@@ -138,11 +168,11 @@ const chapter = async (i, app) => {
     // Click the actual map on both sides of every row, including the old
     // bus-stop index, which now belongs to Pine Electronics.
     const canvas = page.locator("aside canvas");
-    for (const [k, id] of [12,13,10,11,8,9,6,7,0,1,2,3,4,5,14].entries()) {
+    for (const [k, id] of [14,15,12,13,10,11,8,9,6,7,0,1,2,3,4,5,16].entries()) {
       await canvas.scrollIntoViewIfNeeded();
       const r = await canvas.boundingBox();
-      const u = id === 14 ? 0.5 : k % 2 ? 0.84 : 0.16;
-      const v = id === 14 ? 0.955 : (80 + 65 * Math.floor(k / 2)) / 640;
+      const u = id === 16 ? 0.5 : k % 2 ? 0.84 : 0.16;
+      const v = id === 16 ? 0.955 : (76 + 57 * Math.floor(k / 2)) / 640;
       await page.mouse.click(r.x + u * r.width, r.y + v * r.height);
       await tick();
       assert.match(await selector("go" + id).innerText(), /✓/);
@@ -208,12 +238,12 @@ try {
   assert.match(await page.locator("#detail").innerText(), /Rémi.*bus/);
   await key("l");
   assert.match(await page.locator("#detail").innerText(), /sa mère/);
-  await page.screenshot({ path: "review/pass6/remi.jpg", quality: 94 });
+  await page.screenshot({ path: "review/pass7/remi.jpg", quality: 94 });
   await key("l");
   await page.mouse.move(660, 421);
   await tick(700);
   assert.match(await page.locator("#detail").innerText(), /Mina.*Friday/);
-  await page.screenshot({ path: "review/pass6/mina.jpg", quality: 94 });
+  await page.screenshot({ path: "review/pass7/mina.jpg", quality: 94 });
   await page.mouse.move(1, 1);
   await tick();
   const before = await crowd();
@@ -299,14 +329,14 @@ try {
     await page.locator("aside").innerText(),
     /Which one would you bring back/
   );
-  assert.equal(await page.locator(".returns button").count(), 14);
+  assert.equal(await page.locator(".returns button").count(), 16);
   await screen("question");
   await click("close");
   await screen("all-closed");
   const gains = await page.evaluate(() =>
     window.channels.map((g) => g.gain.value)
   );
-  assert.equal(gains.length, 14);
+  assert.equal(gains.length, 16);
   assert(gains.every((g) => g < 0.001));
   await page.reload();
   await tick(180);
@@ -318,7 +348,7 @@ try {
   await tick(620);
   await screen("return-people");
   await tick(350);
-  assert.equal((await state()).apps.length, 13);
+  assert.equal((await state()).apps.length, 15);
   await click("enter");
   await finishWalk();
   await click("browse");
@@ -360,6 +390,8 @@ try {
     await finishWalk();
     await key("e");
     assert(await page.locator("aside").isVisible());
+    if (i === 14) assert.equal((await state()).seat, 1);
+    if (i === 15) assert.equal((await state()).savedCoat, 2);
     if (i === 6) assert.equal((await state()).page, 1);
     if (i === 12) {
       assert.equal((await state()).homeStereo, 2);

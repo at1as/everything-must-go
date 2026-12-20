@@ -1156,7 +1156,7 @@ body #cc {
     display: none;
   }
   #pocket .slots {
-    grid-template-columns: repeat(7, 1fr);
+    grid-template-columns: repeat(8, 1fr);
     grid-auto-flow: column dense;
     grid-template-rows: repeat(2, 1fr);
     gap: 4px 8px;
@@ -1615,4 +1615,109 @@ aside.phone .slots img {
   border: 2px solid var(--cream);
   border-bottom-width: 4px;
   transform: rotate(-3deg);
+}
+
+/* At the last stop, the two counters turn into their pocket versions. */
+aside.neighbour.n14:not(.phone) {
+  background: radial-gradient(ellipse at top, #751933, #2a0e20 85%);
+  color: #ffefc8;
+  width: min(654px,92vw);
+  padding: 18px 24px;
+  border-color: #ffcc7c;
+}
+.n14 .feature b, .n14 .stub b, .n15 .tailor b {background:none; padding:0; border-radius:0}
+.n14 .feature { margin: 11px auto; font: 15px Georgia; }
+.n14 .feature b { font: bold italic 21px Georgia; }
+.n14 .projector {
+  margin: auto;
+  width: 100%;
+  background: #110914;
+  padding: 5px;
+  box-shadow: 0 0 26px #ffd57b33;
+}
+.n14 #screening { width: 100%; height: auto; }
+.n14 progress {
+  display: block;
+  appearance: none;
+  height: 4px;
+  border: 0;
+  width: 100%;
+}
+.n14 progress::-webkit-progress-bar { background: #351422; }
+.n14 progress::-webkit-progress-value { background: #fa5940; }
+.n14 .seats { display:flex; justify-content:center; gap: 6px; }
+aside.neighbour.n14 .seats button {
+  background: #54102b;
+  color: #ffe0a2;
+  border: 1px solid #aa5b57;
+  padding: 6px 10px;
+  font-size:13px;
+  margin: 0;
+  width: 72px;
+}
+.n14 .seats i {
+  display:block;
+  width:32px;
+  height:16px;
+  margin:0 auto 5px;
+  border-radius: 6px 6px 2px 2px;
+  box-shadow: 0 4px 0 #a9434c, 4px 4px 0 -1px #ef8e69,-4px 4px 0 -1px #ef8e69;
+  background:linear-gradient(#fe7154,#9a2032);
+}
+.n14 .seats button[aria-pressed=true] i { background:#fbd582; }
+.n14 .stub {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  width:fit-content;
+  margin: 14px auto 8px;
+  color:#522833;
+  background:#ffe5ac;
+  font: 600 14px Georgia;
+  border-radius:4px;
+  transform: rotate(-1deg);
+}
+.n14 .stub strong { margin: 0 14px; font: bold italic 15px Georgia; }
+.n14 .stub b { margin-left:14px; padding:8px 16px; border-left:2px dashed #a95338; font: bold 20px monospace; }
+aside.n14.neighbour button[data-id=filmPlay] { color:#411829; background:#ffd080; min-width:132px; }
+aside.n14.phone { background:linear-gradient(#3e0c24,#100f17 69%); width:min(408px,94vw); }
+aside.n14.phone > strong { color:#ff635f; font-size:23px; }
+aside.neighbour.n15:not(.phone) { background: #fbead8; border-color:#803951; color:#622039; }
+.n15 .tailor {
+  margin:12px auto;
+  padding: 7px 6px 13px;
+  background: repeating-linear-gradient(90deg,#ebc3ab 0%,#fff4df 7%,#f6d9ba 12%);
+  color:#542336;
+  border-radius:100px 100px 6px 6px;
+  width: min(285px,95%);
+  box-shadow: inset 0 0 0 4px #bd815e,inset 0 0 0 6px #fff5dc;
+}
+.n15 .tailor svg { display:block; height:clamp(122px,28vh,236px); margin:0 auto; filter:drop-shadow(4px 6px 3px #3b19244f); }
+.n15 .tailor b { font: bold italic 15px Georgia; }
+.n15 .swatches { display:flex; justify-content:center; gap:4px; margin: 9px auto; }
+.n15 .swatches i { display:inline-block; height:12px; width:12px; border-radius:50%; border:1px solid #fffece88; margin-right:4px; }
+aside.n15.neighbour .swatches button { padding:9px; font-size:13px; margin:1px; }
+aside.n15.neighbour:not(.phone) button { background:#622039; }
+aside.n15.phone { width:min(390px,94vw); background:#191521; }
+aside.n15.phone > strong { letter-spacing: .14em; }
+aside.neighbour :is(.seats,.swatches) button[aria-pressed=true] { outline: 2px solid #fe9f50; }
+aside.neighbour :is(.seats,.swatches) button:is(:hover,:focus-visible) { outline:2px solid #89ccec; }
+@media(max-height:710px) {
+  aside.neighbour:is(.n14,.n15), aside.neighbour.n14:not(.phone) {padding:10px 14px}
+  .n14 .projector {max-width: 74vh}
+  .n14 .feature, .n14 .stub, .n14 small, .n15 .tailor {margin-block:6px}
+  .n14 .stub b {padding:3px 9px}
+  .n15 .tailor svg {height: 22vh}
+  aside.neighbour:is(.n14,.n15) button[data-id] {padding-block:6px}
+}
+@media(max-height:620px) {
+  aside.last {padding:10px}
+  .last .returns {gap:2px 5px}
+  .last .returns button {padding:2px 4px}
+  .last .returns img {width:32px}
+  aside.phone:has(.slots) {padding:7px 10px}
+  aside.phone .slots {margin-block:4px;gap:1px 6px}
+  aside.phone .slots button {padding:1px 3px}
+  aside.phone .slots img,aside.phone .slots i {width:28px;height:28px}
+  aside.phone .slots span {font-size:12px;}
 }

@@ -1,3 +1,4 @@
+import { feature, coats, project } from "./snow";
 import { photograph } from "./portraits";
 import { polish } from "./polish";
 import {
@@ -29,7 +30,7 @@ import {
   bilingual,
   captionText,
   label,
-  directory,
+  directory, directoryPitch,
   albums,
   covers,
 } from "./art";
@@ -147,11 +148,11 @@ export function aim(x = 0, y = 0, precise = false) {
         Math.abs(cam.position.z - shops[i].z) < 2.6
       ) {
         // A pointer can pick one display directly. E opens the whole counter.
-        if (precise && (i === 12 || i === 13)) {
+        if (precise && (i === 12 || i === 13 || i === 15)) {
           const local = places[i].inside.worldToLocal(point);
-          if (local.y > 0.94 && local.y < 1.84 && Math.abs(local.x) < 1.95) {
+          if (local.y > 0.94 && local.y < (i === 15 ? 2.42 : 1.84) && Math.abs(local.x) < 1.95) {
             const slot = Math.round(local.x / 1.32) + 1;
-            return id + ":" + (i === 12 ? "listen" : "crate") + slot;
+            return id + ":" + (i === 15 ? "coat" : i === 12 ? "listen" : "crate") + slot;
           }
         }
         return id;
@@ -496,7 +497,7 @@ function lightHall() {
     const brightness = 1 - T.MathUtils.smoothstep(dz, 3.5, 6);
     inside.position.set(side * 4.85, 2.35, z);
     window.position.set(side * 2.85, 2.2, z);
-    inside.color.set(i === 12 ? "#ffdbf1" : i === 13 ? "#ffdaa4" : color);
+    inside.color.set(i === 12 ? "#ffdbf1" : i === 13 ? "#ffdaa4" : i === 14 ? "#ffddb1" : color);
     window.color.set(color);
     inside.intensity = 13 * brightness;
     window.intensity = 8 * brightness;
@@ -552,6 +553,8 @@ export const places = shops.map((s) => {
       "#153931",
       "#292053",
       "#244638",
+      "#421024",
+      "#9e5478",
     ][i]
   );
   box(g, 0, 3.22, -2, 6, 0.18, 4, dark);
@@ -1810,7 +1813,7 @@ export function directoryAt(x: number, y: number) {
   ray.setFromCamera(new T.Vector2(x, y), cam);
   const uv = ray.intersectObject(mapFace, false)[0]?.uv;
   if (!uv) return -1;
-  const row = Math.floor(((1 - uv.y) * 1000 - 194) / 99);
+  const row = Math.floor(((1 - uv.y) * 1000 - 195) / directoryPitch);
   return directoryOrder[row * 2 + Number(uv.x >= 0.5)]?.i ?? -1;
 }
 export function regularAt(x: number, y: number) {
@@ -2113,6 +2116,136 @@ function fitOut(p: Parent, i: number, accent: string, action: string) {
     p.add(m);
     return m;
   };
+  if (i === 14 || i === 15) {
+    const cinema = i === 14;
+    const velvet = "#831331", gold = "#ffdc89", rose = "#f6d0b6";
+    const oak = "#5d2844";
+    const hit = target(box(p, 0, 1.52, -2.33, 5.6, 2.69, 0.02, paper, 0, true), action, 4.8);
+    hit.visible = false;
+    box(p, 0, 0.012, -2, 5.81, 0.021, 4, cinema ? "#671634" : "#b97769");
+    for (const side of [-1, 1]) {
+      const x = side * 2;
+      box(p,x,.49,-.38,1.66,.98,.69,cinema ? velvet : oak);
+      for (let k=-5;k<=5;k++)
+        box(p,x+k*.142,.58,-.027,.035,.74,.035,brass);
+      box(p,x,.99,-.38,1.7,.076,.72,brass);
+      panel(x,2.42,.14,1.46,.27,
+        cinema ? side<0 ? bilingual("BOX OFFICE","BILLETTERIE") : bilingual("POPCORN","MAÏS SOUFFLÉ")
+          : side<0 ? bilingual("WINTER  ’98","HIVER  98") : bilingual("COATS","MANTEAUX"),
+        cinema ? gold : rose, cinema ? velvet : oak);
+      for (const edge of [-1,1])
+        box(p,x+.755*edge,1.73,-.14,.045,1.44,.06,brass);
+      pool(p,x,-.42,1.4,1.3,"#ffd387",.42,.042);
+    }
+    if (cinema) {
+      // Pleated red curtains frame the moving print, above two rows of seats.
+      for (const side of [-1,1]) {
+        for(let k=0;k<8;k++) {
+          const x=side*(2.05+.097*k);
+          box(p,x,1.56,-3.41+.082*Math.sin(k*2),.119,3.1,.12,
+            [velvet,"#c3203c","#500f2b"][k%3]);
+          box(p,x,.96,-3.24,.11,.082,.042,brass);
+        }
+        for(let k=0;k<4;k++) {
+          const z=-1.46-.51*k;
+          box(p,side*2.728,1.69,z,.14,.48,.16,brass);
+          box(p,side*2.72,1.69,z,.177,.34,.18,label(" ",paper,paper));
+        }
+      }
+      box(p,0,1.84,-3.7,4.36,2.08,.09,ink);
+      const projection = art(800,360,c=>project(c,63));
+      projection.generateMipmaps = false;
+      projection.minFilter = T.LinearFilter;
+      box(p,0,1.84,-3.64,4.14,1.86,0,projection);
+      for (let row=0;row<2;row++)
+        for(let k=-3;k<=3;k++) {
+          const x=k*.637, z=-2.12-row*.74, h=.7-row*.11;
+          box(p,x,h-.26,z,.6,.61,.2,"#60142a").rotation.x = -.12;
+          box(p,x,h,z,.54,.23,.23,"#ae253b");
+          box(p,x,h+.106,z,.47,.055,.19,velvet);
+          box(p,x+.3,h-.24,z-.095,.057,.115,.41,brass);
+        }
+      panel(0,2.869,-3.37,3.51,.32,feature,gold,velvet,"Georgia");
+      const bulbs = label(" ",paper,paper);
+      for(let k=-13;k<=13;k++)
+        box(p,k*.194,2.62,.23,.059,.062,0,bulbs);
+      // Ticket booth to the left. A backlit three-line show card.
+      const poster = translatedArt(432,544,c=>{
+        c.fillStyle=ink;c.fillRect(0,0,432,544);
+        c.fillStyle=gold;c.fillRect(8,8,416,528);
+        c.fillStyle=velvet;c.fillRect(15,15,402,514);
+        print(c, say("TONIGHT","CE SOIR"),216,79,49,gold,"Arial",360);
+        c.save();c.translate(27,100);c.scale(378/432,171/544);project(c,59);c.restore();
+        print(c,feature(),216,344,57,paper,"Georgia",366);
+        print(c,say("7:15 pm","19 h 15"),216,427,67,gold,"Arial",363);
+        print(c,say("SCREEN   1","SALLE   1"),216,492,33,paper,"Arial",352);
+      });
+      box(p,-2,1.7,-.275,.919,1.15,0,poster);
+      for(const x of [1.53,2,2.47]){
+        box(p,x,1.25,-.34,.37,.43,.36,paper);
+        for(let k=-2;k<=2;k++)box(p,x+k*.075,1.25,-.152,.038,.43,.015,"#bc152c");
+        for(let k=0;k<24;k++) {
+          const a = k*2.4;
+          box(p,x+Math.sin(a)*.15,1.51+.047*Math.cos(k*3),-.335+Math.cos(a)*.143,
+            .114,.115,.111,k%3?gold:paper).rotation.z = a;
+        }
+      }
+      panel(2,1.99,-.174,1.14,.24,bilingual("FRESH • HOT","BIEN CHAUD"),velvet,gold);
+      let prev = -1;
+      return (t: number,q:number) => {
+        if (q || Math.abs(cam.position.z - shops[i].z)>6) return;
+        const frame = t ? 37 + Math.floor(t*9)%75 : 63;
+        if(frame === prev) return;
+        prev = frame;
+        project(projection.image.getContext("2d"),frame);
+        projection.needsUpdate = true;
+      };
+    }
+    // A brass rail with three full-size winter coats. The same cut and trim
+    // appear on the little forms in the glass, with shelves of folded knits.
+    function garment(x:number, y:number, z:number, j:number, scale:number) {
+      const {color, shadow, trim} = coats[j];
+      const form=group(p,x,y,z);
+      form.scale.setScalar(scale);
+      box(form,0,.552,0,.04,.31,.035,brass);
+      for(const side of [-1,1]){
+        box(form,.137*side,.437,0,.339,.044,.055,wood).rotation.z = -.42*side;
+        box(form,side*.363,-.002,0,.191,.829,.221,color).rotation.z = .23*side;
+        box(form,side*.448,-.396,0,.187,.086,.219,trim).rotation.z=.23*side;
+        box(form,side*.103,.296,.162,.17,.341,.093,trim).rotation.z = -.52*side;
+      }
+      box(form,0,-.069,0,.602,1.057,.302,color);
+      box(form,0,-.566,0,.619,.087,.304,shadow);
+      if(j===2) for(let k=0;k<6;k++) box(form,0,.172-.126*k,.162,.607,.021,.015,shadow);
+      if(j===1) box(form,0,-.08,.16,.63,.075,.036,brass);
+      for (const n of j===0?[-.081,.081]:[0])
+        for(let k=0;k<4;k++)box(form,n,.105-.142*k,.191,.038,.038,.028,gold);
+      for (const side of [-1,1])
+        box(form,side*.207,-.305,.167,.151,.043,.041,shadow).rotation.z = .7*side;
+    }
+    for (const x of [-2.1,2.1]) disk(x,1.41,-2.8,.039,2.6,brass);
+    box(p,0,2.51,-2.81,4.39,.052,.061,brass);
+    panel(0,2.84,-2.84,3.45,.37,bilingual("WINTER   COLLECTION","COLLECTION   D’HIVER"),oak,rose,"Georgia");
+    for (const [k,coat] of coats.entries()) {
+      const x=(k-1)*1.32;
+      box(p,x,1.69,-3.63,1.214,1.905,.12,k===1?"#dd986e":"#e6c2b0");
+      garment(x,1.79,-2.848,k,1.09);
+      panel(x,.899,-2.47,1.12,.249,coat.name,coat.shadow,paper,"Georgia");
+    }
+    box(p,0,.366,-2.915,4.59,.67,.808,oak);
+    box(p,0,.718,-2.89,4.67,.062,.89,brass);
+    for(const side of [-1,1]) {
+      const x = side*2;
+      box(p,x,2.186,-.39,1.376,.028,.042,brass);
+      garment(x,1.64,-.42,side<0?2:0,.787);
+      for(let k=0;k<4;k++){
+        box(p,x+side*.54,1.08+.099*k,-.322,.399,.098,.33,coats[k%3].color);
+        box(p,x+side*.54,1.08+.099*k,-.155,.197,.045,.02,coats[k%3].trim);
+      }
+      for(let k=0;k<9;k++) box(p,side*2.674,1.5,-1.4-k*.239,.23,3.015,.188,k%2 ? oak : "#983151");
+    }
+    return () => {};
+  }
   const line = i - 6,
     counter = ["#643827", "#495d77", "#255246", cherry, "#443073", "#244c40", "#332e72", "#235034"][
       line

@@ -1,4 +1,4 @@
-// Pass 6. Hit the actual glass, enamel, photographs and angled directory.
+// Hit the actual glass, enamel, photographs and angled directory.
 // No scene internals or preseeded saves.
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
@@ -30,14 +30,14 @@ const tap = async (x, y, label) => {
 };
 const key = async k => { await p.keyboard.press(k); await tick(); };
 const shot = name => p.screenshot({
-  path: "review/pass6/" + (url.startsWith("file:") ? "offline-" : "") + name + ".jpg",
+  path: "review/pass7/" + (url.startsWith("file:") ? "offline-" : "") + name + ".jpg",
   quality: 93,
 });
 const apps = () => p.evaluate(() => JSON.parse(localStorage.pinWalk).apps);
 const text = sel => p.locator(sel).innerText();
 const cast = ["Aline","Vince","Kim","Marcel","Nadia","Rémi & Mina","Lou","Jules",
-              "Paul","Luc","Sam","Diane","Sacha","Odette"];
-const order = [12,13,10,11,8,9,6,7,0,1,2,3,4,5];
+              "Paul","Luc","Sam","Diane","Sacha","Odette","Félix","Inès"];
+const order = [14,15,12,13,10,11,8,9,6,7,0,1,2,3,4,5];
 try {
   await p.clock.install({time:new Date("2026-12-18T18:42:00Z")});
   await p.goto(url, {timeout: 15000});
@@ -101,7 +101,7 @@ try {
   const pictures = new Set();
   // Projected row spacing differs slightly between the left and right edges.
   for (const [k,i] of order.entries()) {
-    await tap(k % 2 ? 409 : 306, 350 + Math.floor(k/2) * 26, /→/);
+    await tap(k % 2 ? 409 : 306, 348 + Math.floor(k/2) * 23, /→/);
     assert.equal(await p.locator("#pocket .here").getAttribute("data-slot"), String(i));
     await key("p");
     assert.equal(await text("figcaption"), cast[i]);
@@ -124,15 +124,15 @@ try {
     await key("e");
     await tick(325);
     assert(await p.locator("#wake").isHidden());
-    if (k < 13) {
+    if (k < 15) {
       await click("hall");
-      if (k === 6) await shot("half");
-      if (k === 12) await shot("one-shop");
+      if (k === 7) await shot("half");
+      if (k === 14) await shot("one-shop");
     }
   }
-  assert.equal(pictures.size,14);
+  assert.equal(pictures.size,16);
   await tick(1550);
-  assert.equal(await p.locator(".returns img").count(), 14);
+  assert.equal(await p.locator(".returns img").count(), 16);
   assert.deepEqual(await p.locator(".returns small").allTextContents(),order.map(i => cast[i]));
   await click("remove5");
   await tick(450);
@@ -142,7 +142,9 @@ try {
   await point(836,378,/Mina/);
   await key("Tab");
   await click("manage");
-  assert.equal(await p.locator("aside .slots img").count(),13);
+  assert.equal(await p.locator("aside .slots img").count(),15);
+  await key("ArrowDown");
+  assert.equal(await p.locator(":focus").getAttribute("data-id"), "remove14");
   await key("ArrowDown");
   assert.equal(await p.locator(":focus").getAttribute("data-id"), "remove12");
   await key("l");
@@ -160,7 +162,7 @@ try {
   assert.match(await text("#cc"),/Pine Electronics/);
   assert.deepEqual(await apps(),order.filter(i=>i!==5 && i!==12));
   assert.deepEqual(errors,[]);
-  console.log("PASS clickable signs, plate and prints, both sides of seven notes, hall meetings, 14 directory stops, portraits, keyboard and single return");
+  console.log("PASS clickable signs, plate and prints, both sides of eight notes, hall meetings, 16 directory stops, portraits, keyboard and single return");
 } catch (e) {
   console.log(await text("body"), errors);
   await shot("hall-failure");

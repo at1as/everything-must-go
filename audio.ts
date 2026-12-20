@@ -77,7 +77,7 @@ function note(
 // the other storefront's own bus. A closed shop leaves the rest empty.
 export function welcome(i: number) {
   if (!ac) return;
-  const base = [64, 69, 62, 67, 60, 64, 57][i >> 1];
+  const base = [64, 69, 62, 67, 60, 64, 57, 65][i >> 1];
   for (const [k, pitch] of [base, base + 7, base + 12, base + 16].entries()) {
     const bus = channels[k < 2 ? i : i ^ 1].gain;
     const delay = [0, 0.14, 0.66, 0.83][k];
@@ -138,7 +138,7 @@ export function effect(id: string, i = 5) {
   }
   if (id === "gate" || id === "lift") {
     const up = id === "lift";
-    const tone = [136, 98, 177, 720, 430, 1150, 280, 810, 362, 940, 525, 265, 640, 198][
+    const tone = [136, 98, 177, 720, 430, 1150, 280, 810, 362, 940, 525, 265, 640, 198, 340, 780][
       i
     ];
     note(up ? 66 : tone, 1.23, 0.08, 0, "triangle", d, up ? tone : 52);
@@ -298,8 +298,15 @@ export function sound(
         note(2100, 0.16, 0.07, delay + 0.08 * j, "noise", channels[8].gain);
     if (k % 4 === 0) note(6400, 2, 0.043, delay, "noise", channels[9].gain);
     if (k === 29) note(1040, 0.68, 0.04, delay, "sine", channels[9].gain);
+    if (k % 4 === 1 && !closed[14]) {
+      for (let j = 0; j < 6; j++)
+        note(770 + (j % 2) * 340, 0.037, 0.026, delay + j / 12, "noise", channels[14].gain);
+    }
+    if (k === 19 && !closed[15])
+      for (let j = 0; j < 4; j++)
+        note(1980 - 175 * j, 0.13, 0.029, delay + j * 0.079, "sine", channels[15].gain);
     // A question on one side of the passage and an answer on the other.
-    // Offset the seven conversations so that a walk never starts a chorus.
+    // Offset the conversations so that a walk never starts a chorus.
     for (const { i } of shops) {
       const row = i >> 1;
       if (closed[i] || (beat + row * 11) % (29 + row) !== (i % 2) * 4) continue;

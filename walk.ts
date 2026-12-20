@@ -32,7 +32,7 @@ export function slots(
             : say("Open ", "Ouvrir ") + app
           : story
             ? say("Get ", "Obtenir ") + app
-            : say("Walk to ", i === 13 ? "Aller au " : i === 12 ? "Aller chez " : "Aller à ") + name;
+            : say("Walk to ", (i === 13 || i === 14) ? "Aller au " : (i === 12 || i === 15) ? "Aller chez " : "Aller à ") + name;
         return (
           "<button " +
           (removing && !installed ? "disabled" : "") +

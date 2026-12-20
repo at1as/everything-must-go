@@ -206,7 +206,7 @@ export function dial(
     text(say("10 seconds", "10 secondes"), 300, 314, 44, ivory);
   }
 }
-// Use the same seven rows for the printed map, live position and hit testing.
+// Use the same row layout for the printed map, live position and hit testing.
 const rowHeight = 456 / (directoryOrder.length / 2);
 const mapTop = 48;
 export function mapDestination(u: number, v: number) {

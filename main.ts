@@ -1,3 +1,5 @@
+import { filmTick, stopFilm } from "./night";
+import { coats } from "./snow";
 import { portraits, inscription } from "./portraits";
 import { stereos, produce } from "./market";
 import { names, observation, recommendation } from "./people";
@@ -147,6 +149,8 @@ function reset() {
   afterGate = "";
   resetNord();
   resetTools();
+  stopFilm();
+  places[15].people.wear(s.coat);
   initWalk(s);
   unfold = true;
   closing.clear();
@@ -265,7 +269,11 @@ function show(m: string) {
     save();
   }
   if (mode !== "neighbour" && m === "neighbour") resetNord();
-  if (mode === "neighbour" && m !== "neighbour") stopDemo();
+  if (mode === "neighbour" && m !== "neighbour") {
+    stopDemo();
+    stopFilm();
+    if (app === 14) save();
+  }
   mode = m;
   $("#top").classList.toggle("dialog", !!mode);
   $("#wide").hidden = story || !!mode;
@@ -546,6 +554,8 @@ function show(m: string) {
                 say("See your savings.", "Consulte ton épargne."),
                 say("Take your favourite stereo home.", "Emporte ta chaîne stéréo préférée."),
                 say("Have your supper bag delivered.", "Fais livrer ton sac d’épicerie."),
+                say("Keep watching Snow Express at home.", "Continue L’Express des neiges chez toi."),
+                say("Find the coat you tried on.", "Retrouve le manteau que tu as essayé."),
               ][app - 6]
             : app === 4
               ? say("Identify & play<br>“", "Reconnais et écoute<br>« ") +
@@ -855,6 +865,12 @@ function act(a: string): void {
       caption(() => a === "deliverBag"
         ? say("Doorbell", "Sonnette")
         : say("Paper bag rustling", "Froissement du sac en papier"));
+    if (a.startsWith("seat"))
+      caption(() => say("Ticket punch", "Poinçon du billet"));
+    if (app === 15 && a.startsWith("coat")) {
+      places[15].people.wear(s.coat);
+      caption(() => say("Coat rustling", "Froissement du manteau"));
+    }
     if (a === "ticket")
       caption(() => say("Ticket printer", "Imprimante à billets"));
     if (a === "credit")
@@ -1011,6 +1027,7 @@ function act(a: string): void {
       stamps,
       stereo,
       bag,
+      seat, coat, filmFrame,
     } = s;
     s = story ? fresh() : walkSave();
     if (a === "again")
@@ -1027,6 +1044,7 @@ function act(a: string): void {
         stamps,
         stereo,
         bag,
+        seat, coat, filmFrame,
         adult: true,
       });
     save();
@@ -1193,7 +1211,7 @@ let watching = -1,
   noticedAt = 0;
 onmousemove = (e) => {
   pointer =
-    e.target === canvas && !look
+    e.target === canvas && !look && e.clientY >= 8
       ? {
           x: (e.clientX * 2) / innerWidth - 1,
           y: 1 - (e.clientY * 2) / innerHeight,
@@ -1210,6 +1228,9 @@ onmousemove = (e) => {
     pitch -= e.movementY * 0.002 * opt.sensitivity;
   }
 };
+window.addEventListener("pagehide", () => {
+  if (mode === "neighbour" && app === 14) save();
+});
 let stride = 0;
 function frame(now: number) {
   const dt = Math.min(0.08, (now - last) / 1000);
@@ -1283,7 +1304,7 @@ function frame(now: number) {
   cam.rotation.set(pitch, yaw, 0, "YXZ");
   // Keep the full width of the sign and counter at tall window sizes.
   const indoors = Math.max(0, Math.min(1, Math.abs(pos.x) - 2.14));
-  // The displays in the last pair extend to both edges of the counter.
+  // The displays by the métro extend to both edges of the counter.
   const display = pos.z < shops[12].z + 3 ? indoors : 0;
   const span = Math.max(
     0.635 + 0.13 * Math.max(0, Math.min(1, (pos.z - 7) / 3)),
@@ -1328,6 +1349,7 @@ function frame(now: number) {
     cam.updateMatrixWorld();
   }
   animate(clock, s.adult, s.wound, opt.reduced, s.stamps, mode ? 0 : dt, story ? null : guidedRow(), watching);
+  if (mode === "neighbour" && app === 14) filmTick(s, dt, save);
   toolFrame(
     s,
     mode === "tool",
@@ -1378,6 +1400,8 @@ function actionName(a: string) {
           passbook: activity(11),
           hifi: activity(12),
           produce: activity(13),
+          cinema: activity(14),
+          fitting: activity(15),
         } as Record<string, string>
       )[a] ||
       say("Listen · ", "Écouter · ") + trackNames()[+a.slice(-1)]
@@ -1406,6 +1430,7 @@ function scenePick(x: number, y: number): {label: string, run: () => void, i?: n
     const [counter, choice] = pick.split(":");
     const slot = Number(choice?.slice(-1));
     const label = !choice ? actionName(counter)
+      : room === 15 ? coats[slot].name()
       : room === 12 ? stereos[slot].model : produce[slot].name();
     return {label, run: () => {
       use(counter);
@@ -1456,7 +1481,8 @@ function drawPrompts(dt: number, shot: boolean) {
   if (hit && hover) {
     const px = (hover.x + 1) * innerWidth / 2, py = (1 - hover.y) * innerHeight / 2;
     tag.style.left = Math.max(8, Math.min(px + 16, innerWidth - tag.offsetWidth - 8)) + "px";
-    tag.style.top = (py > innerHeight - 70 ? py - 49 : py + 17) + "px";
+    // Keep the counter prompt below the masthead when the pointer is near the top.
+    tag.style.top = Math.max(76, py > innerHeight - 70 ? py - 49 : py + 17) + "px";
   }
   const detail = $("#detail");
   const line = person >= 0 && clock - noticedAt > 0.48

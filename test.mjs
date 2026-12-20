@@ -25,7 +25,7 @@ try {
       p.locator('aside [data-id="' + id + '"]').click({ timeout: 2500 }),
     state = () => p.evaluate(() => JSON.parse(localStorage.pin1)),
     tip = () => p.locator("footer").innerText();
-  // Observe the fourteen spatial buses without changing any game state.
+  // Observe the sixteen spatial buses without changing any game state.
   await p.addInitScript(() => {
     window.buses = [];
     const connect = AudioNode.prototype.connect;
@@ -49,7 +49,7 @@ try {
     await tick();
     await p.screenshot({
       animations: "disabled",
-      path: "review/pass6/story/" + n + ".png",
+      path: "review/pass7/story/" + n + ".png",
     });
   };
   const walk = async (k, ms) => {
@@ -151,6 +151,22 @@ try {
   }
   assert.equal((await state()).stereo, 1);
   assert.equal((await state()).bag, 5);
+  // Same aisle, independent of the VHS rental. Reserve a chair and fit a parka.
+  await walk("w", 2240);
+  for (const side of [-1,1]) {
+    await turn(side * 785);
+    await walk("w", 1424);
+    assert.match(await tip(), side < 0 ? /cinema seat/ : /Try on a coat/);
+    await key("e");
+    await btn(side < 0 ? "seat1" : "coat1");
+    await shot(side < 0 ? "ticket" : "coat");
+    await btn("close");
+    await walk("s", 1424);
+    await turn(-side * 785);
+  }
+  assert.equal((await state()).seat, 1);
+  assert.equal((await state()).coat, 1);
+  await walk("s", 2240);
   await walk("s", 8955);
   const oldStrip = (await state()).strip;
   assert.equal((await state()).spent, 225);
@@ -203,17 +219,17 @@ try {
   await btn("close");
   // The adult can install in the new row and still needs Jo's movie and song.
   await walk("w", 15850);
-  for (const i of [12, 13]) {
+  for (const i of [12, 13, 14, 15]) {
     await key("Tab");
     await btn("visit" + i);
     const offer = await p.locator("aside").innerText();
-    assert.match(offer, i === 12 ? /Pine Electronics/ : /Maple Market/);
+    assert.match(offer, [/Pine Electronics/, /Maple Market/, /Starlight Cinema/, /Velvet Clothing/][i-12]);
     assert(!offer.includes("undefined"));
     await btn("install");
     await tick(2100);
     const text = await p.locator("aside").innerText();
-    assert.match(text, i === 12 ? /Wide stereo/ : /Apple and potato pancakes/);
-    await btn(i === 12 ? "takeHome" : "deliverBag");
+    assert.match(text, [/Wide stereo/, /Apple and potato pancakes/, /D7/, /Fleece/][i-12]);
+    await btn(["takeHome","deliverBag","filmPlay","wish"][i-12]);
     await btn("remove" + i);
     await tick(1950);
     assert.deepEqual((await state()).apps, []);
@@ -221,7 +237,7 @@ try {
     assert.equal((await state()).song, -1);
     assert.equal((await state()).paidFrom, 1275);
   }
-  console.log("PASS both new story counters, choices in 2026, no charges or Jo progress");
+  console.log("PASS all four métro counters, choices in 2026, no charges or Jo progress");
   await walk("s", 15850);
   await key("Tab");
   const station = async (adult) => {
@@ -348,7 +364,7 @@ try {
       const gains = await p.evaluate(() =>
         window.buses.map((g) => g.gain.value)
       );
-      assert.equal(gains.length, 14);
+      assert.equal(gains.length, 16);
       assert(gains.slice(0, 6).every((v) => v < 0.001));
       assert(gains.slice(6).every((v) => v > 0.001));
       await walk("a", 940);

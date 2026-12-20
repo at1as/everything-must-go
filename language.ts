@@ -45,6 +45,8 @@ const appNames = [
   "Banque mobile",
   "Amazon",
   "Amazon Fresh",
+  "Netflix",
+  "SHEIN",
 ];
 const activities = [
   "Préparer un voyage",
@@ -61,6 +63,8 @@ const activities = [
   "Prendre un numéro",
   "Essayer les chaînes stéréo",
   "Remplir un sac pour le souper",
+  "Choisir une place au cinéma",
+  "Essayer un manteau",
 ];
 export const appName = (i: number) => say(shops[i].app, appNames[i]);
 export const activity = (i: number) => say(experiences[i], activities[i]);

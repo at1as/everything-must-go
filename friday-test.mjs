@@ -45,7 +45,7 @@ const shot = async (name) => {
   await tick();
   await p.screenshot({
     path:
-      "review/pass6/" +
+      "review/pass7/" +
       (url.startsWith("file:") ? "offline-" : "") +
       name +
       ".jpg",
@@ -55,7 +55,7 @@ const shot = async (name) => {
 const apps = () => p.evaluate(() => JSON.parse(localStorage.pinWalk).apps);
 const box = (sel) => p.locator(sel).boundingBox();
 const centred = ({ x, width }) => x + width / 2;
-const order = [12, 13, 10, 11, 8, 9, 6, 7, 0, 1, 2, 3, 4, 5];
+const order = [14, 15, 12, 13, 10, 11, 8, 9, 6, 7, 0, 1, 2, 3, 4, 5];
 async function checkPanel(ending = false) {
   const selector = ending ? ".returns button" : "aside .slots button";
   const ids = await p.locator(selector).evaluateAll(list =>
@@ -75,7 +75,7 @@ async function checkPanel(ending = false) {
   assert.deepEqual(clipped, []);
 }
 async function checkControls() {
-  assert.equal(await p.locator("#pocket [data-slot]").count(), 14);
+  assert.equal(await p.locator("#pocket [data-slot]").count(), 16);
   const bad = await p
     .locator(
       "#controls button:visible,#pocket button:visible,#top button:visible"
@@ -135,7 +135,7 @@ try {
   assert.match(await p.locator("#detail").innerText(), /Mina.*vendredis/);
   const observation = await box("#detail"), phone = await box("#pocket");
   assert(observation.y > phone.y + phone.height + 4);
-  await p.screenshot({path: "review/pass6/" + (url.startsWith("file:") ? "offline-" : "") + "mina-638-fr.jpg", quality: 95});
+  await p.screenshot({path: "review/pass7/" + (url.startsWith("file:") ? "offline-" : "") + "mina-638-fr.jpg", quality: 95});
   await press("l");
   await press("Escape");
   await click("captions");
@@ -217,12 +217,47 @@ try {
     await click("close");
     await press("b");
   }
-  for (let i = 0; i < 14; i++) {
+  for (const i of [14, 15]) {
     await click("visit" + i);
+    await press("b");
+    await tick(300);
+    await shot("counter-638-fr-" + i);
+    assert.equal(await p.locator("#hover").innerText(), "");
+    await hover(200,36);
+    const label = await box("#hover");
+    assert(label.y >= 76);
+    await p.mouse.click(i === 14 ? 319 : 480,390);
+    await tick();
+    if (i === 14) {
+      await click("seat0");
+      assert.match(await p.locator(".stub").innerText(), /D6/);
+      await click("filmPlay");
+      await tick(1860);
+      await press("l");
+      assert.match(await p.locator("aside").innerText(), /Snow Express/);
+      await tick(800);
+      await press("l");
+      await click("filmPlay");
+      const film = await p.evaluate(() => JSON.parse(localStorage.pinWalk));
+      assert(film.filmFrame > 24 && film.filmFrame < 47);
+      assert.equal(film.seat, 0);
+    } else {
+      const coat = await p.evaluate(() => JSON.parse(localStorage.pinWalk).coat);
+      assert.equal(coat, 2);
+      assert.match(await p.locator(".tailor").innerText(), /Matelassé/);
+      await click("coat1");
+      assert.match(await p.locator(".tailor").innerText(), /molleton/);
+    }
+    await shot("activity-638-fr-" + i);
+    await click("close");
+    await press("b");
+  }
+  for (let i = 0; i < 16; i++) {
+    if (i !== 14) await click("visit" + i);
     await checkControls();
     if (i >= 10) await shot("narrow-store" + i);
     await press("e");
-    if (i >= 12) assert.match(await p.locator("#controls").innerText(), /Installation d’Amazon/);
+    if (i === 12 || i === 13) assert.match(await p.locator("#controls").innerText(), /Installation d’Amazon/);
     await tick(325);
     assert(await p.locator("#flyer").isHidden());
     await checkControls();
@@ -243,12 +278,25 @@ try {
       await p.reload();
       await tick(350);
       assert.deepEqual(await apps(), legacy.apps);
-      assert.equal(await p.locator("#pocket .vacant").count(), 2);
+      assert.equal(await p.locator("#pocket .vacant").count(), 4);
       assert.match(await p.locator("#controls").innerText(), /Installer Amazon Fresh/);
       await press("Tab");
       await checkPanel();
       await shot("legacy-phone");
       await press("Tab");
+    }
+    if (i === 13) {
+      const legacy = await p.evaluate(() => {
+        const old = JSON.parse(localStorage.pinWalk);
+        for (const k of ["seat", "coat", "savedCoat", "filmFrame"]) delete old[k];
+        localStorage.pinWalk = JSON.stringify(old);
+        return old;
+      });
+      await p.reload();
+      await tick(350);
+      assert.deepEqual(await apps(), legacy.apps);
+      assert.equal(await p.locator("#pocket .vacant").count(), 2);
+      assert.match(await p.locator("#controls").innerText(), /Installer Netflix/);
     }
     if (i === 12) {
       const restored = await p.evaluate(() => JSON.parse(localStorage.pinWalk));
@@ -288,11 +336,11 @@ try {
   await tick(500);
   assert.deepEqual(
     await apps(),
-    Array.from({ length: 13 }, (_, i) => i)
+    Array.from({ length: 15 }, (_, i) => i)
   );
   assert.match(
     await p.locator("#controls").innerText(),
-    /Installer Amazon Fresh/
+    /Installer SHEIN/
   );
   // A captured French frame should stay French when the live hall changes.
   await click("app2");
@@ -315,12 +363,12 @@ try {
     await click("remove" + id);
     await tick(375);
     assert.deepEqual((await apps()).sort((a,b) => a-b),
-      Array.from({ length: 14 }, (_, i) => i).filter(i => i !== id));
+      Array.from({ length: 16 }, (_, i) => i).filter(i => i !== id));
     assert.equal(await p.locator("#pocket .vacant.here").count(), 1);
   }
   assert.deepEqual(errors, []);
   console.log(
-    "PASS six sizes, both languages, captions in flight, queued next, exact slot, Mina’s tape, clickable hall, low quality, keyboard return, saved photo across language and reload, French observation, legacy game, counter picks, 14 slots and all 14 single returns"
+    "PASS six sizes, both languages, captions in flight, queued next, exact slot, Mina’s tape, clickable hall, low quality, keyboard return, saved photo across language and reload, French observation, legacy game, counter picks, 16 slots and all 16 single returns"
   );
 } catch (e) {
   await shot("friday-failure");

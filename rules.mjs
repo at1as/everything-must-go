@@ -59,11 +59,13 @@ assert.deepEqual(
     ["Mobile Banking", 1, -26],
     ["Amazon", -1, -32],
     ["Amazon Fresh", 1, -32],
+    ["Netflix", -1, -38],
+    ["SHEIN", 1, -38],
   ]
 );
 assert.deepEqual(
   directoryOrder.map((s) => s.i),
-  [12, 13, 10, 11, 8, 9, 6, 7, 0, 1, 2, 3, 4, 5]
+  [14, 15, 12, 13, 10, 11, 8, 9, 6, 7, 0, 1, 2, 3, 4, 5]
 );
 assert.deepEqual(
   [...tour].sort((a, b) => a - b),
@@ -87,7 +89,7 @@ assert.deepEqual(restore(JSON.stringify(priorTen), true), {
   ...walkSave(),
   apps: priorTen.apps,
 });
-assert.equal(shops.length, 14);
+assert.equal(shops.length, 16);
 assert.equal(shops[3].nameEn, "Midnight Watches");
 assert.equal(shops[3].nameFr, "Horlogerie Minuit");
 for (const walk of [true, false]) {
@@ -100,7 +102,14 @@ for (const walk of [true, false]) {
   for (const key of ["stereo", "homeStereo", "bag", "deliveredBag"]) delete old[key];
   const loaded = restore(JSON.stringify(old), walk);
   assert.deepEqual(loaded, prior);
-  assert.deepEqual(shops.filter(({i}) => !loaded.apps.includes(i)).map(({i}) => i), [12, 13]);
+  assert.deepEqual(shops.filter(({i}) => !loaded.apps.includes(i)).map(({i}) => i), [12, 13, 14, 15]);
+  const fourteen = { ...prior, apps: Array.from({ length: 14 }, (_, i) => i) };
+  const archived = { ...fourteen };
+  for (const key of ["seat","coat","filmFrame","savedCoat"]) delete archived[key];
+  assert.deepEqual(restore(JSON.stringify(archived), walk), fourteen);
+  assert.deepEqual(restore(JSON.stringify({
+    ...archived, seat: 3, coat: -1, filmFrame: 145, savedCoat: "1",
+  }), walk), fourteen);
   assert.deepEqual(restore(JSON.stringify({
     ...prior, bag: 8, deliveredBag: -1, stereo: 3, homeStereo: "0",
   }), walk), prior);
@@ -114,6 +123,7 @@ for (let mask = 0; mask < 2 ** shops.length; mask++) {
     song: 2,
     tape: 6,
     mix: 2,
+    filmFrame: mask % 145, coat: mask % 3, seat: 2, savedCoat: 1,
     stereo: 2, homeStereo: 1, bag: mask & 7, deliveredBag: 3,
   };
   const ids = shops
@@ -135,6 +145,8 @@ for (let mask = 0; mask < 2 ** shops.length; mask++) {
     assert(!uninstall(story, i));
     assert.deepEqual(story.apps, ids.filter((j) => j !== i));
     assert(install(story, i, true));
+    assert.equal(story.filmFrame, mask % 145);
+    assert.equal(story.coat, mask % 3);
     assert.equal(story.stereo, 2);
     assert.equal(story.bag, mask & 7);
     assert.equal(balance(story), 1151);
@@ -192,5 +204,5 @@ for (const k of [
   delete legacy[k];
 assert.deepEqual(restore(JSON.stringify(legacy)), s);
 console.log(
-  "PASS floor plan, 16,384 subsets in each mode and all reversible transitions, legacy save, cash reserve"
+  "PASS floor plan, 65,536 subsets in each mode and all reversible transitions, legacy save, cash reserve"
 );
