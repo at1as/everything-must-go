@@ -104,6 +104,8 @@ try {
   await p.goto(url);
   await p.clock.pauseAt(new Date("2026-12-18T18:42:08Z"));
   await tick();
+  await press("n");
+  await tick(2800);
   for (const [width, height, horizontal] of [
     [638, 894, true],
     [752, 894, true],

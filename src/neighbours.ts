@@ -252,19 +252,19 @@ function issue(s: State) {
     return [
       n === shops.length
         ? say(
-            "Every light on at Les Galeries",
+            "Every light on at Pine Mall",
             "Les Galeries brillent de mille feux"
           )
         : n === 0
           ? say(
-              "The lights go out at Les Galeries",
+              "The lights go out at Pine Mall",
               "Les Galeries éteignent leurs lumières"
             )
           : say(
               n +
                 " shop" +
                 (n === 1 ? "" : "s") +
-                " still open at Les Galeries",
+                " still open at Pine Mall",
               n === 1
                 ? "Une seule boutique encore ouverte aux Galeries"
                 : n + " boutiques encore ouvertes aux Galeries"

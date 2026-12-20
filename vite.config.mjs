@@ -11,7 +11,7 @@ export default defineConfig({
       if (!process.env.PAGES_URL) return;
       const home = new URL(process.env.PAGES_URL.replace(/\/*$/, "/"));
       const image = new URL("cover.jpg", home).href;
-      const alt = "Signs from Moon Books and the Post Office fly into a phone at Les Galeries du Pin.";
+      const alt = "Shop signs fly into the matching apps on a phone at Pine Mall.";
       return [
         { tag: "link", attrs: { rel: "canonical", href: home.href } },
         { tag: "meta", attrs: { property: "og:url", content: home.href } },

@@ -1,4 +1,4 @@
-import { activity, appName, language, say, shopName } from "./language";
+import { activity, appName, language, mallName, say, shopName } from "./language";
 import { directoryOrder, shops, tour, type State } from "./data";
 import { greeting, portraits } from "./portraits";
 import { drawWave, folding } from "./wave";
@@ -13,6 +13,8 @@ const hud = el("walk"),
   flyer = el("flyer");
 const button = (id: string, label: string, cl = "") =>
   '<button data-id="' + id + '" class="' + cl + '">' + label + "</button>";
+export const openLabel = () => say("Open all shops", "Tout rouvrir") +
+  "<small>" + say("Uninstall all apps", "Désinstaller les applis") + "</small>";
 export const undoLabel = () => say("Undo closures", "Annuler les fermetures");
 const cardLabel = () => say("Save postcard", "Enregistrer la carte");
 
@@ -158,7 +160,7 @@ let flight: {
 export function initWalk(s: State) {
   entering = false;
   focus =
-    s.returned >= 0 ? s.returned : s.apps.length === shops.length
+    s.returned >= 0 ? s.returned : !s.apps.length || s.apps.length === shops.length
       ? -1
       : tour.find((i) => !s.apps.includes(i))!;
   staged = true;
@@ -440,11 +442,8 @@ export function drawWalk(
   hud.classList.toggle("first", first);
   const only = s.returned >= 0 && id === s.returned && staged && room < 0;
   hud.classList.toggle("returned", only);
-  const count = shops.length - s.apps.length;
-  const waveLabel = s.apps.length
-    ? say("Install " + count + " more " + (count === 1 ? "app" : "apps"),
-      count === 1 ? "Installer la dernière appli" : "Installer les " + count + " autres applis")
-    : say("Install all 16 apps", "Installer les 16 applis");
+  const waveLabel = say("Close all shops", "Tout fermer") +
+    "<small>" + say("Install all apps", "Installer les applis") + "</small>";
   el("hint").innerHTML = busy.has(id)
     ? ""
     : only
@@ -483,15 +482,15 @@ export function drawWalk(
                   ? say("Drag to look. Tap a shop to walk there.",
                       "Fais glisser pour regarder. Touche une boutique pour t’y rendre.")
                 : say(
-                    "WASD walk　 ·　 Drag to look　 ·　 Tab phone",
-                    "WASD pour marcher　 ·　 Souris pour regarder　 ·　 Tab pour le téléphone"
+                    "WASD walk　 ·　 Shift to run　 ·　 Drag to look　 ·　 Tab phone",
+                    "WASD marcher　 ·　 Maj courir　 ·　 Souris regarder　 ·　 Tab téléphone"
                   );
   for (const slot of pocket.querySelectorAll<HTMLElement>("[data-slot]"))
     slot.classList.toggle("here", Number(slot.dataset.slot) === id);
   if (moving) {
     controls.innerHTML =
       '<span class="walking">' +
-      (overview ? "Les Galeries du Pin"
+      (overview ? mallName()
         : all && closed
           ? '<img alt="" src="' + portraits[id] + '"><span>' + shopName(id) +
             '<strong>' + names(id) + '</strong></span>'
@@ -518,21 +517,25 @@ export function drawWalk(
     controls.innerHTML =
       button("stepout", say("← Step outside", "← Sortir")) +
       button("browse", "<kbd>E</kbd> " + (prompt || activity(room)), "main");
+  } else if (overview) {
+    const explore = s.returned >= 0
+      ? button("visit" + s.returned, "→ " + names(s.returned))
+      : all
+        ? button("question", say("Bring one back", "En choisir une"))
+        : button("next", say("Explore →", "Explorer →"), "next");
+    controls.innerHTML =
+      (all ? "" : button("wave", waveLabel, "main")) +
+      (s.apps.length ? button("openAll", openLabel(), "reopen") : "") +
+      explore;
+    if (s.beforeWave?.apps.length)
+      el("hint").innerHTML += " " + button("undoWave", "↶ " + undoLabel());
   } else if (!shop) {
     controls.innerHTML =
       (prompt ? button("use", "<kbd>E</kbd> " + prompt) : "") +
-      (overview && s.beforeWave ? button("undoWave", "↶ " + undoLabel()) : "") +
-      (overview && s.returned >= 0
-        ? button("visit" + s.returned, "→ " + names(s.returned), "main")
-        : button(
-        all ? "question" : "home",
-        all
-          ? say("Bring a shop back", "Faire revenir une boutique")
-          : say("Find a shop", "Trouver une boutique"),
-        all || !overview ? "main" : ""
-      )) +
-      (overview && !all ? button("wave", waveLabel, s.returned < 0 ? "main" : "") : "") +
-      (overview && s.beforeWave ? "" : next);
+      (all
+        ? button("question", say("Bring a shop back", "Faire revenir une boutique"), "main")
+        : button("home", say("Find a shop", "Trouver une boutique"), "main")) +
+      next;
   } else {
     const changing = busy.has(id);
     const primary = changing

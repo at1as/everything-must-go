@@ -7,6 +7,7 @@ import { resetNord } from "./nord";
 import {
   activity,
   appName,
+  mallName,
   chooseLanguage,
   dollars,
   filmText,
@@ -17,8 +18,8 @@ import {
   say,
   type Language,
 } from "./language";
-import { balance, changeHall, farEnd, uninstall, walkSave } from "./data";
-import { advanceWave, folding, startWave, stopWave } from "./wave";
+import { balance, changeHall, openHall, farEnd, uninstall, walkSave } from "./data";
+import { advanceWave, folding, startWave, stopWave, waveZoom } from "./wave";
 import { savePostcard } from "./postcard";
 import { browse, browseAction, removeButton } from "./neighbours";
 import {
@@ -30,6 +31,7 @@ import {
   drawWalk,
   slots,
   undoLabel,
+  openLabel,
   nextShop,
   destination,
   advance,
@@ -137,6 +139,7 @@ function caption(t: () => string) {
   }
 }
 let unfold = false;
+let firstFrame = true;
 let lastLight = -1,
   waveStart = 0,
   cutaway = -1,
@@ -147,6 +150,7 @@ function question() {
   route(-1, false, () => show("last"), hold);
 }
 function reset() {
+  firstFrame = true;
   stopWave();
   lastLight = -1;
   captionTime = 0;
@@ -234,6 +238,9 @@ function updateLanguage(next?: Language) {
     "Everything Must Go",
     "Tout doit disparaître"
   );
+  $(".mast span").textContent = mallName().toUpperCase() + "　 /　 MONTRÉAL";
+  $("#info").title = say("About this game", "À propos du jeu");
+  $("#info").setAttribute("aria-label", $("#info").title);
   $("#language").setAttribute("aria-label", say("Language", "Langue"));
   for (const button of document.querySelectorAll<HTMLElement>(
     "[data-language]"
@@ -286,6 +293,8 @@ function show(m: string) {
   mode = m;
   $("#top").classList.toggle("dialog", !!mode);
   $("#wide").hidden = story || !!mode;
+  $("#info").hidden = !!mode || story;
+  ui.setAttribute("aria-label", m === "info" ? $("#info").title : document.title);
   $("#top [data-id=pause]").hidden = !!mode;
   drag = look = false;
   keys.clear();
@@ -470,7 +479,7 @@ function show(m: string) {
         close;
     if (m === "home")
       h +=
-        '<div class="homeTitle">Les Galeries du Pin</div><small>' +
+        '<div class="homeTitle">' + mallName() + '</div><small>' +
         (story
           ? say(
               "Choose a shop to get its app.",
@@ -635,6 +644,18 @@ function show(m: string) {
     ui.style.background = "transparent";
     h = receipt() + btn("next", say("Catch the bus", "Prendre l’autobus"));
   } else ui.style.background = "";
+  if (m === "info") {
+    ui.className = "about";
+    h = "<small>" + mallName() + "　/　Montréal</small><h2>" + document.title + "</h2>" +
+      say(
+        "<p>I used to live above a shopping mall.</p><p>Think of a Friday night in 1998. You go downstairs for a movie. The one you wanted is out. The clerk slips you a different tape, and for the next ten years it’s your favourite film.</p><p>You can still find the movie on your phone. Where do you go to run into the clerk?</p>",
+        "<p>J’habitais au-dessus d’un centre commercial.</p><p>Imagine un vendredi soir en 1998. Tu descends louer un film. Celui que tu voulais est déjà loué. La commis te glisse une autre cassette et, pendant dix ans, c’est ton film préféré.</p><p>Le film, tu peux encore le trouver sur ton téléphone. Mais la commis, où est-ce que tu vas la recroiser&#8239;?</p>"
+      ) +
+      "<hr><p>" + say(
+        "Explore the shops. Install an app and a shop closes. The people inside disappear. Uninstall it to bring them back.",
+        "Explore les boutiques. Installe une appli et une boutique ferme. Les gens qui s’y trouvaient disparaissent. Désinstalle-la pour les faire revenir."
+      ) + "</p>" + close;
+  }
   if (m === "pause")
     h =
       "<h2>" +
@@ -645,12 +666,12 @@ function show(m: string) {
           (s.adult ? "2026" : "1998") +
           "</p>"
         : say(
-            "<p>Every app you install closes a shop. Uninstall it to bring the shop back.</p><small>N next shop · B enter or leave · P note<br>H view mall · I install all from the hall<br>U undo closures · K save postcard on return</small>",
-            "<p>Chaque appli installée ferme une boutique. Désinstalle-la pour la rouvrir.</p><small>N boutique suivante · B entrer ou sortir · P lire le mot<br>H voir les Galeries · I tout installer depuis le hall<br>U annuler les fermetures · K enregistrer la carte au retour</small>"
+            "<p>Every app you install closes a shop. Uninstall it to bring the shop back.</p><small>N next shop · B enter or leave · P note<br>H view mall · I close all · O open all<br>U undo closures · K save postcard on return</small>",
+            "<p>Chaque appli installée ferme une boutique. Désinstalle-la pour la rouvrir.</p><small>N boutique suivante · B entrer ou sortir · P lire le mot<br>H voir les Galeries · I tout fermer · O tout rouvrir<br>U annuler les fermetures · K enregistrer la carte au retour</small>"
           )) +
       say(
-        "<p>WASD walk · Mouse or arrows look<br>E interact · Tab ",
-        "<p>WASD pour marcher · Souris ou flèches pour regarder<br>E interagir · Tab "
+        "<p>WASD walk · Shift to run · Mouse or arrows look<br>E interact · Tab ",
+        "<p>WASD marcher · Maj courir · Souris ou flèches pour regarder<br>E interagir · Tab "
       ) +
       (s.adult ? say("phone", "téléphone") : say("note", "mot")) +
       say(" · C carried tape</p>", " · C cassette en main</p>") +
@@ -697,7 +718,7 @@ function show(m: string) {
     h =
       "<h1>" +
       document.title +
-      "</h1><p>Les Galeries du Pin  ·  Montréal</p>" +
+      "</h1><p>" + mallName() + "  ·  Montréal</p>" +
       btn("reset", say("Replay 1998", "Rejouer en 1998")) +
       btn("again", say("Replay 2026", "Rejouer en 2026"));
   }
@@ -739,7 +760,8 @@ function show(m: string) {
         "close",
         say("Stay in the empty mall", "Rester dans les Galeries vides")
       ) +
-      (s.beforeWave ? btn("undoWave", "↶ " + undoLabel()) : "");
+      btn("openAll", openLabel()) +
+      (s.beforeWave?.apps.length ? btn("undoWave", "↶ " + undoLabel()) : "");
   }
   ui.innerHTML = h;
   if (m === "neighbour") browse(s, app, s.apps.includes(app));
@@ -828,20 +850,21 @@ function act(a: string): void {
     return route(j, false, () => change(j, false));
   }
   if (!story) {
-    if (a === "wave" || a === "undoWave") {
-      const undo = a === "undoWave";
+    if (a === "wave" || a === "undoWave" || a === "openAll") {
+      const opening = a !== "wave";
       if (closing.size || walking() || folding()) return;
       route(-1, false, () => {
-        if (!changeHall(s, undo)) return;
+        const changed = a === "openAll" ? openHall(s) : changeHall(s, opening);
+        if (!changed) return;
         lastLight = -1;
         afterGate = "";
         waveStart = clock;
-        startWave(s.apps, undo);
+        startWave(s.apps, opening);
         for (const {i} of shops) {
           if (!s.apps.includes(i) && places[i].progress) removeTool(i);
         }
         save();
-        caption(() => undo
+        caption(() => opening
           ? say("Chimes rising · The lights come back", "Carillons ascendants · Les lumières se rallument")
           : say("Chimes falling · Shutters down the hall", "Carillons descendants · Les grilles se ferment"));
       });
@@ -1144,9 +1167,13 @@ onkeydown = (e) => {
     return;
   }
   if (e.repeat || (!story && walking())) return;
+  if (!mode && e.shiftKey) keys.add("shift");
   if (folding() && !mode && k !== "escape") return;
-  if (!story && (!mode || mode === "last") && s.beforeWave && k === "u" &&
-      !e.metaKey && !e.ctrlKey && !e.altKey) return act("undoWave");
+  if (!story && (!mode || mode === "last") && !e.metaKey && !e.ctrlKey && !e.altKey) {
+    if (k === "u" && s.beforeWave) return act("undoWave");
+    if (k === "o" && s.apps.length) return act("openAll");
+    if (k === "i" && s.apps.length < shops.length) return act("wave");
+  }
   if (["last","home","manage","print"].includes(mode) && k.startsWith("arrow")) {
     const choices = Array.from(
       ui.querySelectorAll<HTMLButtonElement>("button:enabled")
@@ -1165,7 +1192,6 @@ onkeydown = (e) => {
     const room = insideShop();
     if (!e.metaKey && !e.ctrlKey && !e.altKey) {
       if (k === "h") return act("hall");
-      if (k === "i" && $("#controls [data-id=wave]")) return act("wave");
       if (k === "k" && $("#hint [data-id=postcard]")) return act("postcard");
     }
     if (k === "p" && !e.metaKey && !e.ctrlKey && !closing.size && destination(yaw) >= 0)
@@ -1221,19 +1247,24 @@ onkeydown = (e) => {
   if (k === "c" && s.carry >= 0) inspect(s.carry);
 };
 onkeyup = (e) => keys.delete(e.key.toLowerCase());
+let outsidePress: PointerEvent | undefined;
 onblur = () => {
+  outsidePress = undefined;
   keys.clear();
   look = drag = false;
 };
 onpointerdown = (e) => {
   gesture();
-  if (e.target !== canvas || (!story && (walking() || closing.size || folding()))) return;
+  outsidePress = undefined;
+  if (e.target !== canvas || !e.isPrimary || e.button !== 0) return;
   pointer = undefined;
+  if (mode && !["snow", "end", "transition", "lower"].includes(mode))
+    outsidePress = e;
+  if (!mode && !story && (walking() || closing.size || folding())) return;
   if (mode === "inspect") {
     drag = true;
     return;
   }
-  if (mode === "note") return show("");
   if (mode) return;
   if (document.pointerLockElement) use();
   else {
@@ -1242,6 +1273,13 @@ onpointerdown = (e) => {
   }
 };
 onpointerup = (e) => {
+  const down = outsidePress;
+  outsidePress = undefined;
+  if (down && mode && e.target === canvas && down.pointerId === e.pointerId &&
+      Math.hypot(down.clientX - e.clientX, down.clientY - e.clientY) < 5) {
+    if (mode === "reveal") return show("lower");
+    return act("close");
+  }
   if (look && !mode && wait < 5) {
     if (!story) {
       const px = (e.clientX * 2) / innerWidth - 1,
@@ -1255,7 +1293,7 @@ onpointerup = (e) => {
 let pointer: { x: number; y: number } | undefined;
 let watching = -1,
   noticedAt = 0;
-onpointercancel = () => { look = drag = false; };
+onpointercancel = () => { outsidePress = undefined; look = drag = false; };
 onpointermove = (e) => {
   pointer =
     e.pointerType !== "touch" && e.target === canvas && !look && e.clientY >= 8
@@ -1264,6 +1302,8 @@ onpointermove = (e) => {
           y: 1 - (e.clientY * 2) / innerHeight,
         }
       : undefined;
+  if (outsidePress && Math.hypot(e.clientX - outsidePress.clientX, e.clientY - outsidePress.clientY) >= 5)
+    outsidePress = undefined;
   if (drag) {
     angle += e.movementX * 0.015;
     return;
@@ -1283,7 +1323,7 @@ let stride = 0;
 function frame(now: number) {
   const dt = Math.min(0.08, (now - last) / 1000);
   last = now;
-  if (mode !== "pause" && mode !== "new") {
+  if (mode !== "pause" && mode !== "new" && mode !== "info") {
     clock += dt;
     if (started) hint -= dt;
     if (unfold && mode === "note" && hint < 4) show("");
@@ -1339,7 +1379,7 @@ function frame(now: number) {
     pitch += (key("arrowup") - key("arrowdown")) * dt * 1.3;
     const f = key("w") - key("s"),
       r = key("d") - key("a"),
-      v = (dt * 2.68) / Math.max(1, Math.hypot(f, r));
+      v = (dt * (key("shift") ? 5.15 : 2.68)) / Math.max(1, Math.hypot(f, r));
     const x = pos.x + v * (r * Math.cos(yaw) - f * Math.sin(yaw)),
       z = pos.z - v * (f * Math.cos(yaw) + r * Math.sin(yaw));
     const allowed = (x: number, z: number) => free(x, z, closing);
@@ -1366,8 +1406,9 @@ function frame(now: number) {
     112,
     Math.max(68 + 8 * display, (360 / Math.PI) * Math.atan(span / cam.aspect))
   );
-  if (cam.fov !== fov) {
-    cam.fov = fov;
+  const view = fov - (opt.reduced ? 0 : waveZoom());
+  if (cam.fov !== view) {
+    cam.fov = view;
     cam.updateProjectionMatrix();
   }
   cam.updateMatrixWorld();
@@ -1400,8 +1441,9 @@ function frame(now: number) {
     place(outside(cutaway));
     cam.updateMatrixWorld();
   }
-  animate(clock, s.adult, s.wound, opt.reduced, s.stamps, mode ? 0 : dt,
+  animate(clock, s.adult, s.wound, opt.reduced, s.stamps, firstFrame ? -1 : mode ? 0 : dt,
     story ? null : guidedRow(), watching, s.returned);
+  firstFrame = false;
   if (mode === "neighbour" && app === 14) filmTick(s, dt, save);
   toolFrame(
     s,

@@ -281,12 +281,46 @@ for (let j = metro; j <= 7; j += 2) {
     }
   }
 }
-for (let j = 0; j < 10; j++) {
-  box(scene, 0, j * 0.18, metro - 0.4 - j * 0.32, 5, 0.21, 0.34, "#78706c");
-  box(scene, 0, j * 0.18 + 0.1, metro - 0.24 - j * 0.32, 5, 0.02, 0.04, brass);
+// A terrazzo flight with contrasting nosings. The posts and the rails use
+// the same rise and run as the treads, including at the first and last step.
+const rise = 0.18, run = 0.32, steps = 10;
+const tread = (j: number) => metro - 0.4 - j * run;
+for (let j = 0; j < steps; j++) {
+  const y = j * rise, z = tread(j);
+  box(scene, 0, y, z, 5.72, 0.21, 0.34, "#635f59");
+  box(scene, 0, y + 0.1, z, 5.72, 0.034, 0.35, "#bcbab1");
+  box(scene, 0, y + 0.085, z + 0.171, 5.72, 0.05, 0.025, j === 0 || j === steps - 1 ? "#ffbd4d" : "#363b42");
+}
+const railMetal = new T.MeshStandardMaterial({
+  color: "#e6c095", metalness: 0.36, roughness: 0.28,
+});
+const tube = new T.CylinderGeometry(1, 1, 1, 14);
+function handrail(x: number, from: number, to: number, height: number, radius: number) {
+  const bar = new T.Mesh(tube, railMetal);
+  bar.position.set(x, height + rise * (from + to) / 2, tread((from + to) / 2));
+  bar.rotation.x = -Math.atan2(run, rise);
+  bar.scale.set(radius, Math.hypot(run, rise) * (to - from), radius);
+  scene.add(bar);
+}
+for (const x of [-2.58, 0, 2.58]) {
+  const top = 1.065;
+  handrail(x, 0, steps - 1, top, 0.046);
+  handrail(x, 0, steps - 1, 0.59, 0.023);
+  for (const j of [0, 3, 6, steps - 1]) {
+    const pole = new T.Mesh(tube, railMetal);
+    pole.position.set(x, j * rise + (top + .1) / 2, tread(j));
+    pole.scale.set(.035, top - .1, .035);
+    scene.add(pole);
+    box(scene, x, j * rise + .14, tread(j), .15, .05, .15, "#282f39");
+    if (j === 0 || j === steps - 1) {
+      const cap = new T.Mesh(new T.SphereGeometry(.047, 12, 8), railMetal);
+      cap.position.set(x, j * rise + top, tread(j));
+      scene.add(cap);
+    }
+  }
 }
 box(scene, 0, 2, metro - 3.6, 7, 6, 0.2, dark);
-// Glazed station tiles catch the last light beyond the brass barrier.
+// The bands in the glazed tile wrap around the stairwell.
 const stationTiles = art(768, 384, (c) => {
   c.fillStyle = "#233144";
   c.fillRect(0, 0, 768, 384);
@@ -306,24 +340,35 @@ for (const side of [-1, 1]) {
   box(scene, side * 1.45, 3.99, metro - 3.39, 1.97, 0.19, 0.2, brass);
 }
 box(scene, 0, 4.63, metro - 1.8, 7, 0.24, 3.65, dark);
-for (const side of [-1, 1])
+for (const side of [-1, 1]) {
   box(scene, side * 3, 2, metro - 2.75, 0.34, 5.2, 2.32, wood);
-box(
-  scene,
-  0,
-  2.85,
-  metro,
-  3,
-  0.61,
-  0,
-  label(
-    bilingual("↑   SUBWAY   •   PIN", "↑   MÉTRO   •   PIN"),
-    "#184481",
-    "white"
-  )
+  box(scene, side * 2.81, 3.21, metro - 1.76, 3.5, 3.12, 0, stationTiles).rotation.y = -side * Math.PI / 2;
+  box(scene, side * 2.83, 0.82, metro - 1.76, 0.07, 1.67, 3.5, "#344359");
+  box(scene, side * 1.25, 3.98, metro, .042, 1.2, .042, "#30313a");
+}
+box(scene, 0, 3.05, metro, 3.58, 0.79, 0.21, "#171e2b");
+box(scene, 0, 3.05, metro + 0.11, 3.47, 0.68, 0,
+  translatedArt(1200, 236, c => {
+    c.fillStyle = "#123b73";
+    c.fillRect(0, 0, 1200, 236);
+    c.fillStyle = "#fff6df";
+    c.beginPath();
+    c.arc(117, 118, 73, 0, Math.PI * 2);
+    c.fill();
+    c.fillStyle = "#123b73";
+    c.font = "bold 118px Arial";
+    c.textAlign = "center";
+    c.fillText("↑", 117, 154);
+    c.fillStyle = "white";
+    c.font = "bold 109px Arial";
+    c.fillText(say("SUBWAY", "MÉTRO"), 508, 159);
+    c.fillStyle = "#faac46";
+    c.fillRect(825, 43, 6, 150);
+    c.fillStyle = "#fff6df";
+    c.font = "68px Arial";
+    c.fillText(say("Pine", "Du Pin"), 1000, 143);
+  })
 );
-for (let x of [-1.4, 1.4]) box(scene, x, 1, metro - 0.4, 0.08, 0.08, 1.3, brass);
-box(scene, 0, 0.65, metro - 0.16, 6, 0.06, 0.08, brass);
 const entry = group(scene, 0, 0, 12);
 entry.rotation.y = Math.PI;
 box(entry, 0, 0, -6, 30, 0.05, 12, "#d8edff");
@@ -425,19 +470,6 @@ for (const side of [-1, 1]) {
   for (let j = 0; j < 9; j++)
     box(scene, side * 2.997, j * 0.36, 10, 0.02, 0.02, 6, brass);
   box(scene, side * 2.97, 0.17, 10, 0.12, 0.34, 6, dark);
-  box(scene, side * 1.41, 1.57, metro - 1.6, 0.058, 0.064, 3.14, brass).rotation.x =
-    0.52;
-  for (let j = 0; j < 4; j++)
-    box(
-      scene,
-      side * 1.41,
-      0.46 + j * 0.36,
-      metro - 0.42 - j * 0.64,
-      0.048,
-      1,
-      0.048,
-      brass
-    );
 }
 pool(scene, -1.49, 7.34, 2, 1.2, "black", 0.83);
 

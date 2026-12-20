@@ -6,7 +6,7 @@
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="public/cover.jpg">
-  <img src="docs/images/mall.gif" width="100%" alt="Shop signs fly into the matching phone slots as people leave and the lights go out at Les Galeries du Pin.">
+  <img src="docs/images/mall.gif" width="100%" alt="Shop signs fly into the matching phone slots as people leave and the lights go out at Pine Mall.">
 </picture>
 
 I used to live above a mall. Years later, it struck me how much of the place I could fit in my pocket.
@@ -30,12 +30,12 @@ Open [localhost:4173](http://localhost:4173/). To take the game with you, run `n
 
 ## Two ways through the mall
 
-- **In a few seconds** — Choose **View mall → Install all 16 apps**. Stay in the empty hall or choose one face. When the lights come back on, save a postcard. **Undo closures** restores the shops you had open before.
-- **At your own pace** — Click a window to go inside or a sign to install its app. Uninstall it to bring the shop and its people back. Read the two notes across the aisle from each other. Try the post office and the bookshop first.
+- **Watch the mall change** — At the entrance, choose **Close all shops**. Follow each sign into your phone. Then pick one face to bring back, or choose **Open all shops** to watch the whole mall come back to life.
+- **At your own pace** — Choose **Explore** or click a name on the directory. At the storefront, click a window to go inside or a sign to install its app. Uninstall it to bring the shop and its people back. Read the two notes across the aisle from each other. Try the post office and the bookshop first.
 
 For a different Friday, open **☰ → Friday Night, 1998**. You have $15, a movie to rent for Jo and a bus to catch. The story has its own save and uses desktop controls.
 
-Switch between English and Canadian French with **EN / FR** or **L**. The signs, merchandise and notes change with you. Photos you already took stay as you remember them.
+Use **WASD** to walk and hold **Shift** to run. The **ⓘ** button tells the story behind the game. Switch between English and Canadian French with **EN / FR** or **L**. Pine Mall becomes Les Galeries du Pin, right down to the directory. Photos you already took stay as you remember them.
 
 ## About the game
 

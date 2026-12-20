@@ -43,6 +43,32 @@ try {
   await p.goto(url, {timeout: 15000});
   await p.clock.pauseAt(new Date("2026-12-18T18:42:20Z"));
   await tick();
+  assert(await p.locator("#walk.overview.first").isVisible());
+  await click("info");
+  assert.match(await text("aside.about"), /I used to live/);
+  const about = await p.locator("aside").boundingBox();
+  assert(Math.abs(about.y + about.height / 2 - 400) < 1);
+  await key("l");
+  assert.match(await text("aside.about"), /J’habitais/);
+  await key("l");
+  await p.mouse.click(30, 370);
+  await tick();
+  assert(await p.locator("aside").isHidden());
+  assert(await p.locator("#walk.overview.first").isVisible());
+  // Cover the same distance in half the time. Only running for 1.6 s
+  // should carry us past the first pair to the photo and watch counters.
+  for (const running of [false, true]) {
+    await p.keyboard.down("w");
+    if (running) await p.keyboard.down("Shift");
+    await tick(1600);
+    await p.keyboard.up("Shift");
+    await p.keyboard.up("w");
+    assert.match(await text("#controls"), running ? /Install Camera/ : /Install Music/);
+    await key("h");
+    await tick(3600);
+  }
+  await click("next");
+  await tick(3800);
   await point(384,198,/Install Video/);
   await shot("sign");
   await p.mouse.click(384,198);

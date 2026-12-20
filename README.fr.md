@@ -4,7 +4,7 @@
 
 **Chaque appli que tu installes ferme une boutique.** C’est vendredi soir, il neige sur Montréal et les seize boutiques du centre commercial tiennent dans ton téléphone. Laquelle ferais-tu revenir?
 
-![Les enseignes de Voyages Atlas et de l’Arcade 25¢ se replient dans le téléphone.](docs/images/galeries.jpg)
+![Les enseignes des Galeries du Pin se transforment en applis.](docs/images/galeries.jpg)
 
 J’ai habité au-dessus d’un centre commercial. Des années plus tard, j’ai réalisé que je pouvais en mettre une bonne partie dans ma poche.
 
@@ -27,12 +27,12 @@ Ouvre [localhost:4173](http://localhost:4173/) et choisis **FR**. Pour emporter 
 
 ## Deux façons de visiter les Galeries
 
-- **Pour voir le centre se vider** — Choisis **Voir les Galeries → Installer les 16 applis**. Reste un moment dans le silence ou choisis un visage. Une fois la boutique rouverte, tu peux garder une carte postale. **Annuler les fermetures** rétablit les boutiques qui étaient ouvertes avant.
-- **Pour prendre ton temps** — Clique sur une vitrine pour entrer, sur une enseigne pour installer l’appli. Désinstalle-la pour retrouver la boutique et les gens qui la fréquentent. Lis les petits mots de la librairie et du bureau de poste, juste en face.
+- **Pour voir le centre se vider** — À l’entrée, choisis **Tout fermer** et suis les enseignes jusque dans ton téléphone. Choisis un visage ou appuie sur **Tout rouvrir** pour voir les Galeries reprendre vie.
+- **Pour prendre ton temps** — Choisis **Explorer** ou clique sur un nom dans le répertoire. Devant la boutique, clique sur la vitrine pour entrer ou sur l’enseigne pour installer l’appli. Désinstalle-la pour retrouver la boutique et les gens qui la fréquentent. Lis les petits mots de la librairie et du bureau de poste, juste en face.
 
 Dans **☰ → Vendredi soir, 1998**, tu as 15 $, un film à louer pour Jo et un autobus à prendre. Cette histoire se joue au clavier et à la souris. Elle a sa propre sauvegarde.
 
-Passe du français à l’anglais avec **FR / EN** ou la touche **L**. Les enseignes, les produits et les petits mots changent de langue. Tes photos restent telles que tu les as prises.
+Utilise **WASD** pour marcher et maintiens **Maj** pour courir. Le bouton **ⓘ** raconte l’origine du jeu. Passe du français à l’anglais avec **FR / EN** ou la touche **L**. Les enseignes, les produits et les petits mots changent de langue. Tes photos restent telles que tu les as prises.
 
 ## À propos
 

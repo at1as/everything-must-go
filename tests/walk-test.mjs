@@ -210,6 +210,9 @@ try {
   await page.goto(url);
   await page.clock.pauseAt(new Date("2026-12-18T18:42:08Z"));
   await tick();
+  assert.match(await controls(), /Close all shops/);
+  await key("n");
+  await finishWalk();
   assert.match(await controls(), /Install Video/);
   // Sample the teal coat between the shelf and the checkout. The frame
   // must change before the shutter reaches their shoulders, then recover.

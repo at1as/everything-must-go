@@ -1,6 +1,6 @@
 import { SRGBColorSpace, WebGLRenderTarget } from "three";
 import { shops, type State } from "./data";
-import { say, shopName, language } from "./language";
+import { say, mallName, shopName, language } from "./language";
 import { greeting, portrait } from "./portraits";
 import { names } from "./people";
 import { animate, cam, draw, places, renderer } from "./world";
@@ -73,7 +73,7 @@ export function savePostcard(s: State, clock: number, reduced: boolean) {
   rect(0,0,1080,1350, paper);
   for (const y of [23,29,1225,1231]) rect(36,y,1008,2,red);
   text(document.title, 40, 90, 530, "italic bold 56px Georgia", red);
-  text("LES GALERIES DU PIN", 1040, 66, 430, "bold 30px Arial", ink, "right");
+  text(mallName().toUpperCase(), 1040, 66, 430, "bold 30px Arial", ink, "right");
   text("MONTRÉAL  /  QC", 1040, 94, 390, "bold 23px monospace", red, "right");
   rect(32,116,1016,350,ink);
   for (const [j, photo] of [full, empty].entries()) {

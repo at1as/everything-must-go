@@ -123,6 +123,8 @@ async function checkPrint(lang) {
     );
   }
   for (const [width, en, fr] of [
+    [1536, "Pine Mall", "Les Galeries du Pin"],
+    [800, "Pine Mall", "Les Galeries du Pin"],
     [1024, "TAPE RETURN", "CHUTE À VIDÉOS"],
     [400, "WINTER   •   1998", "HIVER   •   1998"],
     [384, "▶ PLAY", "▶ LECTURE"],
@@ -173,6 +175,9 @@ try {
   await p.goto(url);
   await p.clock.pauseAt(new Date("2026-12-18T18:42:08Z"));
   await tick();
+  await text(/PINE MALL/, ".mast span");
+  await key("n");
+  await tick(3800);
   await text(/Install Video/, "#controls");
   await checkPrint("en");
   await shot("store-en");

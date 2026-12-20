@@ -1,6 +1,6 @@
 import { art, translatedArt, print } from "./art";
 import { shops } from "./data";
-import { say, shopName, filmTitle, appName } from "./language";
+import { say, mallName, shopName, filmTitle, appName } from "./language";
 
 type Brush = CanvasRenderingContext2D;
 function gradient(c: Brush, stops: string[], vertical = true) {
@@ -314,7 +314,7 @@ export const dusk = art(512, 512, (c) => {
     );
   }
 });
-export const logotype = art(1536, 192, (c) => {
+export const logotype = translatedArt(1536, 192, (c) => {
   gradient(c, ["#1d323c", "#163232", "#0a1d2a"]);
   c.fillStyle = "#ffc874";
   for (const y of [5, 13, 178, 186]) c.fillRect(0, y, 1536, 2);
@@ -323,7 +323,7 @@ export const logotype = art(1536, 192, (c) => {
   c.font = "italic bold 145px Georgia";
   c.textAlign = "center";
   c.fillStyle = "#fff3bc";
-  c.fillText("Les Galeries du Pin", 768, 141, 1180);
+  c.fillText(mallName(), 768, 141, 1180);
   for (const x of [88, 1448]) {
     c.lineWidth = 7;
     c.strokeStyle = "#ffe298";

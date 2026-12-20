@@ -1,5 +1,5 @@
 import { directoryOrder, shops } from "./data";
-import { language } from "./language";
+import { appName, language, shopName } from "./language";
 import { places, signPoint } from "./world";
 import { foldChime } from "./audio";
 
@@ -30,18 +30,27 @@ type Flight = {
 };
 let flights: Flight[] = [];
 export const folding = () => flights.length > 0;
+let elapsed = 0;
+const rowTime = 1.15;
+export function waveZoom() {
+  if (!flights.length) return 0;
+  const duration = flights.at(-1)!.delay + 1.72;
+  return 4 * Math.sin(Math.PI * elapsed / duration) ** 2;
+}
 
 export function startWave(apps: number[], undo: boolean) {
   // Every changed gate travels between its actual endpoints. If the chosen
   // return was already closed before the wave, that one travels against it.
+  elapsed = 0;
   const order = undo ? directoryOrder.slice().reverse() : directoryOrder;
   flights = [];
-  let lastRow = -1, delay = 0.32;
+  let lastRow = -1, rowStart = 0.32;
   for (const {i, z} of order) {
     const add = apps.includes(i);
     if (add === !!places[i].progress) continue;
     const row = (z - directoryOrder[0].z) / 6;
-    if (lastRow >= 0) delay += row === lastRow ? 0.16 : 0.27;
+    if (row !== lastRow && lastRow >= 0) rowStart += rowTime;
+    const delay = rowStart + (row === lastRow ? 0.16 : 0);
     flights.push({i, row, add, delay, sounded: false, phase: 0});
     lastRow = row;
   }
@@ -57,6 +66,7 @@ export function stopWave() {
 // The game clock drives gate, chime, flight and slot together, including
 // after a pause. Reduced motion makes a single quiet change of light.
 export function advanceWave(time: number, reduced: boolean) {
+  elapsed = time;
   let done = true;
   for (const f of flights) {
     const t = time - (reduced ? 0 : f.delay);
@@ -89,6 +99,30 @@ export function drawWave(pocket: HTMLElement, reduced: boolean) {
   }
   c.setTransform(scale, 0, 0, scale, 0, 0);
   c.clearRect(0, 0, w, h);
+  // Give each pair of shops a full beat. The two lines name the real
+  // destination of each sign, even for a partial reversal or a language switch.
+  const current = flights.filter(f => elapsed >= f.delay).at(-1);
+  if (current) {
+    const pair = flights.filter(f => f.row === current.row);
+    const step = Math.min(30, Math.max(21, h * 0.033));
+    const bottom = h - Math.max(15, h * 0.04);
+    const shade = c.createLinearGradient(0, bottom - 3.6 * step, 0, h);
+    shade.addColorStop(0, "transparent");
+    shade.addColorStop(1, "rgba(6,10,18,.94)");
+    c.fillStyle = shade;
+    c.fillRect(0, 0, w, h);
+    c.textAlign = "center";
+    c.font = "600 " + Math.round(step * .7) + "px system-ui";
+    c.shadowColor = "#000";
+    c.shadowBlur = 5;
+    for (const [j, {i, add}] of pair.entries()) {
+      const source = add ? shopName(i) : appName(i);
+      const target = add ? appName(i) : shopName(i);
+      c.fillStyle = shops[i].color;
+      c.fillText(source + "  →  " + target, w / 2, bottom - (pair.length - j - 1) * step, w * .87);
+    }
+    c.shadowBlur = 0;
+  }
   const across = pocket.offsetWidth > pocket.offsetHeight;
   for (const {i, phase, add} of flights) {
     const tile = pocket.querySelector<HTMLElement>('[data-slot="' + i + '"] i')!;

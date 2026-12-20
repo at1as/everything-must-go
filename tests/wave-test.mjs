@@ -84,6 +84,12 @@ try {
   assert.deepEqual(await p.evaluate(() => [innerWidth,innerHeight]), [390,844]);
   await inBounds();
   await shot("touch-start");
+  await tap("info");
+  await p.touchscreen.tap(4,410);
+  await tick();
+  assert(await p.locator("aside").isHidden());
+  await tap("next");
+  await tick(3800);
   // Drag across the sign without activating it. Return to the same
   // opening outside Pine Video for an actual tap on its lettering.
   const touch = await p.context().newCDPSession(p);
@@ -101,6 +107,8 @@ try {
   assert.equal(await p.locator("#pocket .installed").count(),0);
   await p.reload();
   await tick(200);
+  await tap("next");
+  await tick(3800);
   await p.touchscreen.tap(158,253);
   await tick(620);
   assert(await p.locator("#flyer").isVisible());
@@ -139,7 +147,7 @@ try {
     list.map(el => +el.parentElement.dataset.slot));
   assert(pending.length>0 && pending.length<15);
   assert.deepEqual(pending, order.slice(15-pending.length,-1));
-  await tick(2940);
+  await tick(8100);
   assert.equal(await p.locator("#pocket i.arriving").count(),0);
   assert(await p.locator("#pocket").isVisible());
   await shot("touch-full-phone");
@@ -179,7 +187,7 @@ try {
   await tap("undoWave");
   await tick(2300);
   await shot("touch-undo");
-  await tick(4100);
+  await tick(9400);
   const restored = await state();
   assert.deepEqual(restored.apps,[5]);
   assert.equal(restored.coat,1);
@@ -207,7 +215,7 @@ try {
   await shot("fold-638");
   assert(await p.locator("#wave").isVisible());
   await p.setViewportSize({width:1280,height:720});
-  await tick(3390);
+  await tick(8600);
   assert(await p.locator("#walk.quiet").count());
   await shot("winter-empty");
   await tick(1800);
@@ -219,15 +227,17 @@ try {
   await postcard("postcard-pine",/Pine Video/);
   await key("h"); await tick(3000);
   await shot("winter-one");
-  await key("u"); await tick(6400);
+  await key("u"); await tick(10900);
   await shot("winter-restored");
   assert.deepEqual((await state()).apps,[]);
   await key("i"); await tick(1280);
   await p.reload();
   await tick(300);
   assert.equal((await state()).apps.length,16);
-  await tap("undoWave");
-  await tick(6500);
+  await tap("openAll");
+  await tick(1600);
+  assert(await p.locator("#wave").isVisible());
+  await tick(9300);
   assert.deepEqual((await state()).apps,[]);
   await key("Escape"); await tap("reduced"); await tap("close");
   await key("i");
@@ -245,6 +255,10 @@ try {
   assert(await p.locator("aside.last").isHidden());
   assert.deepEqual((await state()).apps,[]);
   assert.equal((await state()).beforeWave,null);
+  await key("n"); await key("e"); await tick(400);
+  assert.deepEqual((await state()).apps,[5]);
+  await key("o"); await tick(450);
+  assert.deepEqual((await state()).apps,[]);
   assert.deepEqual(errors,[]);
   console.log("PASS touch, hall, pause, slot order, live translation, resize, quiet, choice, 4 PNGs, new coat, undo, reload and reduced motion");
 } catch (e) {

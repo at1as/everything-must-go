@@ -4,7 +4,11 @@
 
 ## Find your way
 
-Click the **Pine Video sign** or **Install Video**. Watch Rémi and Mina, then follow the play symbol into your phone. Click the enamel notice to open Video, or click the dark sign to bring the shop back. The **Uninstall** button does the same thing. **Next shop** takes you across the hall.
+Start at the entrance to Pine Mall. **Close all shops** installs the remaining apps, one pair of storefronts at a time. **Open all shops** uninstalls every app, even if you installed some individually. Your movie, coat and other choices stay saved. If you started with some shops closed, **Undo closures** takes you back to that exact mix.
+
+À l’entrée des Galeries du Pin, **Tout fermer** installe les applis qui te manquent. **Tout rouvrir** les désinstalle toutes, même celles que tu avais installées une à une. Tu gardes tes choix de film et de manteau. **Annuler les fermetures** te permet de retrouver les boutiques qui étaient ouvertes avant.
+
+Choose **Explore** to walk to Pine Video. Click the **Pine Video sign** or **Install Video**. Watch Rémi and Mina, then follow the play symbol into your phone. Click the enamel notice to open Video, or click the dark sign to bring the shop back. The **Uninstall** button does the same thing. **Next shop** takes you across the hall.
 
 **View mall** pulls back to the entrance. Look down the aisle, then try it again with a few shops closed. Click a shop name on the standing directory or a storefront to walk there. At the shop, click the window or **Go inside** to look around. Try a case, sleeve or counter. Inside Pine Video, click Rémi or Mina to see their pick. **Step outside** takes you back to the sign.
 
@@ -22,7 +26,7 @@ Au **Cinéma Étoile**, choisis ta place pour *L’Express des neiges*. Lance le
 
 Près du métro, essaie les trois chaînes stéréo chez Électronique du Pin. Retrouve ton modèle préféré dans Amazon. Au Marché de l’Érable, choisis des pommes, des carottes ou des patates pour le souper. Tu retrouveras ton sac dans Amazon Fresh.
 
-After the last shutter closes, take a moment in the empty hall. Choose one of the sixteen names to reopen just that shop. You can also stay in the empty hall. Choose **Bring a shop back** at the entrance or **View mall** to return to the question. The postcard works even if you closed the shops one by one. Choose the person’s name in the hall to revisit the window. Install that last app again to try another answer.
+After the last shutter closes, take a moment in the empty hall. Choose one of the sixteen names to reopen just that shop. You can also stay in the empty hall. Choose **Bring one back** at the entrance or **View mall** to return to the question. The postcard works even if you closed the shops one by one. Choose the person’s name in the hall to revisit the window. Install that last app again to try another answer.
 
 Quand la dernière grille se ferme, choisis une boutique à faire revenir ou reste dans les Galeries vides. Pour retrouver la question, choisis **Voir les Galeries**.
 
@@ -31,21 +35,22 @@ Quand la dernière grille se ferme, choisis une boutique à faire revenir ou res
 | Key | Action |
 | --- | --- |
 | E | Install or uninstall at a storefront, interact inside |
-| H / I | View mall / install remaining apps from the hall |
+| H | Return to the entrance |
+| I / O | Install all apps and close all shops / uninstall all apps and reopen all shops |
 | U | Undo the group of closures |
 | K | Save a postcard at the one reopened shop |
 | P | Read the note at a shop, then switch to the one across the hall |
 | L | Switch between English and Canadian French |
 | N | Walk to the next shop |
 | B | Enter an open shop or step outside |
-| WASD | Walk freely |
+| WASD / Shift + WASD | Walk / run |
 | Mouse drag or arrow keys | Look around |
 | Tab | Open or lower the phone or the 1998 note |
 | F / R / C | Flip a case, read the large print or revisit a carried tape |
 | Arrow keys, then Enter | Choose on the phone, on a print or at the last shutter |
 | Esc | Back or pause |
 
-Use the menu in the top right for **Friday Night, 1998**, the original story with Jo. You have $15, a movie to rent and a bus to catch. The game sets aside $3.49 for the rental. It has a separate save. Settings include mute, captions, reduced motion, quality and sensitivity.
+Click **ⓘ** for the story behind the mall. Click outside an open panel to dismiss it. Use the menu in the top right for **Friday Night, 1998**, the original story with Jo. You have $15, a movie to rent and a bus to catch. The game sets aside $3.49 for the rental. It has a separate save. Settings include mute, captions, reduced motion, quality and sensitivity.
 
 ## Shops
 

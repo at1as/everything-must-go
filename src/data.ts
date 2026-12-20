@@ -326,6 +326,15 @@ export function uninstall(s: State, i: number) {
   return true;
 }
 
+// Opening every store differs from Undo, which can restore a partly empty mall.
+export function openHall(s: State) {
+  if (!s.adult || s.rental !== -1 || !s.apps.length) return false;
+  for (const i of [...s.apps]) uninstall(s, i);
+  s.returned = -1;
+  s.beforeWave = null;
+  return true;
+}
+
 // Commit the destination in one write, independently of the travelling lights.
 // A reload partway through a wave settles it, with Undo still available.
 export function changeHall(s: State, undo: boolean) {

@@ -1,6 +1,7 @@
 import * as T from "three";
 import {
   appName,
+  mallName,
   filmText,
   filmTitle,
   shopName,
@@ -122,7 +123,7 @@ export const directoryPitch = 696 / (directoryOrder.length / 2);
 export const directory = translatedArt(800, 1000, (c) => {
   c.fillStyle = "#f2e6c7";
   c.fillRect(0, 0, 800, 1000);
-  print(c, "Les Galeries du Pin", 400, 105, 73, "#722838", "Georgia");
+  print(c, mallName(), 400, 105, 73, "#722838", "Georgia");
   print(c, say("↑   SUBWAY   ↑", "↑   MÉTRO   ↑"), 400, 179, 34, "#373339");
   for (const [i, s] of directoryOrder.entries()) {
     const x = 205 + 390 * (s.i % 2),

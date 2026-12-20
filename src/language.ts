@@ -21,6 +21,8 @@ export function say(en: string, fr: string) {
   return language === "fr" ? fr : en;
 }
 
+export const mallName = () => say("Pine Mall", "Les Galeries du Pin");
+
 export function decimal(value: number, digits = 2) {
   const text = value.toFixed(digits);
   return language === "fr" ? text.replace(".", ",") : text;

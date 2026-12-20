@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import {
   fresh,
   changeHall,
+  openHall,
   install,
   uninstall,
   directoryOrder,
@@ -213,6 +214,12 @@ console.log(
 for (const ids of [[], [5], [4, 5, 15], [15, 0, 1, 4, 3, 12], tour.slice(0,15)]) {
   const s = { ...walkSave(), coat: 2, seat: 1, filmFrame: 57, bag: 4, page: 1 };
   for (const i of ids) install(s, i, true);
+  const opened = structuredClone(s);
+  assert.equal(openHall(opened), ids.length > 0);
+  assert.deepEqual(opened.apps, []);
+  assert.equal(opened.coat, 2);
+  assert.equal(opened.filmFrame, 57);
+  assert(!openHall(opened));
   const original = structuredClone(s);
   assert(!changeHall(s, true));
   assert(changeHall(s, false));
@@ -225,6 +232,10 @@ for (const ids of [[], [5], [4, 5, 15], [15, 0, 1, 4, 3, 12], tour.slice(0,15)])
   loaded.returned = 5;
   assert(changeHall(loaded, false));
   const replayed = restore(JSON.stringify(loaded), true);
+  assert(openHall(loaded));
+  assert.equal(loaded.beforeWave, null);
+  assert.equal(loaded.returned, -1);
+  assert.deepEqual(loaded.apps, []);
   assert(uninstall(replayed, 15));
   replayed.returned = 15;
   replayed.filmFrame++;
