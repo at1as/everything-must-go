@@ -3,6 +3,7 @@ import { photograph } from "./portraits";
 import { polish } from "./polish";
 import {
   winter,
+  lastWindow,
   lights,
   lace,
   fascia,
@@ -16,7 +17,7 @@ import {
   closedNotice,
 } from "./frontage";
 import { produce, stereos } from "./market";
-import { stage } from "./people";
+import { stage, doorwayMark } from "./people";
 import { jackets, gameTitle } from "./nord";
 import { ice, dial } from "./toys";
 import * as T from "three";
@@ -242,6 +243,7 @@ const floor = box(scene, 0, 0, 13 - floorLength / 2, 14, floorLength, 0, tile);
 floor.rotation.x = -Math.PI / 2;
 floor.material = new T.MeshStandardMaterial({ map: tile, roughness: 0.48 });
 const reflect = polish(floor, renderer);
+const posters: {color:T.Color}[] = [];
 for (const side of [-1, 1]) {
   for (const x of [2.14, 2.36])
     box(scene, x * side, 0, 13 - floorLength / 2, x === 2.14 ? 0.22 : 0.04, 0.012, floorLength, red);
@@ -252,7 +254,7 @@ for (const side of [-1, 1]) {
   printCase.rotation.y = (-side * Math.PI) / 2;
   box(printCase, 0, 0, 0, 1.19, 1.65, 0.084, dark);
   box(printCase, 0, 0, 0.05, 1.14, 1.6, 0.023, brass);
-  box(printCase, 0, 0, 0.069, 1.08, 1.54, 0, winter);
+  posters.push(box(printCase, 0, 0, 0.069, 1.08, 1.54, 0, winter).material);
 }
 box(scene, 0, 3.35, 10.7, 7, 0.3, 4.6, "#695344");
 dusk.wrapT = T.RepeatWrapping;
@@ -496,11 +498,12 @@ function lightHall() {
     const [inside, window] = localLights[index++];
     const brightness = 1 - T.MathUtils.smoothstep(dz, 3.5, 6);
     inside.position.set(side * 4.85, 2.35, z);
-    window.position.set(side * 2.85, 2.2, z);
+    const atDoorway = places[i].welcoming;
+    window.position.set(side * (atDoorway ? 1.1 : 2.85), 2.2, z + (atDoorway ? 0.45 : 0));
     inside.color.set(i === 12 ? "#ffdbf1" : i === 13 ? "#ffdaa4" : i === 14 ? "#ffddb1" : color);
-    window.color.set(color);
+    window.color.set(atDoorway ? "#ffdfbf" : color);
     inside.intensity = 13 * brightness;
-    window.intensity = 8 * brightness;
+    window.intensity = (atDoorway ? 12 : 8) * brightness;
   }
   for (; index < localLights.length; index++) {
     for (const light of localLights[index]) light.intensity = 0;
@@ -1787,9 +1790,18 @@ export const places = shops.map((s) => {
     gate,
     inside,
     progress: 0,
+    welcoming: false,
   };
 });
 const prints = photograph(renderer, places.map(p => p.people.pose()));
+const frameLights = decal(scene, 0, 1.8, 0.48, 6.55, 4.34, lastWindow);
+frameLights.material.side = T.FrontSide;
+const glints = [-1, 1].map(() => {
+  const glint = decal(scene, 0, 0, 0.5, 1.4, 1.4, glow);
+  glint.material.blending = T.AdditiveBlending;
+  glint.material.color.set("#ffb351");
+  return glint;
+});
 for (const [i, p] of places.entries()) {
   const print = decal(p.photo, 0, 0, 0, 1.05, 1.22, prints[i]);
   print.material.side = T.FrontSide;
@@ -1855,7 +1867,7 @@ const inspection = new T.Scene(),
   handCamera = new T.PerspectiveCamera(68, 1, 0.01, 2);
 inspection.add(new T.HemisphereLight(0xfff7e9, 0xdce1ee, 2));
 export const held = group(inspection);
-export function draw() {
+export function draw(print?: T.WebGLRenderTarget) {
   lightHall();
   // At an oblique angle the side walls hide the counters. Skip those
   // interiors in the small reflection and the distant ones in the hall.
@@ -1864,13 +1876,18 @@ export function draw() {
     p.inside.visible = distance < 7 && p.progress < 1;
     p.people.group.visible = distance < 11 && p.progress < 0.22;
   }
-  reflect(scene, cam);
+  reflect(scene, cam, print);
   for (const p of places) {
     const distance = Math.abs(cam.position.z - p.g.position.z);
     p.inside.visible = distance < 12 && p.progress < 1;
     p.people.group.visible = distance < 34 && p.progress < 0.22;
   }
+  if (print) renderer.setRenderTarget(print);
   renderer.render(scene, cam);
+  if (print) {
+    renderer.setRenderTarget(null);
+    return;
+  }
   if (!held.visible) return;
   handCamera.aspect = cam.aspect;
   handCamera.updateProjectionMatrix();
@@ -1913,7 +1930,9 @@ export function animate(
   stamps = 0,
   dt = 0,
   row?: number | null,
-  watching = -1
+  watching = -1,
+  returned = -1,
+  print = false
 ) {
   updateTeller(stamps);
   if (
@@ -1927,6 +1946,9 @@ export function animate(
   }
   modern.visible = adult;
   const night = places.reduce((n, p) => n + p.progress, 0) / places.length;
+  const blue = T.MathUtils.smoothstep(night, 0.42, 1);
+  for (const poster of posters)
+    poster.color.setRGB(1 - 0.93 * blue, 1 - 0.88 * blue, 1 - 0.70 * blue);
   logo.material.color.setRGB(1 - night * 0.83, 1 - night * 0.76, 1 - night * 0.51);
   for (const { i, fir } of garlands) {
     const off = (places[i].progress + places[i + 1].progress) / 2;
@@ -1937,33 +1959,50 @@ export function animate(
     0.89 - 0.41 * night,
     0.84 + 0.16 * night
   );
-  skylight.intensity = 1.2 - 0.36 * night;
+  skylight.intensity = 1.25 - 0.32 * night - 0.39 * blue;
   (mapFace.material as T.MeshBasicMaterial).color.setRGB(
-    1 - 0.83 * night,
-    1 - 0.79 * night,
-    1 - 0.6 * night
+    1 - 0.94 * night,
+    1 - 0.91 * night,
+    1 - 0.8 * night
   );
   mist.color.setRGB(0.056 - 0.038 * night, 0.043 - 0.009 * night, 0.095);
   foyer.intensity = 4 - 3.65 * night;
   foyer.color.setRGB(1 - 0.61 * night, 0.7, 0.42 + 0.58 * night);
-  flash.intensity = reduced ? 0 : Math.max(0, 1 - Math.abs(t - 2) / 2) * 33;
+  flash.intensity = reduced || print ? 0 : Math.max(0, 1 - Math.abs(t - 2) / 2) * 33 * (1 - night);
   flash.position.set(t * 4 - 8, 1.6, 7);
-  if (!reduced)
+  frameLights.visible = returned >= 0 && places[returned].progress < 0.34;
+  if (frameLights.visible) {
+    const p = places[returned];
+    if (frameLights.parent !== p.g) p.g.add(frameLights);
+    frameLights.material.opacity = 1 - T.MathUtils.smoothstep(p.progress, 0.02, 0.34);
+  }
+  glints.forEach((light, k) => {
+    light.visible = frameLights.visible && !reduced;
+    if (!light.visible) return;
+    const p = places[returned];
+    if (light.parent !== p.g) p.g.add(light);
+    const u = (t * 0.29) % 1;
+    light.position.set((k ? 1 : -1) * (2.8 - Math.max(0, u * 2 - 1) * 2.8),
+      0.1 + Math.min(1, 2 * u) * 3.45, 0.51);
+    light.material.opacity = Math.sin(u * Math.PI) * 0.64 * frameLights.material.opacity;
+  });
+  if (!reduced && !print)
     for (let j = 1; j < snow.length; j += 3) snow[j] = (snow[j] + 6.987) % 7;
   flakes.attributes.position.needsUpdate = true;
   places.forEach(
     ({ bottom, gate, emblem, sign, progress, live, inside }, i) => {
       const { people, shine, bulbs, photo } = places[i];
+      places[i].welcoming = row === shops[i].z && returned === i && Math.abs(cam.position.x) <= 2.2;
       const gather = row === undefined
         ? T.MathUtils.smoothstep(Math.abs(cam.position.z - shops[i].z), 2, 6)
-        : Number(row !== null && row !== shops[i].z);
-      people.animate(reduced ? 0 : t, progress, cam.position, reduced ? -1 : dt,
-        gather, !places[i ^ 1].progress, watching);
+        : places[i].welcoming ? doorwayMark : Number(row !== null && row !== shops[i].z);
+      people.animate(print ? 1.5 : reduced ? 0 : t, progress, cam.position, reduced ? -1 : dt,
+        gather, !places[i ^ 1].progress, watching, print);
       const off = T.MathUtils.smoothstep(progress, 0.18, 0.38);
       for (const mat of strips.get(i) ?? [])
         mat.color.setRGB(1 - 0.97 * off, 1 - 0.93 * off, 1 - 0.79 * off);
       bulbs.material.opacity = (1 - off) * (reduced ? 1 : 0.91 + 0.09 * Math.sin(3.5 * t + i));
-      shine.material.opacity = (1 - off) * (reduced ? 0.35 : 0.35 + 0.04 * Math.sin(t * 2 + i));
+      shine.material.opacity = (1 - off) * (i === returned ? 0.86 : reduced ? 0.43 : 0.43 + 0.05 * Math.sin(t * 2 + i));
       const q = Math.max(0, (progress - 0.34) / 0.66);
       places[i].motion(reduced ? 0 : t, q, adult, wound);
       places[i].otherFace.visible = emblem.visible = q === 0;
@@ -1973,6 +2012,7 @@ export function animate(
       if (sign.visible)
         places[i].lettering.detach(!reduced && progress > 0.083);
       places[i].trace.visible = !sign.visible;
+      places[i].trace.material.color.setRGB(1 - 0.65 * blue, 1 - 0.55 * blue, 1 - 0.31 * blue);
       sign.material.color.setScalar(1 - Math.min(0.94, q * 2.15));
       gate.visible = bottom.visible = q > 0;
       gate.scale.y = q * 2.64;
@@ -1991,6 +2031,7 @@ export function animate(
       // The plate rides the slats. Crop its top at the lintel on the way
       // down and back up, even when a transfer is reversed halfway through.
       const plate = places[i].notice;
+      plate.material.color.setScalar(0.72 - 0.36 * blue * T.MathUtils.smoothstep(Math.abs(shops[i].z - cam.position.z), 2, 6));
       const height = T.MathUtils.clamp(gate.scale.y - 0.92, 0, 1.02);
       plate.visible = height > 0;
       if (plate.visible) {

@@ -45,7 +45,7 @@ export function fascia(i: number) {
   ];
   let detached = false,
     offset = 0;
-  const paint = (c: Brush) => {
+  const paint = (c: Brush, whole = false) => {
     c.reset();
     const base = grounds[i],
       type = [2, 5, 9, 14].includes(i) ? "#fff3bf" : color;
@@ -104,7 +104,7 @@ export function fascia(i: number) {
     const scale = Math.min(1, max / width);
     offset = (-0.5 * (width - c.measureText(mark).width) * scale) / 1024;
     // Leave the exact space the mark came from, without re-centring the name.
-    if (detached) {
+    if (detached && !whole) {
       c.beginPath();
       c.rect(
         512 + scale * (c.measureText(mark + " ").width - width / 2),
@@ -127,6 +127,8 @@ export function fascia(i: number) {
   const texture = translatedArt(1024, 156, paint);
   return {
     texture,
+    // Fold a complete lightbox even if its in-world mark already detached.
+    copy: (c: Brush) => paint(c, true),
     get offset() {
       return offset;
     },
@@ -511,5 +513,31 @@ export const lace = art(512, 512, c => {
   for (let j = 0; j < 24; j++) {
     const a = Math.PI * j / 12;
     light(c, 256 + 177 * Math.sin(a), 256 + 177 * Math.cos(a), j % 2 ? 3 : 8, "#ffeabea3");
+  }
+});
+
+// A gold string around the one window still lit. The two ends meet over
+// the door. The moving glints are in the shop's plane, even in the tiles.
+export const lastWindow = art(1536, 1024, c => {
+  c.strokeStyle = "#a06736";
+  c.lineWidth = 3;
+  c.strokeRect(112, 96, 1312, 860);
+  for (const x of [112,1424]) {
+    for (let j = 0; j < 2; j++) {
+      for (let k = 0; k <= (j ? 18 : 14); k++) {
+        const u = x + (j ? 0 : (x === 112 ? 1 : -1) * k * 47);
+        const y = 96 + (j ? k * 47 : 0);
+        c.shadowColor = "#ff9720";
+        c.shadowBlur = 27;
+        light(c, u, y, 18, "#fc821890");
+        light(c, u, y, 9, "#ffbc47");
+        light(c, u, y, 6, "#fffac6");
+        if (k % 4 === 1) {
+          c.fillStyle = "#fff9b99e";
+          c.fillRect(u - 1, y - 25, 2, 50);
+          c.fillRect(u - 21, y - 1, 42, 2);
+        }
+      }
+    }
   }
 });

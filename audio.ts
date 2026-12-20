@@ -86,6 +86,22 @@ export function welcome(i: number) {
   }
 }
 
+// A pair of glass notes per row, each from its own side of the aisle.
+// Leave room for the actual steel of the two closest gates.
+export function foldChime(i: number, row: number, closing: boolean) {
+  if (!ac) return;
+  const pitch = [86, 81, 79, 76, 74, 69, 67, 62][row] + (i % 2 ? 0 : 7);
+  const bus = channels[i].pan;
+  const f = hz(pitch);
+  note(f, 0.87, 0.049, 0, "sine", bus);
+  note(f * 2.01, 0.41, 0.012, 0, "sine", bus);
+  if (row === 7) {
+    for (let k = 0; k < 10; k++)
+      note(1430, 0.12, 0.06, 0.26 + k * 0.056, "noise", bus);
+  }
+  note(closing ? 123 : 61, 0.34, 0.08, closing ? 0.88 : 0.03, "triangle", bus, closing ? 42 : 140);
+}
+
 export function effect(id: string, i = 5) {
   if (!ac) return;
   const d = channels[i].pan;

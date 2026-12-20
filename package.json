@@ -4,7 +4,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build --base=./",
     "preview": "vite preview",
-    "test": "node --experimental-strip-types rules.mjs && node walk-test.mjs && node test.mjs && node language-test.mjs && node friday-test.mjs && node hall-test.mjs"
+    "test": "node --experimental-strip-types rules.mjs && node walk-test.mjs && node test.mjs && node language-test.mjs && node friday-test.mjs && node hall-test.mjs && node wave-test.mjs"
   },
   "dependencies": {
     "@types/three": "^0.180.0",

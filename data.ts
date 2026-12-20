@@ -158,6 +158,9 @@ export const films = [
   b: String(b),
 }));
 export const filmFrames = 12 * 12; // twelve seconds of film at 12 fps
+// Only the walk can close the hall in one go. Keep the old order, including
+// any installed music, without rolling back the player's activity saves.
+type Layout = { apps: number[]; song: number; playing: boolean; returned: number };
 export const fresh = () => ({
   version: 1,
   book: 0,
@@ -183,6 +186,8 @@ export const fresh = () => ({
   favourite: 0,
   plays: [0, 0, 0],
   apps: [] as number[],
+  beforeWave: null as Layout | null,
+  returned: -1,
   movie: -1,
   song: -1,
   tape: -1,
@@ -202,6 +207,18 @@ export const fresh = () => ({
 });
 export type State = ReturnType<typeof fresh>;
 export const walkSave = () => ({ ...fresh(), adult: true });
+function soleReturn({ apps, returned }: Layout) {
+  return apps.length === shops.length - 1 && Number.isInteger(returned) &&
+    !!shops[returned] && !apps.includes(returned);
+}
+function validLayout(v: Layout) {
+  return Array.isArray(v.apps) && v.apps.length < shops.length &&
+    new Set(v.apps).size === v.apps.length &&
+    v.apps.every(i => Number.isInteger(i) && !!shops[i]) &&
+    Number.isInteger(v.song) && v.song >= -1 && v.song < 3 &&
+    typeof v.playing === "boolean" && (!v.playing || v.song >= 0) &&
+    (v.returned === -1 || soleReturn(v));
+}
 export function restore(raw: string, walk = false) {
   try {
     const s: State = JSON.parse(raw);
@@ -229,6 +246,9 @@ export function restore(raw: string, walk = false) {
       s.carry !== 1
     ) {
       const result = { ...fresh(), ...s };
+      if (!walk || !soleReturn(result)) result.returned = -1;
+      if (!walk || !result.beforeWave || !validLayout(result.beforeWave))
+        result.beforeWave = null;
       for (const k of [
         "stereo",
         "homeStereo",
@@ -303,6 +323,32 @@ export function uninstall(s: State, i: number) {
   if (!s.adult || slot < 0) return false;
   s.apps.splice(slot, 1);
   if (i === 4) s.playing = false;
+  return true;
+}
+
+// Commit the destination in one write, independently of the travelling lights.
+// A reload partway through a wave settles it, with Undo still available.
+export function changeHall(s: State, undo: boolean) {
+  if (!s.adult || s.rental !== -1) return false;
+  if (undo) {
+    const old = s.beforeWave;
+    if (!old) return false;
+    s.apps = old.apps.slice();
+    s.returned = old.returned;
+    // Only discard the default track added by Music. Keep a new mixtape.
+    if (old.song < 0 && s.mix < 0 && s.song === s.favourite) s.song = -1;
+    s.playing = old.playing;
+    s.beforeWave = null;
+  } else {
+    if (s.apps.length === shops.length) return false;
+    const { apps, playing, song, returned } = s;
+    // Replaying the ending after a single return keeps the original undo.
+    if (returned < 0 || !s.beforeWave)
+      s.beforeWave = { apps: apps.slice(), playing, song, returned };
+    for (const {i} of directoryOrder) install(s, i, true);
+    s.playing = false;
+    s.returned = -1;
+  }
   return true;
 }
 export const done = (s: State) =>

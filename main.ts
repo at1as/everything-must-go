@@ -17,7 +17,9 @@ import {
   say,
   type Language,
 } from "./language";
-import { balance, farEnd, uninstall, walkSave } from "./data";
+import { balance, changeHall, farEnd, uninstall, walkSave } from "./data";
+import { advanceWave, folding, startWave, stopWave } from "./wave";
+import { savePostcard } from "./postcard";
 import { browse, browseAction, removeButton } from "./neighbours";
 import {
   outside,
@@ -27,6 +29,7 @@ import {
   go,
   drawWalk,
   slots,
+  undoLabel,
   nextShop,
   destination,
   advance,
@@ -135,6 +138,7 @@ function caption(t: () => string) {
 }
 let unfold = false;
 let lastLight = -1,
+  waveStart = 0,
   cutaway = -1,
   afterGate = "";
 function question() {
@@ -143,6 +147,7 @@ function question() {
   route(-1, false, () => show("last"), hold);
 }
 function reset() {
+  stopWave();
   lastLight = -1;
   captionTime = 0;
   cutaway = -1;
@@ -171,14 +176,18 @@ function reset() {
 }
 function size() {
   document.body.classList.toggle("still", opt.reduced);
-  cam.aspect = innerWidth / innerHeight;
+  // On a dense phone setPixelRatio can temporarily enlarge the unstyled
+  // canvas to 420px. Size it from the layout viewport, never that overflow.
+  const width = document.documentElement.clientWidth;
+  const height = document.documentElement.clientHeight;
+  cam.aspect = width / height;
   if (!story) {
     reframe();
     syncPose();
   }
   cam.updateProjectionMatrix();
   renderer.setPixelRatio(opt.low ? 0.72 : Math.min(devicePixelRatio, 1.4));
-  renderer.setSize(innerWidth, innerHeight);
+  renderer.setSize(width, height);
 }
 onresize = size;
 size();
@@ -636,8 +645,8 @@ function show(m: string) {
           (s.adult ? "2026" : "1998") +
           "</p>"
         : say(
-            "<p>Install a shop’s app to close it. Uninstall it to bring the shop back.</p><small>N next shop · B go inside or step out</small>",
-            "<p>Installe une appli pour fermer la boutique. Désinstalle-la pour la rouvrir.</p><small>N boutique suivante · B entrer ou sortir</small>"
+            "<p>Every app you install closes a shop. Uninstall it to bring the shop back.</p><small>N next shop · B enter or leave · P note<br>H view mall · I install all from the hall<br>U undo closures · K save postcard on return</small>",
+            "<p>Chaque appli installée ferme une boutique. Désinstalle-la pour la rouvrir.</p><small>N boutique suivante · B entrer ou sortir · P lire le mot<br>H voir les Galeries · I tout installer depuis le hall<br>U annuler les fermetures · K enregistrer la carte au retour</small>"
           )) +
       say(
         "<p>WASD walk · Mouse or arrows look<br>E interact · Tab ",
@@ -729,7 +738,8 @@ function show(m: string) {
       btn(
         "close",
         say("Stay in the empty mall", "Rester dans les Galeries vides")
-      );
+      ) +
+      (s.beforeWave ? btn("undoWave", "↶ " + undoLabel()) : "");
   }
   ui.innerHTML = h;
   if (m === "neighbour") browse(s, app, s.apps.includes(app));
@@ -781,6 +791,7 @@ function change(i: number, add: boolean) {
   if (!add) removeTool(i);
   transfer(i, add, opt.reduced);
   if (!story) {
+    s.returned = !add && s.apps.length === shops.length - 1 ? i : -1;
     lastLight =
       add && s.apps.length === shops.length
         ? clock + (opt.reduced ? 0.52 : 2.26)
@@ -807,6 +818,7 @@ function act(a: string): void {
     reset();
     return;
   }
+  if (folding() && !mode && a !== "pause") return;
   if (a.startsWith("remove")) {
     if (!s.apps.includes(j)) return;
     if (story) {
@@ -816,6 +828,31 @@ function act(a: string): void {
     return route(j, false, () => change(j, false));
   }
   if (!story) {
+    if (a === "wave" || a === "undoWave") {
+      const undo = a === "undoWave";
+      if (closing.size || walking() || folding()) return;
+      route(-1, false, () => {
+        if (!changeHall(s, undo)) return;
+        lastLight = -1;
+        afterGate = "";
+        waveStart = clock;
+        startWave(s.apps, undo);
+        for (const {i} of shops) {
+          if (!s.apps.includes(i) && places[i].progress) removeTool(i);
+        }
+        save();
+        caption(() => undo
+          ? say("Chimes rising · The lights come back", "Carillons ascendants · Les lumières se rallument")
+          : say("Chimes falling · Shutters down the hall", "Carillons descendants · Les grilles se ferment"));
+      });
+      return;
+    }
+    if (a === "postcard" && s.returned >= 0 && !closing.size) {
+      savePostcard(s, clock, opt.reduced);
+      effect("print");
+      caption(() => say("Photo printer", "Imprimante photo"));
+      return;
+    }
     // A second click mustn't turn the player away mid-flight. Remember one
     // destination, but keep the phone available for a deliberate reversal.
     if (
@@ -1107,6 +1144,9 @@ onkeydown = (e) => {
     return;
   }
   if (e.repeat || (!story && walking())) return;
+  if (folding() && !mode && k !== "escape") return;
+  if (!story && (!mode || mode === "last") && s.beforeWave && k === "u" &&
+      !e.metaKey && !e.ctrlKey && !e.altKey) return act("undoWave");
   if (["last","home","manage","print"].includes(mode) && k.startsWith("arrow")) {
     const choices = Array.from(
       ui.querySelectorAll<HTMLButtonElement>("button:enabled")
@@ -1123,6 +1163,11 @@ onkeydown = (e) => {
   if (mode === "last" && k === "tab") return show("home");
   if (!mode && !story) {
     const room = insideShop();
+    if (!e.metaKey && !e.ctrlKey && !e.altKey) {
+      if (k === "h") return act("hall");
+      if (k === "i" && $("#controls [data-id=wave]")) return act("wave");
+      if (k === "k" && $("#hint [data-id=postcard]")) return act("postcard");
+    }
     if (k === "p" && !e.metaKey && !e.ctrlKey && !closing.size && destination(yaw) >= 0)
       return act("print" + destination(yaw));
     if (k === "n") return act("next");
@@ -1182,7 +1227,8 @@ onblur = () => {
 };
 onpointerdown = (e) => {
   gesture();
-  if (e.target !== canvas || (!story && (walking() || closing.size))) return;
+  if (e.target !== canvas || (!story && (walking() || closing.size || folding()))) return;
+  pointer = undefined;
   if (mode === "inspect") {
     drag = true;
     return;
@@ -1209,9 +1255,10 @@ onpointerup = (e) => {
 let pointer: { x: number; y: number } | undefined;
 let watching = -1,
   noticedAt = 0;
-onmousemove = (e) => {
+onpointercancel = () => { look = drag = false; };
+onpointermove = (e) => {
   pointer =
-    e.target === canvas && !look && e.clientY >= 8
+    e.pointerType !== "touch" && e.target === canvas && !look && e.clientY >= 8
       ? {
           x: (e.clientX * 2) / innerWidth - 1,
           y: 1 - (e.clientY * 2) / innerHeight,
@@ -1222,8 +1269,9 @@ onmousemove = (e) => {
     return;
   }
   if (!mode && (document.pointerLockElement || look)) {
-    if (!story) freeLook();
     wait += Math.abs(e.movementX) + Math.abs(e.movementY);
+    if (e.pointerType === "touch" && wait < 5) return;
+    if (!story) freeLook();
     yaw -= e.movementX * 0.002 * opt.sensitivity;
     pitch -= e.movementY * 0.002 * opt.sensitivity;
   }
@@ -1239,6 +1287,10 @@ function frame(now: number) {
     clock += dt;
     if (started) hint -= dt;
     if (unfold && mode === "note" && hint < 4) show("");
+    if (folding() && advanceWave(clock - waveStart, opt.reduced)) {
+      if (s.apps.length === shops.length) lastLight = clock;
+      else captionTime = 0;
+    }
     for (const [i, when] of closing) {
       const add = s.apps.includes(i);
       const f = Math.min(1, (clock - when) / (opt.reduced ? 0.22 : 1.7));
@@ -1348,7 +1400,8 @@ function frame(now: number) {
     place(outside(cutaway));
     cam.updateMatrixWorld();
   }
-  animate(clock, s.adult, s.wound, opt.reduced, s.stamps, mode ? 0 : dt, story ? null : guidedRow(), watching);
+  animate(clock, s.adult, s.wound, opt.reduced, s.stamps, mode ? 0 : dt,
+    story ? null : guidedRow(), watching, s.returned);
   if (mode === "neighbour" && app === 14) filmTick(s, dt, save);
   toolFrame(
     s,
@@ -1464,9 +1517,9 @@ function scenePick(x: number, y: number): {label: string, run: () => void, i?: n
 }
 function drawPrompts(dt: number, shot: boolean) {
   const prompt = mode ? "" : actionName(focusAction());
-  if (!shot) drawWalk(s, mode, yaw, prompt, closing, dt, story);
+  if (!shot) drawWalk(s, mode, yaw, prompt, closing, dt, story, false, opt.reduced);
   const id = destination(yaw);
-  const hover = !mode && !story && !walking() && !closing.size && !look ? pointer : undefined;
+  const hover = !mode && !story && !walking() && !closing.size && !folding() && !look ? pointer : undefined;
   const hit = hover && scenePick(hover.x, hover.y);
   const person = hit?.person ??
     (!mode && !story && !walking() && !look && insideShop() >= 0

@@ -45,7 +45,7 @@ const shot = async (name) => {
   await tick();
   await p.screenshot({
     path:
-      "review/pass7/" +
+      "review/pass8/" +
       (url.startsWith("file:") ? "offline-" : "") +
       name +
       ".jpg",
@@ -135,7 +135,7 @@ try {
   assert.match(await p.locator("#detail").innerText(), /Mina.*vendredis/);
   const observation = await box("#detail"), phone = await box("#pocket");
   assert(observation.y > phone.y + phone.height + 4);
-  await p.screenshot({path: "review/pass7/" + (url.startsWith("file:") ? "offline-" : "") + "mina-638-fr.jpg", quality: 95});
+  await p.screenshot({path: "review/pass8/" + (url.startsWith("file:") ? "offline-" : "") + "mina-638-fr.jpg", quality: 95});
   await press("l");
   await press("Escape");
   await click("captions");

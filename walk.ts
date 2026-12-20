@@ -1,6 +1,7 @@
 import { activity, appName, language, say, shopName } from "./language";
 import { directoryOrder, shops, tour, type State } from "./data";
-import { portraits } from "./portraits";
+import { greeting, portraits } from "./portraits";
+import { drawWave, folding } from "./wave";
 import { names } from "./people";
 import { cam, signPoint } from "./world";
 
@@ -12,6 +13,8 @@ const hud = el("walk"),
   flyer = el("flyer");
 const button = (id: string, label: string, cl = "") =>
   '<button data-id="' + id + '" class="' + cl + '">' + label + "</button>";
+export const undoLabel = () => say("Undo closures", "Annuler les fermetures");
+const cardLabel = () => say("Save postcard", "Enregistrer la carte");
 
 export function slots(
   s: State,
@@ -80,10 +83,12 @@ export const outside = (i: number): Pose => {
     x: -side * (across ? 2.14 : Math.max(1.11, 5 / cam.aspect - 2.46)),
     z: z + 0.28,
     yaw: -side * 1.504 - (across ? 0 : 0.035),
-    pitch: across ? -0.065 : 0.062,
+    pitch: cam.aspect < 0.63 ? -0.165 : across ? -0.065 : 0.062,
   };
 };
-export const entrance: Pose = { x: 0, z: 10.48, yaw: 0, pitch: -0.045 };
+const entrance = (): Pose => ({
+  x: 0, z: 10.48, yaw: 0, pitch: cam.aspect < 0.63 ? -0.21 : -0.045,
+});
 function counter(i: number): Pose {
   const { side, z } = shops[i];
   return {
@@ -96,8 +101,8 @@ function counter(i: number): Pose {
 // Reframe guided stops on resize, leaving free look and the story alone.
 let entering = false;
 export function reframe() {
-  if (!staged || focus < 0) return;
-  const target = entering ? counter(focus) : outside(focus);
+  if (!staged) return;
+  const target = overview ? entrance() : entering ? counter(focus) : outside(focus);
   if (automatic.length) Object.assign(automatic[automatic.length - 1], target);
   else place(target);
 }
@@ -153,7 +158,7 @@ let flight: {
 export function initWalk(s: State) {
   entering = false;
   focus =
-    s.apps.length === shops.length
+    s.returned >= 0 ? s.returned : s.apps.length === shops.length
       ? -1
       : tour.find((i) => !s.apps.includes(i))!;
   staged = true;
@@ -164,7 +169,7 @@ export function initWalk(s: State) {
   flight = null;
   wake.hidden = flyer.hidden = true;
   visited = !!s.apps.length;
-  place(overview ? entrance : outside(focus));
+  place(overview ? entrance() : outside(focus));
 }
 // On a long guided walk let the player pass the groups in the aisle.
 // Only the pair at the chosen stop should head for their counters.
@@ -199,7 +204,7 @@ export function go(
   callback?: () => void,
   hold = 0
 ) {
-  const target = i < 0 ? entrance : outside(i);
+  const target = i < 0 ? entrance() : outside(i);
   const sh = shops[i],
     room = insideShop(),
     source = pose();
@@ -368,12 +373,14 @@ export function drawWalk(
   busy: Map<number, number>,
   dt: number,
   story: boolean,
-  shot = false
+  shot = false,
+  reduced = false
 ) {
   hud.hidden = !shot && (story || !!mode);
   hud.classList.toggle("cutaway", shot);
   hud.classList.toggle("quiet", !story && settling());
-  hud.inert = shot;
+  hud.classList.toggle("folding", folding());
+  hud.inert = shot || folding();
   if (story && !shot) {
     wake.hidden = flyer.hidden = true;
     return;
@@ -395,6 +402,7 @@ export function drawWalk(
     status.textContent = say("18:42", "18 h 42");
   }
   renderFlight(mode === "pause" || mode === "new" ? 0 : dt);
+  if (folding() && !hud.hidden) drawWave(pocket, reduced);
   if (hud.hidden || shot) {
     hud.classList.remove("moving");
     previous = "";
@@ -417,6 +425,9 @@ export function drawWalk(
     staged,
     overview,
     prompt,
+    s.returned,
+    !!s.beforeWave,
+    folding(),
   ].join("/");
   if (stamp === previous) return;
   previous = stamp;
@@ -425,37 +436,52 @@ export function drawWalk(
   hud.classList.toggle("indoors", room >= 0 && !moving);
   hud.classList.toggle("changing", busy.has(id));
   hud.classList.toggle("overview", overview);
+  hud.classList.toggle("empty", all);
   hud.classList.toggle("first", first);
+  const only = s.returned >= 0 && id === s.returned && staged && room < 0;
+  hud.classList.toggle("returned", only);
+  const count = shops.length - s.apps.length;
+  const waveLabel = s.apps.length
+    ? say("Install " + count + " more " + (count === 1 ? "app" : "apps"),
+      count === 1 ? "Installer la dernière appli" : "Installer les " + count + " autres applis")
+    : say("Install all 16 apps", "Installer les 16 applis");
   el("hint").innerHTML = busy.has(id)
     ? ""
+    : only
+      ? '<span class="greeting">' + say("“", "« ") + greeting(id) + say("”", " »") +
+          ' <strong>— ' + names(id) + '</strong></span>' +
+          button("postcard", "↓　" + cardLabel())
     : first && room < 0
       ? say(
-          "Click the sign to install Video and close the shop.",
-          "Clique sur l’enseigne pour installer Vidéo et fermer la boutique."
+          "Every app you install <strong>closes a shop.</strong>",
+          "Chaque appli installée <strong>ferme une boutique.</strong>"
         )
       : all
         ? say(
             "The whole mall fits in your pocket.",
             "Tout le centre commercial tient dans ta poche."
           )
+        : overview && s.returned >= 0
+          ? say("One light on. ", "Une seule vitrine allumée. ") + shopName(s.returned) + "."
         : overview
           ? say(
-              "Click a storefront, a face or a name on the directory.",
-              "Clique sur une devanture, un visage ou un nom du répertoire."
+              "Each app closes a shop. You can undo it.",
+              "Chaque appli ferme une boutique. Tu peux annuler."
             )
           : room >= 0
             ? say(
-                "Click an object or press E. Drag to look around.",
-                "Clique sur un objet ou appuie sur E. Fais glisser la souris pour regarder autour de toi."
+                "Choose an object. Drag to look around.",
+                "Choisis un objet. Fais glisser pour regarder autour de toi."
               )
             : closed && shop && !busy.has(id)
-              ? say(
-                  "Click the photo to read the note. Uninstall to bring back ",
-                  "Clique sur la photo pour lire le mot. Désinstalle l’appli pour faire revenir "
-                ) + names(id) + "."
+              ? button("print" + id, say("Note from ", "Mot de ") + names(id)) +
+                button("hall", say("See all 16 shops →", "Voir les 16 boutiques →"))
               : shop && staged
-                ? say("Click the sign to install. Click the window to go inside.",
-                    "Clique sur l’enseigne pour installer l’appli ou sur la vitrine pour entrer.")
+                ? say("Choose the sign to install or the window to go inside.",
+                    "Touche l’enseigne pour installer l’appli ou la vitrine pour entrer.")
+                : matchMedia("(pointer: coarse)").matches
+                  ? say("Drag to look. Tap a shop to walk there.",
+                      "Fais glisser pour regarder. Touche une boutique pour t’y rendre.")
                 : say(
                     "WASD walk　 ·　 Drag to look　 ·　 Tab phone",
                     "WASD pour marcher　 ·　 Souris pour regarder　 ·　 Tab pour le téléphone"
@@ -465,7 +491,11 @@ export function drawWalk(
   if (moving) {
     controls.innerHTML =
       '<span class="walking">' +
-      (overview ? "Les Galeries du Pin" : shopName(shop.i)) +
+      (overview ? "Les Galeries du Pin"
+        : all && closed
+          ? '<img alt="" src="' + portraits[id] + '"><span>' + shopName(id) +
+            '<strong>' + names(id) + '</strong></span>'
+          : shopName(shop.i)) +
       "</span>";
     return;
   }
@@ -491,14 +521,18 @@ export function drawWalk(
   } else if (!shop) {
     controls.innerHTML =
       (prompt ? button("use", "<kbd>E</kbd> " + prompt) : "") +
-      button(
+      (overview && s.beforeWave ? button("undoWave", "↶ " + undoLabel()) : "") +
+      (overview && s.returned >= 0
+        ? button("visit" + s.returned, "→ " + names(s.returned), "main")
+        : button(
         all ? "question" : "home",
         all
           ? say("Bring a shop back", "Faire revenir une boutique")
           : say("Find a shop", "Trouver une boutique"),
-        "main"
-      ) +
-      next;
+        all || !overview ? "main" : ""
+      )) +
+      (overview && !all ? button("wave", waveLabel, s.returned < 0 ? "main" : "") : "") +
+      (overview && s.beforeWave ? "" : next);
   } else {
     const changing = busy.has(id);
     const primary = changing

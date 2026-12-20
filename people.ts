@@ -106,6 +106,7 @@ const regulars = [
 // Character 12 is Mina. Shop numbers and cast numbers diverge here.
 const customers = [[0], [1], [2], [3], [4], [5, 12], [6], [7], [8], [9], [10], [11], [13], [14], [15], [16]];
 export const names = (i: number) => customers[i].map(id => regulars[id][0]).join(" & ");
+export const doorwayMark = 0.49;
 export const recommendation = (id: number) => (id === 12 ? 4 : 0);
 export function observation(id: number) {
   const [name, en, fr] = regulars[id];
@@ -404,7 +405,8 @@ export function stage(i: number) {
         id
       ] ?? 0;
     let glance = 0;
-    return (time: number, q: number, camera: T.Vector3, paired: boolean, studio = false, attention = -1, dt = 0) => {
+    return (time: number, q: number, camera: T.Vector3, paired: boolean, studio = false, attention = -1, dt = 0,
+      atDoorway = false, print = false) => {
       const shop = shops[i];
       const step =
         T.MathUtils.smoothstep(camera.x * shop.side, 2.24, 3.13) *
@@ -413,17 +415,24 @@ export function stage(i: number) {
       // mark in the concourse and passes through the opening on the way there.
       const walk = T.MathUtils.smoothstep(aisle, id === 12 ? 0.12 : 0, 1);
       const distance = [1.94, 1.34, 1.62, 1.96, 1.26, 1.03, 2.25, 1.31, 1.01, 1.69, 2.03, 1.04, 1.98, 1.39, 1.84, 1.55, 1.24][id];
-      const stride = Math.sin(walk * Math.PI);
+      // Leave from the actual mark in the aisle. A final step toward the
+      // métro finishes before the steel starts moving at q = 0.34.
+      const leaving = dt < 0 ? 0 : T.MathUtils.smoothstep(q, 0, 0.22);
+      const rest = atDoorway ? T.MathUtils.smoothstep(aisle, 0.34, doorwayMark) : 0;
+      const stride = Math.max((1 - rest) * Math.sin(walk * Math.PI), Math.sin(leaving * Math.PI));
       const standing = seated ? T.MathUtils.smoothstep(walk, 0, 0.18) : 1;
       const turn = T.MathUtils.smoothstep(walk, 0.61, 1);
       const across = T.MathUtils.smoothstep(walk, 0, 0.36);
-      const cycle = walk * (id % 2 ? 6 : 7) * Math.PI;
+      const cycle = (walk * (id % 2 ? 6 : 7) + leaving * 2) * Math.PI;
       const atDoor = T.MathUtils.lerp(x, Math.sign(x) * (i === 5 ? 0.51 : 0.34), across);
       root.position.x = atDoor + sideStep * step + turn * (id === 12 ? 0.04 : id === 5 ? 0.42 : 0.44 * Math.sin(id * 2));
       root.position.z = T.MathUtils.lerp(z, 3.25 - distance, walk) -
         (i >= 12 ? 0.52 : id === 12 ? 0.38 : id === 5 ? 0.24 : 0) * step;
       root.rotation.y = yaw * (1 - across) + turn * shop.side *
         (id === 12 ? -0.02 : paired ? 0.66 : 1.12);
+      root.position.x -= shop.side * leaving * (0.11 + turn * 0.56);
+      root.position.z -= leaving * (1 - turn) * 0.33;
+      root.rotation.y = T.MathUtils.lerp(root.rotation.y, -shop.side * 1.5, leaving * turn);
       const bounce = stride * Math.abs(Math.cos(cycle)) * 0.048;
       body.position.y = 0.79 + 0.16 * (1 - standing) + bounce;
       shadow.scale.y = 0.014 * standing;
@@ -447,11 +456,8 @@ export function stage(i: number) {
       );
       const alpha =
         (1 -
-          T.MathUtils.smoothstep(
-            q,
-            id === 12 ? 0.075 : 0.015,
-            id === 12 ? 0.21 : 0.155
-          )) *
+          T.MathUtils.smoothstep(q, turn ? 0.08 : id === 12 ? 0.075 : 0.015,
+            turn || id === 12 ? 0.21 : 0.155)) *
         T.MathUtils.smoothstep(near, 0.38, 0.77);
       root.visible = alpha > 0;
       if (!root.visible) return;
@@ -470,11 +476,13 @@ export function stage(i: number) {
         [7, 2, 4, 5, 6, 5, 8, 4, 6, 4, 5, 6, 5, 3, 6, 5, 7][id],
         id === 12 ? Math.PI : 0
       );
+      // Keep the record, apple or VHS below the face while greeting the
+      // player, including the still pose and the instant the postcard prints.
       const lift =
         [
           0.52, 0.04, 0.95, 0.67, 1.27, 0.84, 0.34, 0.25, 0.51, 0.77, 0.61,
           0.59, 0.72, 1.2, 0.49, 0.18,
-        ][i] * gesture;
+        ][i] * gesture * (1 - rest * 0.92);
       body.rotation.z = 0;
       body.rotation.x =
         i === 1
@@ -547,11 +555,11 @@ export function stage(i: number) {
           break;
       }
       // On reopening, turn towards the door, nod and wave with a free hand.
-      const age = Math.min(2, time - greeting - (id === 12 ? 0.25 : 0));
+      const age = print && atDoorway ? 0.84 : Math.min(2, time - greeting - (id === 12 ? 0.25 : 0));
       const hello =
         T.MathUtils.smoothstep(age, 0, 0.38) *
         (1 - T.MathUtils.smoothstep(age, 1.24, 1.72));
-      head.rotation.y += hello * (-yaw * 0.88 - head.rotation.y);
+      head.rotation.y += hello * (-root.rotation.y * 0.88 - head.rotation.y);
       head.rotation.x +=
         hello * (0.11 + 0.15 * Math.sin(age * 8) - head.rotation.x);
       // Partners take turns. Without a reply the person looks up the hall.
@@ -562,10 +570,16 @@ export function stage(i: number) {
         head.rotation.x += turn * (0.06 + 0.15 * reply * Math.sin(t * 6) - head.rotation.x);
         body.rotation.z += 0.055 * turn * reply;
       }
+      if (rest) {
+        const face = -Math.atan2(root.position.x, 4);
+        head.rotation.y = T.MathUtils.lerp(head.rotation.y, face + 0.07 * Math.sin(t * 1.7), rest * 0.92);
+        head.rotation.x *= 1 - 0.8 * rest;
+        body.rotation.x *= 1 - rest;
+      }
       // Respond when someone lingers over a face. Turn only as far as
       // the neck allows, in the person's local space.
-      glance = dt < 0 || q ? 0 : T.MathUtils.damp(glance, Number(attention === id), 5, dt);
-      if (glance > 0.005) {
+      if (!print) glance = dt < 0 || q ? 0 : T.MathUtils.damp(glance, Number(attention === id), 5, dt);
+      if (!print && glance > 0.005) {
         const toDoor = Math.atan2(shop.side * (camera.z - shop.z) - root.position.x,
           3.25 - shop.side * camera.x - root.position.z);
         const turnTo = T.MathUtils.clamp(toDoor - root.rotation.y, -1.21, 1.21);
@@ -575,7 +589,7 @@ export function stage(i: number) {
       if (studio) {
         head.rotation.set(0.02, -root.rotation.y * 0.85, i === 5 ? (id === 5 ? -0.18 : 0.21) : 0.15 * Math.sin(id * 3.7));
       }
-      const blink = !studio && Math.sin(t * 1.61 + id) > 0.998;
+      const blink = !studio && !print && Math.sin(t * 1.61 + id) > 0.998;
       eyes.forEach((eye, k) => {
         eye.visible = !blink || k % 2 === 0;
         if (k % 2 === 0) eye.scale.y = blink ? 0.007 : 0.057;
@@ -589,8 +603,8 @@ export function stage(i: number) {
         shoulder.rotation.x = active || both ? 0.42 + lift * 0.6 : 0.16;
         elbow.rotation.x = active || both ? 1.21 + lift * 0.57 : 0.36;
         if (i === 9) {
-          shoulder.rotation.x = active ? 0.58 + 0.42 * gesture : 0.48;
-          elbow.rotation.x = active ? 1.05 + 1.07 * gesture : 1.21;
+          shoulder.rotation.x = active ? 0.58 + 0.42 * gesture * (1 - rest) : 0.48;
+          elbow.rotation.x = active ? 1.05 + 1.07 * gesture * (1 - rest) : 1.21;
         }
         if (i === 2 && active)
           shoulder.rotation.z += 0.2 * Math.sin(t * 10) * gesture;
@@ -657,12 +671,16 @@ export function stage(i: number) {
       for (const act of actors) act(1, 0, probe, false, true);
       return group;
     },
-    animate(time: number, q: number, camera: T.Vector3, dt: number, gather: number, paired: boolean, attention: number) {
-      if (q || dt < 0) aisle = q ? 0 : gather;
-      else aisle += T.MathUtils.clamp(gather - aisle, -dt * 0.74, dt * 0.63);
+    animate(time: number, q: number, camera: T.Vector3, dt: number, gather: number, paired: boolean, attention: number, print: boolean) {
+      const before = aisle;
+      if (q >= 0.22) aisle = 0;
+      else if (dt < 0 || print) aisle = gather;
+      else if (!q) aisle += T.MathUtils.clamp(gather - aisle, -dt * 0.94, dt * 0.63);
       group.visible = q < 0.22 && Math.abs(camera.z - shops[i].z) < 34;
-      if (!group.visible) return;
-      for (const act of actors) act(time, q, camera, paired, false, attention, dt);
+      if (group.visible)
+        for (const act of actors)
+          act(time, q, camera, paired, false, attention, dt, gather === doorwayMark, print);
+      if (print) aisle = before;
     },
     greet(time: number) {
       greeting = time;

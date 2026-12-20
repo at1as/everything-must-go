@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import {
   fresh,
+  changeHall,
   install,
   uninstall,
   directoryOrder,
@@ -206,3 +207,34 @@ assert.deepEqual(restore(JSON.stringify(legacy)), s);
 console.log(
   "PASS floor plan, 65,536 subsets in each mode and all reversible transitions, legacy save, cash reserve"
 );
+
+// One transaction per hall, including the awkward case where the selected
+// return was one of the player's own earlier closures.
+for (const ids of [[], [5], [4, 5, 15], [15, 0, 1, 4, 3, 12], tour.slice(0,15)]) {
+  const s = { ...walkSave(), coat: 2, seat: 1, filmFrame: 57, bag: 4, page: 1 };
+  for (const i of ids) install(s, i, true);
+  const original = structuredClone(s);
+  assert(!changeHall(s, true));
+  assert(changeHall(s, false));
+  assert(!changeHall(s, false));
+  assert.deepEqual(s.apps, ids.concat(directoryOrder.map(o => o.i).filter(i => !ids.includes(i))));
+  assert.equal(s.playing, false);
+  const loaded = restore(JSON.stringify(s), true);
+  assert.deepEqual(loaded, s);
+  assert(uninstall(loaded, 5));
+  loaded.returned = 5;
+  assert(changeHall(loaded, false));
+  const replayed = restore(JSON.stringify(loaded), true);
+  assert(uninstall(replayed, 15));
+  replayed.returned = 15;
+  replayed.filmFrame++;
+  assert(changeHall(replayed, true));
+  assert.deepEqual(replayed, { ...original, filmFrame: 58 });
+  assert(!changeHall(replayed, true));
+}
+assert(!changeHall({...fresh(), adult:true, rental:4}, false));
+for (const bad of [[], "bad", {apps:[4,4]}, {apps:[99]}, {apps:[],song:0,playing:"yes"}]) {
+  const walk = { ...walkSave(), apps:[3,1], bag:7 };
+  assert.deepEqual(restore(JSON.stringify({...walk, beforeWave:bad, returned:2}),true), walk);
+}
+console.log("PASS reversible hall, partial layouts, replay, activity changes and undo recovery");

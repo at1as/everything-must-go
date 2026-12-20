@@ -1,10 +1,14 @@
 # Everything Must Go
 
-You’re standing outside a video store in Montréal. Install Video and watch the first of sixteen shops close. How much of Les Galeries du Pin belongs on your phone?
+Friday evening, Montréal. You’re standing outside a video store at Les Galeries du Pin. **Every app you install closes a shop. Which one would you bring back?**
+
+**For the whole mall in a few seconds**, choose **View mall → Install all 16 apps**. Watch the lightboxes fold into the phone. Stay in the silence or pick a face. Back at the one bright window, **Save postcard** downloads a 1080 × 1350 PNG in the current language. Nothing is posted. **Undo closures** at the question or in the hall restores your previous mix of shops. It works after a return or a reload, too.
+
+**Pour voir les Galeries en quelques secondes**, choisis **Voir les Galeries → Installer les 16 applis**. Chaque appli installée ferme une boutique. Laquelle ferais-tu revenir ? Reste dans les Galeries vides ou choisis un visage. Devant la vitrine rallumée, touche **Enregistrer la carte** pour garder un souvenir en français. Pour retrouver les boutiques qui étaient ouvertes avant, choisis **Annuler les fermetures** dans le hall ou au moment de la question.
 
 ## Play
 
-Use desktop Chrome with WebGL2. Choose **EN** or **FR** at the top of the screen, or press **L** at any time. English is the default. The browser remembers the language across both the walk and the story. Switch in place to read the signs, map, products, prices and receipts in either language. Les Galeries du Pin keeps its name, and photos you have already taken stay as you captured them.
+Use Chrome with WebGL2. On a narrow screen, tap **View mall** below the menu or **Phone** beside the icons. Tap a shop to walk over, tap its window to enter and drag to look around. Choose **EN** or **FR** at the top of the screen, or press **L** at any time. English is the default. The browser remembers the language across both the walk and the story. Switch in place to read the signs, map, products, prices and receipts in either language. Les Galeries du Pin keeps its name, and photos you have already taken stay as you captured them.
 
 **Pour jouer en français**, choisis **FR** en haut de l’écran. Clique sur l’enseigne de **Vidéo du Pin** ou sur **Installer Vidéo** pour voir la boutique fermer. Clique sur la photo de Rémi et Mina pour lire leur mot, puis sur **En face** pour retrouver celui de Nadia. Choisis **Désinstaller Vidéo** pour la rouvrir, puis **Entrer** pour parcourir les cassettes. Pour retrouver une autre boutique, ouvre **Téléphone → Désinstaller…** et choisis son appli.
 
@@ -26,13 +30,16 @@ Au **Cinéma Étoile**, choisis ta place pour *L’Express des neiges*. Lance le
 
 Près du métro, essaie les trois chaînes stéréo chez Électronique du Pin. Retrouve ton modèle préféré dans Amazon. Au Marché de l’Érable, choisis des pommes, des carottes ou des patates pour le souper. Tu retrouveras ton sac dans Amazon Fresh.
 
-After the last shutter closes, take a moment in the empty hall. Choose one of the sixteen names to reopen just that shop. You can also stay in the empty hall. Choose **Bring a shop back** at the entrance or **View mall** to return to the question.
+After the last shutter closes, take a moment in the empty hall. Choose one of the sixteen names to reopen just that shop. You can also stay in the empty hall. Choose **Bring a shop back** at the entrance or **View mall** to return to the question. The postcard works even if you closed the shops one by one. Choose the person’s name in the hall to revisit the window. Install that last app again to try another answer.
 
 Quand la dernière grille se ferme, choisis une boutique à faire revenir ou reste dans les Galeries vides. Pour retrouver la question, choisis **Voir les Galeries**.
 
 | Key | Action |
 | --- | --- |
 | E | Install or uninstall at a storefront, interact inside |
+| H / I | View mall / install remaining apps from the hall |
+| U | Undo the group of closures |
+| K | Save a postcard at the one reopened shop |
 | P | Read the note at a shop, then switch to the one across the hall |
 | L | Switch between English and Canadian French |
 | N | Walk to the next shop |
@@ -77,15 +84,15 @@ Use Node 22.14, npm and an installed copy of Google Chrome.
 
 ```sh
 npm ci
-npm run build -- --outDir dist-pass7
-npm run preview -- --host 127.0.0.1 --port 4174 --strictPort --outDir dist-pass7
+npm run build -- --outDir dist-pass8
+npm run preview -- --host 127.0.0.1 --port 4174 --strictPort --outDir dist-pass8
 ```
 
-Open [the preview](http://127.0.0.1:4174/). For development use `npm run dev -- --host 127.0.0.1`. To make a portable HTML file after building, run `node standalone.mjs dist-pass7` and open `dist-pass7/Everything-Must-Go.html` in Chrome. The browser stores progress separately for each origin. A file opened directly can have its own save.
+Open [the preview](http://127.0.0.1:4174/). For development use `npm run dev -- --host 127.0.0.1`. To make a portable HTML file after building, run `node standalone.mjs dist-pass8` and open `dist-pass8/Everything-Must-Go.html` in Chrome. The browser stores progress separately for each origin. A file opened directly can have its own save.
 
 ## Test
 
-With the preview running, set `export TEST_URL=http://127.0.0.1:4174/` and run `npm test` and `node measure.mjs`. Set `TEST_URL` to use a different preview, including the trailing slash. The browser tests use disposable profiles and write screenshots to `review/pass7/`. After exporting, run the pointer and keyboard checks against the file itself with `TEST_URL="file://$PWD/dist-pass7/Everything-Must-Go.html" node friday-test.mjs` and repeat with `hall-test.mjs`.
+With the preview running, set `export TEST_URL=http://127.0.0.1:4174/` and run `npm test` and `node measure.mjs`. Set `TEST_URL` to use a different preview, including the trailing slash. The browser tests use disposable profiles and write screenshots and test postcards to `review/pass8/`. After exporting, run `TEST_URL="file://$PWD/dist-pass8/Everything-Must-Go.html" node wave-test.mjs` and repeat with `friday-test.mjs` and `hall-test.mjs`.
 
 ## Credits
 

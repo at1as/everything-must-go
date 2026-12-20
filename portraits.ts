@@ -42,12 +42,14 @@ const notes = [
 export const inscription = (i: number) => say(notes[i][0], notes[i][1]);
 
 export const portraits: string[] = [];
+const negatives: HTMLCanvasElement[] = [];
 
 // Photograph the actual rigs before the first frame. One contact sheet, one
 // readback, no extra renderer or photos in the save. No lettering in the shot.
-export function photograph(renderer: T.WebGLRenderer, cast: T.Group[]) {
+function contactSheet(renderer: T.WebGLRenderer, cast: T.Group[], first = 0) {
   const w = 384, h = 336;
-  const sheet = new T.WebGLRenderTarget(4 * w, 4 * h, {
+  const cols = Math.min(4, cast.length), rows = Math.ceil(cast.length / cols);
+  const sheet = new T.WebGLRenderTarget(cols * w, rows * h, {
     colorSpace: T.SRGBColorSpace,
     samples: 2,
   });
@@ -83,32 +85,36 @@ export function photograph(renderer: T.WebGLRenderer, cast: T.Group[]) {
   renderer.clear();
   renderer.autoClear = false;
   for (const [i, group] of cast.entries()) {
-    backdrop.material.color.set(shops[i].color);
+    backdrop.material.color.set(shops[i + first].color);
+    const parent = group.parent;
     room.add(group);
-    renderer.setViewport((i % 4) * w, (i >> 2) * h, w, h);
-    renderer.setScissor((i % 4) * w, (i >> 2) * h, w, h);
-    renderer.setScissorTest(true);
+    // Keep the booth crop on the target. Changing the renderer viewport
+    // here would also crop the next live frame after a coat retake.
+    sheet.viewport.set((i % cols) * w, Math.floor(i / cols) * h, w, h);
+    sheet.scissor.copy(sheet.viewport);
+    sheet.scissorTest = true;
+    renderer.setRenderTarget(sheet);
     renderer.render(room, camera);
     room.remove(group);
+    parent?.add(group);
   }
   renderer.autoClear = true;
-  renderer.setScissorTest(false);
   renderer.setRenderTarget(null);
   // The framebuffer origin is at the bottom left.
-  const pixels = new Uint8Array(16 * w * h * 4);
-  renderer.readRenderTargetPixels(sheet, 0, 0, 4 * w, 4 * h, pixels);
+  const pixels = new Uint8Array(cols * rows * w * h * 4);
+  renderer.readRenderTargetPixels(sheet, 0, 0, cols * w, rows * h, pixels);
   sheet.dispose();
   backdrop.geometry.dispose();
   backdrop.material.dispose();
   curtain.dispose();
-  const image = new ImageData(new Uint8ClampedArray(pixels.buffer), w * 4, h * 4);
+  const image = new ImageData(new Uint8ClampedArray(pixels.buffer), w * cols, h * rows);
   const canvas = document.createElement("canvas");
   canvas.width = w;
   canvas.height = h;
   const ctx = canvas.getContext("2d")!;
-  return shops.map(({i}) => {
-    const picture = art(w, h, c => {
-      ctx.putImageData(image, -(i % 4) * w, -(i >> 2) * h);
+  return cast.map((_, i): HTMLCanvasElement =>
+    art(w, h, c => {
+      ctx.putImageData(image, -(i % cols) * w, -Math.floor(i / cols) * h);
       c.translate(0, h);
       c.scale(1, -1);
       c.drawImage(canvas, 0, 0);
@@ -118,7 +124,18 @@ export function photograph(renderer: T.WebGLRenderer, cast: T.Group[]) {
         c.fillStyle = k % 2 ? "#45174715" : "#ffffee14";
         c.fillRect(Math.random() * w, Math.random() * h, 1, 1);
       }
-    }).image;
+    }).image
+  );
+}
+
+// Inès wears the selected coat in a new postcard. Keep the original
+// shutter print and the photos in the choice panel as they were.
+export function portrait(renderer: T.WebGLRenderer, i: number, pose: () => T.Group) {
+  return i === 15 ? contactSheet(renderer, [pose()], i)[0] : negatives[i];
+}
+export function photograph(renderer: T.WebGLRenderer, cast: T.Group[]) {
+  negatives.push(...contactSheet(renderer, cast));
+  return negatives.map((picture, i) => {
     portraits.push(picture.toDataURL("image/jpeg", 0.9));
     return art(480, 556, c => {
       c.shadowBlur = 16;
@@ -143,3 +160,25 @@ export function photograph(renderer: T.WebGLRenderer, cast: T.Group[]) {
     });
   });
 }
+
+// What each person says when theirs is the only light on.
+// Short enough for a postcard and for the space below the shop window.
+const greetings = [
+  ["Window seat? I kept you one.", "Côté hublot ? Je t’ai gardé une place."],
+  ["I saved my last quarter for you.", "J’ai gardé mon dernier vingt-cinq sous pour toi."],
+  ["Scoot over. I’m in this one.", "Tasse-toi un peu. Je suis sur celle-là."],
+  ["You’ve got five more minutes.", "Il te reste cinq minutes."],
+  ["Here. You get the left ear.", "Tiens. Prends l’écouteur de gauche."],
+  ["You pick the movie this Friday.", "Ce vendredi, c’est toi qui choisis le film."],
+  ["I left your place marked.", "J’ai laissé ton signet à la bonne page."],
+  ["I know that address. Upstairs, right?", "Je connais l’adresse. Juste en haut, hein ?"],
+  ["Come see. That’s my grandson in net.", "Viens voir. C’est mon petit-fils dans les buts."],
+  ["Two forks, same as always?", "Deux fourchettes, comme d’habitude ?"],
+  ["Your turn. I’ll do the sound effects.", "À toi. Je fais les bruits."],
+  ["It’s Friday. I brought my jar.", "C’est vendredi. J’ai apporté mon pot."],
+  ["Hear that? That’s my sister.", "T’entends ça ? C’est ma sœur."],
+  ["Take one for the walk home.", "Prends-en une pour le chemin du retour."],
+  ["Your seat’s still warm.", "Ta place est encore chaude."],
+  ["Feel inside the pocket. A little star.", "Fouille dans la poche. Une petite étoile."],
+];
+export const greeting = (i: number) => say(greetings[i][0], greetings[i][1]);

@@ -44,10 +44,11 @@ export function polish(floor: T.Mesh, renderer: T.WebGLRenderer) {
       );
   };
   // The floor is static on low quality and in a room, where it's mostly hidden.
-  return (scene: T.Scene, camera: T.PerspectiveCamera) => {
-    renderer.getDrawingBufferSize(viewport);
+  return (scene: T.Scene, camera: T.PerspectiveCamera, print?: T.WebGLRenderTarget) => {
+    if (print) viewport.set(print.width, print.height);
+    else renderer.getDrawingBufferSize(viewport);
     active.value =
-      renderer.getPixelRatio() >= 1 && Math.abs(camera.position.x) <= 3.1;
+      (!!print || renderer.getPixelRatio() >= 1) && Math.abs(camera.position.x) <= 3.1;
     if (!active.value) return;
     const scale = Math.min(0.36, 480 / viewport.x);
     reflection.setSize(

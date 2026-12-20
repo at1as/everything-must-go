@@ -30,7 +30,7 @@ const tap = async (x, y, label) => {
 };
 const key = async k => { await p.keyboard.press(k); await tick(); };
 const shot = name => p.screenshot({
-  path: "review/pass7/" + (url.startsWith("file:") ? "offline-" : "") + name + ".jpg",
+  path: "review/pass8/" + (url.startsWith("file:") ? "offline-" : "") + name + ".jpg",
   quality: 93,
 });
 const apps = () => p.evaluate(() => JSON.parse(localStorage.pinWalk).apps);
