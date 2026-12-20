@@ -12,7 +12,7 @@ import {
   spend,
   balance,
   shops,
-} from "./data.ts";
+} from "../src/data.ts";
 
 for (const raw of [
   "",

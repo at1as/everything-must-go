@@ -1,15 +1,27 @@
 {
+  "name": "everything-must-go",
+  "description": "A bilingual 3D game set in a Montréal mall. Every app you install closes a shop. Which one would you bring back?",
+  "private": true,
   "type": "module",
+  "engines": {
+    "node": ">=22.14.0"
+  },
   "scripts": {
+    "start": "vite --host 127.0.0.1 --port 4173 --strictPort",
     "dev": "vite",
-    "build": "tsc --noEmit && vite build --base=./",
+    "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "node --experimental-strip-types rules.mjs && node walk-test.mjs && node test.mjs && node language-test.mjs && node friday-test.mjs && node hall-test.mjs && node wave-test.mjs"
+    "offline": "npm run build && node scripts/standalone.mjs",
+    "test": "npm run test:rules && node scripts/test.mjs",
+    "test:rules": "node --experimental-strip-types tests/rules.mjs",
+    "test:offline": "npm run offline && node scripts/test.mjs --offline"
   },
   "dependencies": {
+    "three": "^0.180.0"
+  },
+  "devDependencies": {
     "@types/three": "^0.180.0",
     "playwright": "^1.56.1",
-    "three": "^0.180.0",
     "typescript": "^5.9.3",
     "vite": "^7.3.8"
   }

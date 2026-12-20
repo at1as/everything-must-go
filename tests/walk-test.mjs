@@ -40,7 +40,7 @@ const state = () =>
 const screen = async (name) => {
   await page.mouse.move(1, 1);
   await page.screenshot({
-    path: "review/pass8/" + name + ".jpg",
+    path: "review/tests/" + name + ".jpg",
     quality: 86,
     animations: "disabled",
   });
@@ -238,12 +238,12 @@ try {
   assert.match(await page.locator("#detail").innerText(), /Rémi.*bus/);
   await key("l");
   assert.match(await page.locator("#detail").innerText(), /sa mère/);
-  await page.screenshot({ path: "review/pass8/remi.jpg", quality: 94 });
+  await page.screenshot({ path: "review/tests/remi.jpg", quality: 94 });
   await key("l");
   await page.mouse.move(660, 421);
   await tick(700);
   assert.match(await page.locator("#detail").innerText(), /Mina.*Friday/);
-  await page.screenshot({ path: "review/pass8/mina.jpg", quality: 94 });
+  await page.screenshot({ path: "review/tests/mina.jpg", quality: 94 });
   await page.mouse.move(1, 1);
   await tick();
   const before = await crowd();

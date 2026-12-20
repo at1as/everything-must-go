@@ -1,16 +1,25 @@
+# Dependencies and generated output
 node_modules/
 dist/
-dist-pass2/
-dist-pass3/
-review/pass3/
-dist-i18n/
-dist-pass4/
-review/pass4/
-dist-pass5/
-review/pass5/
-dist-pass6/
-review/pass6/
-dist-pass7/
-review/pass7/
-dist-pass8/
-review/pass8/
+dist-*/
+coverage/
+review/
+test-results/
+playwright-report/
+*.tsbuildinfo
+*.log
+
+# Local settings and credentials
+.DS_Store
+.env
+.env.*
+!.env.example
+*.local
+*.pem
+*.key
+
+# Private working notes
+/docs/PASS-*.md
+/docs/STATE.md
+/.local/
+*.bundle

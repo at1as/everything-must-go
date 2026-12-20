@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { chromium } from "playwright";
 const url = process.env.TEST_URL || "http://127.0.0.1:4174/";
-const root = "review/pass8/" + (url.startsWith("file:") ? "offline-" : "");
+const root = "review/tests/" + (url.startsWith("file:") ? "offline-" : "");
 const order = [14,15,12,13,10,11,8,9,6,7,0,1,2,3,4,5];
 const browser = await chromium.launch({ channel: "chrome" });
 const p = await browser.newPage({
