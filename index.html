@@ -405,8 +405,49 @@
     }
     .tool.t2 strong {
       font: italic bold 24px Georgia;
-    }</style
-  ><canvas></canvas>
+    }
+    #opening {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: grid;
+      place-content: center;
+      text-align: center;
+      padding: 22px;
+      overflow: auto;
+      color: #ffefc7;
+      background: radial-gradient(ellipse at center, #25404a, #101725 76%);
+    }
+    #opening strong {
+      display: block;
+      padding: .36em .55em;
+      border-block: 4px double #ecbb73;
+      text-shadow: 0 0 20px #ffc05a55;
+      font: bold italic clamp(24px, 6vw, 52px)/1.1 Georgia, serif;
+      letter-spacing: -.04em;
+    }
+    #opening p {
+      max-width: 42ch;
+      line-height: 1.5;
+      margin: 1em auto;
+    }
+    #opening small {
+      display: block;
+      margin-bottom: 18px;
+      font: 600 12px system-ui;
+      letter-spacing: .21em;
+    }
+    #opening ~ #top { visibility: hidden; }
+  </style>
+  <canvas></canvas>
+  <div id="opening" role="status">
+    <div>
+      <small>MONTRÉAL　/　18:42</small>
+      <strong>Everything Must Go</strong>
+      <p>Loading…　<span lang="fr-CA">Chargement…</span></p>
+      <noscript>Enable JavaScript to play. Active JavaScript pour jouer.</noscript>
+    </div>
+  </div>
   <div id="walk" hidden><div id="hover"></div>
     <div class="mast"><div class="brand">Everything Must Go</div><span>PINE MALL　 /　 MONTRÉAL</span></div>
     <div id="dock"><div id="detail"></div><div id="hint"></div><div id="controls"></div></div>

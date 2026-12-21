@@ -85,11 +85,27 @@ try {
   await inBounds();
   await shot("touch-start");
   await tap("info");
+  assert(await p.locator("aside.about").isVisible());
   await p.touchscreen.tap(4,410);
   await tick();
   assert(await p.locator("aside").isHidden());
+  await p.locator("#walk.first [data-id=next]").waitFor({ state: "visible" });
   await tap("next");
   await tick(3800);
+  assert(await p.locator("#controls [data-id=enter]").isVisible());
+
+  // Both recommendations must fit in portrait without first turning the camera.
+  await tap("enter");
+  await tick(1600);
+  for (const [x, title] of [[35, "Last Bus to Laval"], [351, "Little Avalanche"]]) {
+    await p.touchscreen.tap(x,395);
+    await tick();
+    await tap("read");
+    assert.equal(await p.locator("aside strong").innerText(), title);
+    await tap("close");
+  }
+  await tap("stepout");
+  await tick(1600);
   // Drag across the sign without activating it. Return to the same
   // opening outside Pine Video for an actual tap on its lettering.
   const touch = await p.context().newCDPSession(p);

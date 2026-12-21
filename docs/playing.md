@@ -30,6 +30,12 @@ After the last shutter closes, take a moment in the empty hall. Choose one of th
 
 Quand la dernière grille se ferme, choisis une boutique à faire revenir ou reste dans les Galeries vides. Pour retrouver la question, choisis **Voir les Galeries**.
 
+## Coming back · De retour
+
+Reloading keeps your choices and brings you to a shop or the entrance. A shutter that was moving finishes its trip. **☰ → New game** asks for confirmation and resets just the current mode. Open the menu to check the save status. If your browser blocks storage or runs out of space, new progress may only last until you reload.
+
+Quand tu actualises la page, tu gardes tes choix et tu reprends la visite devant une boutique ou à l’entrée. Les grilles finissent leur course. **☰ → Nouvelle partie** te demande de confirmer avant d’effacer le mode en cours. Si ton navigateur bloque le stockage ou manque d’espace, le menu t’avertit que tu risques de perdre tes derniers progrès en actualisant la page.
+
 ## Controls
 
 | Key | Action |

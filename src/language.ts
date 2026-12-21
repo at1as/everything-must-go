@@ -1,20 +1,12 @@
 import { experiences, films, shops, tracks } from "./data";
+import { load, store } from "./storage";
 
 export type Language = "en" | "fr";
-export let language: Language = "en";
-try {
-  if (localStorage.getItem("pinLanguage") === "fr") language = "fr";
-} catch {
-  // Storage can be unavailable for a standalone file.
-}
+export let language: Language = load("pinLanguage") === "fr" ? "fr" : "en";
 
 export function chooseLanguage(next: Language) {
   language = next;
-  try {
-    localStorage.setItem("pinLanguage", next);
-  } catch {
-    // Switching still works for this session.
-  }
+  store("pinLanguage", next);
 }
 
 export function say(en: string, fr: string) {

@@ -1,3 +1,4 @@
+import { createRenderer } from "./startup";
 import { feature, coats, project } from "./snow";
 import { photograph } from "./portraits";
 import { polish } from "./polish";
@@ -37,10 +38,7 @@ import {
 } from "./art";
 export const scene = new T.Scene(),
   cam = new T.PerspectiveCamera(68, 1, 0.016, 60),
-  renderer = new T.WebGLRenderer({
-    canvas: document.querySelector("canvas")!,
-    antialias: true,
-  });
+  renderer = createRenderer();
 scene.background = new T.Color("#7893b1");
 const mist = new T.FogExp2("#413954", 0.027);
 const skylight = new T.HemisphereLight(0xfff3e7, 0x806b87, 1.2);
@@ -1383,7 +1381,7 @@ export const places = shops.map((s) => {
         target(
           box(inside, x - 0.12, y, -2.965, 0.375, 0.56, 0, covers[j][0]),
           String(j),
-          3.35
+          3.75 // The bottom corner tapes are farther away on a phone.
         );
         if (j !== 1) stock(inside, x + 0.15, y - 0.29, -2.98, 4);
         box(
@@ -1602,6 +1600,8 @@ export const places = shops.map((s) => {
           );
       }
       const headset = group(inside, 0.82, 1.086, -2.27);
+      const headphones = target(box(inside, 0.82, 1.09, -2.27, 0.53, 0.42, 0.15, dark, 0), "track0", 3.2);
+      headphones.visible = false;
       const hoop = new T.Mesh(
         new T.TorusGeometry(0.185, 0.019, 12, 36, Math.PI),
         new T.MeshStandardMaterial({ color: dark })

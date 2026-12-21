@@ -33,7 +33,9 @@ Open [localhost:4173](http://localhost:4173/). To take the game with you, run `n
 - **Watch the mall change** — At the entrance, choose **Close all shops**. Follow each sign into your phone. Then pick one face to bring back, or choose **Open all shops** to watch the whole mall come back to life.
 - **At your own pace** — Choose **Explore** or click a name on the directory. At the storefront, click a window to go inside or a sign to install its app. Uninstall it to bring the shop and its people back. Read the two notes across the aisle from each other. Try the post office and the bookshop first.
 
-For a different Friday, open **☰ → Friday Night, 1998**. You have $15, a movie to rent for Jo and a bus to catch. The story has its own save and uses desktop controls.
+For a different Friday, open **☰ → Friday Night, 1998**. You have $15, a movie to rent for Jo and a bus to catch. The story uses desktop controls and has its own save.
+
+**Your progress saves in this browser.** Refreshing keeps the shops you’ve closed and the choices you’ve made. Choose **Open all shops** to bring everyone back. Use **☰ → New game** to start the current mode from scratch.
 
 Use **WASD** to walk and hold **Shift** to run. The **ⓘ** button tells the story behind the game. Switch between English and Canadian French with **EN / FR** or **L**. Pine Mall becomes Les Galeries du Pin, right down to the directory. Photos you already took stay as you remember them.
 

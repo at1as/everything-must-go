@@ -1,3 +1,4 @@
+import { canSave, load, store } from "./storage";
 import { filmTick, stopFilm } from "./night";
 import { coats } from "./snow";
 import { portraits, inscription } from "./portraits";
@@ -81,19 +82,12 @@ const $ = (s: string) => document.querySelector<HTMLElement>(s)!,
   canvas = renderer.domElement,
   tip = $("footer"),
   intro = $("#intro");
-function load(k: string) {
-  try {
-    return localStorage.getItem(k) || "";
-  } catch {
-    return "";
-  }
-}
 let story = load("pinMode") === "story",
   s = story ? restore(load("pin1")) : restore(load("pinWalk"), true),
   opt = {
     mute: false,
     captions: false,
-    reduced: false,
+    reduced: matchMedia("(prefers-reduced-motion: reduce)").matches,
     low: false,
     sensitivity: 1,
   };
@@ -104,11 +98,9 @@ try {
 } catch {}
 opt.sensitivity = Math.max(0.25, Math.min(2, opt.sensitivity));
 function save() {
-  try {
-    localStorage.setItem(story ? "pin1" : "pinWalk", JSON.stringify(s));
-    localStorage.setItem("pinMode", story ? "story" : "walk");
-    localStorage.setItem("pinSettings", JSON.stringify(opt));
-  } catch {}
+  store(story ? "pin1" : "pinWalk", JSON.stringify(s));
+  store("pinMode", story ? "story" : "walk");
+  store("pinSettings", JSON.stringify(opt));
 }
 let mode = "",
   yaw = 0,
@@ -225,7 +217,8 @@ const receipt = () =>
   say("THANK YOU!", "MERCI !") +
   "</pre>";
 const clear = () => Math.abs(pos.x) < 2.55 && pos.z < 11.7 && pos.z >= farEnd;
-const home = (removing = false) => slots(s, false, removing, story);
+const home = (removing = false) => slots(s, false, removing, story,
+  story || removing ? -1 : destination(yaw));
 const player = () =>
   s.song >= 0
     ? btn("play", (s.playing ? "Ⅱ  " : "▶  ") + trackNames()[s.song])
@@ -238,7 +231,6 @@ function updateLanguage(next?: Language) {
     "Everything Must Go",
     "Tout doit disparaître"
   );
-  $(".mast span").textContent = mallName().toUpperCase() + "　 /　 MONTRÉAL";
   $("#info").title = say("About this game", "À propos du jeu");
   $("#info").setAttribute("aria-label", $("#info").title);
   $("#language").setAttribute("aria-label", say("Language", "Langue"));
@@ -260,8 +252,10 @@ function updateLanguage(next?: Language) {
     $("#cc").textContent = currentCaption();
   const previousFocus = (document.activeElement as HTMLElement)?.dataset.id;
   const scroll = ui.scrollTop;
+  const shortcuts = ui.querySelector("details")?.open;
   if (mode === "tool") refreshTool(s);
   else if (mode) show(mode);
+  if (shortcuts) ui.querySelector("details")?.setAttribute("open", "");
   ui.scrollTop = scroll;
   if (previousFocus) ui.querySelector<HTMLButtonElement>('[data-id="' + previousFocus + '"]')?.focus({preventScroll:true});
   // Keep the walk controls in sync with the title even between WebGL frames.
@@ -486,8 +480,8 @@ function show(m: string) {
               "Choisis une boutique pour obtenir son appli."
             )
           : say(
-              "Tap a shop to walk there or an app to open it.",
-              "Touche une boutique pour t’y rendre ou une appli pour l’ouvrir."
+              "Choose a shop to visit or a coloured app to open.",
+              "Choisis une boutique à visiter ou une appli en couleur à ouvrir."
             )) +
         "</small>" +
         home() +
@@ -656,63 +650,77 @@ function show(m: string) {
         "Explore les boutiques. Installe une appli et une boutique ferme. Les gens qui s’y trouvaient disparaissent. Désinstalle-la pour les faire revenir."
       ) + "</p>" + close;
   }
-  if (m === "pause")
+  if (m === "pause") {
+    ui.className = "pause";
     h =
-      "<h2>" +
-      document.title +
-      "</h2>" +
+      '<header><div><small>' +
       (story
-        ? say("<p>Friday Night · ", "<p>Vendredi soir · ") +
-          (s.adult ? "2026" : "1998") +
-          "</p>"
-        : say(
-            "<p>Every app you install closes a shop. Uninstall it to bring the shop back.</p><small>N next shop · B enter or leave · P note<br>H view mall · I close all · O open all<br>U undo closures · K save postcard on return</small>",
-            "<p>Chaque appli installée ferme une boutique. Désinstalle-la pour la rouvrir.</p><small>N boutique suivante · B entrer ou sortir · P lire le mot<br>H voir les Galeries · I tout fermer · O tout rouvrir<br>U annuler les fermetures · K enregistrer la carte au retour</small>"
-          )) +
+        ? say("Friday Night · ", "Vendredi soir · ") + (s.adult ? "2026" : "1998")
+        : mallName() + " · " + s.apps.length + say(" / 16 closed", " / 16 fermées")) +
+      "</small><h2>" + document.title + "</h2></div>" +
+      btn("close", say("Resume", "Reprendre")) + "</header>" +
+      (story ? "" : say(
+        "<p>Each app closes a shop. Uninstall it to bring the shop and its regulars back.</p>",
+        "<p>Chaque appli ferme une boutique. Désinstalle-la, les lumières se rallument et les gens reviennent.</p>"
+      )) +
+      "<details><summary>" + say("Controls", "Commandes") + "</summary>" +
+      (story ? "" : say(
+        "<p>Pick a shop on the directory. Choose a face or a photo to read a note.</p>",
+        "<p>Choisis une boutique dans le répertoire. Touche un visage ou une photo pour lire un mot.</p>"
+      )) +
       say(
-        "<p>WASD walk · Shift to run · Mouse or arrows look<br>E interact · Tab ",
-        "<p>WASD marcher · Maj courir · Souris ou flèches pour regarder<br>E interagir · Tab "
+        "<p>WASD walk · Shift to run · Drag or arrows to look<br>E interact · C carried tape · Tab ",
+        "<p>WASD marcher · Maj courir · Souris ou flèches pour regarder<br>E interagir · C cassette en main · Tab "
       ) +
-      (s.adult ? say("phone", "téléphone") : say("note", "mot")) +
-      say(" · C carried tape</p>", " · C cassette en main</p>") +
+      (s.adult ? say("phone", "téléphone") : say("note", "mot")) + "</p>" +
+      (story ? "" : say(
+        "<p>N next shop · B enter or leave · P note<br>H view mall · I close all · O open all<br>U undo closures · K save postcard on return</p>",
+        "<p>N boutique suivante · B entrer ou sortir · P lire le mot<br>H voir les Galeries · I tout fermer · O tout rouvrir<br>U annuler les fermetures · K enregistrer la carte au retour</p>"
+      )) +
+      '</details><div class="settings">' +
       (["mute", "captions", "reduced", "low"] as const)
         .map((k, j) =>
-          btn(
-            k,
-            [
-              say("Mute", "Couper le son"),
-              say("Captions", "Sous-titres"),
-              say("Reduced motion", "Réduire les animations"),
-              say("Low quality", "Qualité réduite"),
-            ][j] + (opt[k] ? " ✓" : " –")
-          )
+          '<button data-id="' + k + '" aria-pressed="' + opt[k] + '">' +
+          [
+            say("Mute", "Couper le son"),
+            say("Captions", "Sous-titres"),
+            say("Reduced motion", "Réduire les animations"),
+            say("Low quality", "Qualité réduite"),
+          ][j] + "</button>"
         )
         .join("") +
-      "<label>" +
-      say("Sensitivity", "Sensibilité") +
-      ' <input type=range min=.25 max=2 step=.05 value="' +
-      opt.sensitivity +
-      '"></label>' +
-      btn("close", say("Resume", "Reprendre")) +
-      btn(
-        "switch",
-        story
-          ? say("Walk the mall", "Visiter les Galeries")
-          : say("Friday Night, 1998 · Story", "Vendredi soir, 1998 · Histoire")
-      ) +
-      btn("new", say("New game…", "Nouvelle partie…"));
-  if (m === "new")
+      "</div><label>" + say("Sensitivity", "Sensibilité") +
+      ' <input type=range min=.25 max=2 step=.05 value="' + opt.sensitivity + '"></label>' +
+      '<div class="saveNote">' +
+      (canSave() ? say(
+        "Your walk and story save separately in this browser. Refreshing keeps your progress.",
+        "La visite et l’histoire se sauvegardent séparément dans ce navigateur, même si tu actualises la page."
+      ) : say(
+        "Saving unavailable. New progress will be lost if you reload.",
+        "Sauvegarde impossible. Si tu actualises la page, tu perdras tes derniers progrès."
+      )) +
+      '</div><div class="games">' +
+      btn("switch", story
+        ? say("Walk the mall", "Visiter les Galeries")
+        : say("Friday Night, 1998", "Vendredi soir, 1998") +
+          "<small>" + say("Story · Keyboard required", "Histoire · Clavier requis") + "</small>") +
+      btn("new", say("New game…", "Nouvelle partie…")) +
+      "</div>";
+  }
+  if (m === "new") {
+    ui.className = "pause confirm";
     h =
       (story
-        ? say("Start over in 1998?", "Recommencer en 1998 ?")
+        ? say(
+            "<h2>Start over in 1998?</h2><p>This erases your story progress. Your walk stays as you left it.</p>",
+            "<h2>Recommencer en 1998 ?</h2><p>Tu effaceras ta partie en mode histoire. Ta visite restera intacte.</p>"
+          )
         : say(
-            "Reopen all shops and reset this walk? Your story save stays safe.",
-            "Rouvrir toutes les boutiques et recommencer la visite ? Ta partie en mode histoire sera conservée."
+            "<h2>Start a new walk?</h2><p>This reopens every shop and erases your choices. Your story stays as you left it.</p>",
+            "<h2>Recommencer la visite ?</h2><p>Toutes les boutiques rouvriront et tes choix seront effacés. Ta partie en mode histoire restera intacte.</p>"
           )) +
-      "<p>" +
-      btn("reset", say("Erase & restart", "Effacer et recommencer")) +
-      back +
-      "</p>";
+      back + btn("reset", say("Erase & restart", "Effacer et recommencer"));
+  }
   if (m === "end") {
     ui.className = "end";
     h =
@@ -898,7 +906,7 @@ function act(a: string): void {
     }
     if (a === "hall") return route(-1);
     if (a.startsWith("visit")) {
-      if (i === j && (!mode || mode === "print") && insideShop() < 0 && !s.apps.includes(j))
+      if (i === j && insideShop() < 0 && !s.apps.includes(j))
         return route(j, true);
       return route(j);
     }
@@ -1112,12 +1120,18 @@ function act(a: string): void {
     return;
   }
   if (["mute", "captions", "low", "reduced"].includes(a)) {
-    const k = a as "mute";
+    const k = a as Exclude<keyof typeof opt, "sensitivity">;
     opt[k] = !opt[k];
     if (!opt.captions) captionTime = 0;
     save();
     size();
-    return show("pause");
+    const scroll = ui.scrollTop;
+    const shortcuts = ui.querySelector("details")?.open;
+    show("pause");
+    if (shortcuts) ui.querySelector("details")?.setAttribute("open", "");
+    ui.scrollTop = scroll;
+    ui.querySelector<HTMLButtonElement>('[data-id="' + k + '"]')?.focus({ preventScroll: true });
+    return;
   }
   if (a === "end") {
     s.playing = false;
@@ -1154,6 +1168,7 @@ function gesture() {
 onkeydown = (e) => {
   gesture();
   const k = e.key.toLowerCase();
+  if (k.startsWith("arrow") && e.target instanceof HTMLInputElement) return;
   if (
     (k === "tab" &&
       !["snow", "end", "pause", "pay", "station", "leave", "new"].includes(
@@ -1166,7 +1181,7 @@ onkeydown = (e) => {
     updateLanguage(language === "fr" ? "en" : "fr");
     return;
   }
-  if (e.repeat || (!story && walking())) return;
+  if (e.repeat || (!story && walking() && !mode && k !== "escape")) return;
   if (!mode && e.shiftKey) keys.add("shift");
   if (folding() && !mode && k !== "escape") return;
   if (!story && (!mode || mode === "last") && !e.metaKey && !e.ctrlKey && !e.altKey) {
@@ -1402,8 +1417,11 @@ function frame(now: number) {
     0.635 + 0.13 * Math.max(0, Math.min(1, (pos.z - 7) / 3)),
     0.635 + 0.253 * indoors + 0.22 * display
   );
+  // At the video counter a tall phone needs room for both recommendations,
+  // one on either side of the shelf. Ease into the wider view at the doorway.
+  const video = Math.max(0, Math.min(1, pos.x - 2.14, 2.5 - Math.abs(pos.z - shops[5].z)));
   const fov = Math.min(
-    112,
+    112 + 13 * video,
     Math.max(68 + 8 * display, (360 / Math.PI) * Math.atan(span / cam.aspect))
   );
   const view = fov - (opt.reduced ? 0 : waveZoom());
@@ -1443,7 +1461,6 @@ function frame(now: number) {
   }
   animate(clock, s.adult, s.wound, opt.reduced, s.stamps, firstFrame ? -1 : mode ? 0 : dt,
     story ? null : guidedRow(), watching, s.returned);
-  firstFrame = false;
   if (mode === "neighbour" && app === 14) filmTick(s, dt, save);
   toolFrame(
     s,
@@ -1452,6 +1469,10 @@ function frame(now: number) {
     save
   );
   draw();
+  if (firstFrame) {
+    document.getElementById("opening")?.remove();
+    firstFrame = false;
+  }
   if (shot) drawWalk(s, mode, yaw, "", closing, dt, true, true);
   if (saved) {
     pos.copy(saved);
@@ -1465,6 +1486,9 @@ function frame(now: number) {
 
 function focusAction() {
   if (!story && insideShop() === 5) {
+    // Once a tape is in hand, make checkout reachable even on a narrow
+    // screen where the register is just out of view. Cases still take taps.
+    if (s.carry >= 0) return "pay";
     const customer = notice(5, 0, 0);
     if (customer >= 0) return String(recommendation(customer));
   }
@@ -1532,7 +1556,9 @@ function scenePick(x: number, y: number): {label: string, run: () => void, i?: n
       if (choice) act(choice);
     }};
   }
-  if (room >= 0) return {label: activity(room), run: () => browseRoom(room)};
+  // Inside, only the actual cases, displays and people are clickable.
+  // Tapping empty space while looking around should never open a panel.
+  if (room >= 0) return;
   const surface = facadeAt(x, y);
   const customer = regularAt(x, y);
   if (surface?.kind === "print" || customer) {

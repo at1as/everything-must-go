@@ -32,6 +32,8 @@ Ouvre [localhost:4173](http://localhost:4173/) et choisis **FR**. Pour emporter 
 
 Dans **☰ → Vendredi soir, 1998**, tu as 15 $, un film à louer pour Jo et un autobus à prendre. Cette histoire se joue au clavier et à la souris. Elle a sa propre sauvegarde.
 
+**Ta progression reste dans ce navigateur.** Quand tu actualises la page, tu retrouves les boutiques que tu as fermées et les choix que tu as faits. **Tout rouvrir** fait revenir tout le monde. Pour recommencer le mode en cours à zéro, choisis **☰ → Nouvelle partie**.
+
 Utilise **WASD** pour marcher et maintiens **Maj** pour courir. Le bouton **ⓘ** raconte l’origine du jeu. Passe du français à l’anglais avec **FR / EN** ou la touche **L**. Les enseignes, les produits et les petits mots changent de langue. Tes photos restent telles que tu les as prises.
 
 ## À propos

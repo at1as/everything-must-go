@@ -183,6 +183,14 @@ try {
   assert.match(await p.locator("aside").innerText(), /Petite avalanche/);
   await press("l");
   assert.match(await p.locator("aside").innerText(), /Little Avalanche/);
+  // After taking Mina’s recommendation, checkout has to work even when
+  // the till is off the edge of the screen. No need to aim at a register.
+  await click("take");
+  assert.match(await p.locator("#hint").innerText(), /Little Avalanche/);
+  assert.match(await p.locator("#controls").innerText(), /Checkout/);
+  await press("e");
+  await click("scan");
+  assert.equal(await p.evaluate(() => JSON.parse(localStorage.pinWalk).movie), 4);
   await click("close");
   await click("hall");
   await tick(4050);
@@ -226,6 +234,11 @@ try {
     await shot("counter-638-fr-" + i);
     assert.equal(await p.locator("#hover").innerText(), "");
     await hover(200,36);
+    assert.equal(await p.locator("#hover").innerText(), "", "empty ceiling");
+    await p.mouse.click(200,36);
+    await tick();
+    assert(await p.locator("aside").isHidden());
+    await hover(i === 14 ? 319 : 480, 390);
     const label = await box("#hover");
     assert(label.y >= 76);
     await p.mouse.click(i === 14 ? 319 : 480,390);

@@ -119,7 +119,11 @@ async function checkPrint(lang) {
       await p
         .locator('#pocket [data-slot="' + i + '"]')
         .getAttribute("aria-label"),
-      (lang === "en" ? "Walk to " : (i === 13 || i === 14) ? "Aller au " : (i === 12 || i === 15) ? "Aller chez " : "Aller à ") + name
+      (i === 5 ? lang === "en" ? "Go inside · " : "Entrer · "
+        : lang === "en" ? "Walk to "
+        : i === 13 || i === 14 ? "Aller au "
+        : i === 12 || i === 15 ? "Aller chez "
+        : i === 9 ? "Aller " : "Aller à ") + name
     );
   }
   for (const [width, en, fr] of [
@@ -228,6 +232,7 @@ try {
   await tick(1500);
   await text(/Désinstaller Vidéo/, "#controls");
   await key("Tab");
+  assert.equal(await p.locator("aside [aria-current=location]").getAttribute("aria-label"), "Ouvrir Vidéo");
   await text(/Désinstaller/);
   await shot("phone");
   await click("manage");
@@ -249,6 +254,14 @@ try {
   await text(/A dispatcher/);
   await lang("fr");
   await click("close");
+  // The current slot should offer a useful action on either side of the door.
+  for (const action of ["Sortir", "Entrer"]) {
+    await key("Tab");
+    const current = p.locator("aside [aria-current=location]");
+    assert.equal(await current.getAttribute("aria-label"), action + " · Vidéo du Pin");
+    await click("visit5", "aside");
+    assert.equal(await p.locator("#walk.indoors").count(), Number(action === "Entrer"));
+  }
   await key("b");
   for (const [i, app] of apps.fr.entries()) {
     await click("visit" + i, "#pocket");

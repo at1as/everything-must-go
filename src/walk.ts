@@ -1,4 +1,4 @@
-import { activity, appName, language, mallName, say, shopName } from "./language";
+import { activity, appName, filmTitle, language, mallName, say, shopName } from "./language";
 import { directoryOrder, shops, tour, type State } from "./data";
 import { greeting, portraits } from "./portraits";
 import { drawWave, folding } from "./wave";
@@ -18,11 +18,47 @@ export const openLabel = () => say("Open all shops", "Tout rouvrir") +
 export const undoLabel = () => say("Undo closures", "Annuler les fermetures");
 const cardLabel = () => say("Save postcard", "Enregistrer la carte");
 
+function roomHint(room: number, s: State) {
+  switch (room) {
+    case 5:
+      if (s.carry >= 0) return filmTitle(s.carry) +
+        say(" in hand. Check out or choose another tape.", " en main. Passe à la caisse ou choisis une autre cassette.");
+      return say(
+        "Choose a tape, or ask Rémi or Mina for a pick.",
+        "Choisis une cassette ou demande conseil à Rémi ou à Mina."
+      );
+    case 4:
+      return say("Pick a record to hear it. Take a mixtape home.",
+        "Choisis un disque pour l’écouter. Emporte une compilation.");
+    case 12:
+      return say("Try Sacha’s tape on each stereo.", "Essaie la cassette de Sacha sur chaque chaîne.");
+    case 13:
+      return say("Pick from the crates. What’s for supper?", "Pige dans les caisses. Qu’est-ce qu’on mange ce soir ?");
+    case 14:
+      return say("Pick a seat. You can finish the film on your phone.",
+        "Choisis ta place. Tu peux finir le film sur ton téléphone.");
+    case 15:
+      return say("Choose a coat for Inès to try on.", "Choisis un manteau à faire essayer à Inès.");
+    default:
+      return say("Choose an object. Drag to look around.",
+        "Choisis un objet. Fais glisser pour regarder autour de toi.");
+  }
+}
+
+const doorwayAction = (i: number) => insideShop() === i
+  ? say("Step outside", "Sortir") : say("Go inside", "Entrer");
+function visitLabel(i: number, here: boolean) {
+  if (here) return doorwayAction(i) + " · " + shopName(i);
+  const to = i === 13 || i === 14 ? "au " : i === 12 || i === 15 ? "chez " : i === 9 ? "" : "à ";
+  return say("Walk to ", "Aller " + to) + shopName(i);
+}
+
 export function slots(
   s: State,
   compact = false,
   removing = false,
-  story = false
+  story = false,
+  current = -1
 ) {
   return (
     '<div class="slots">' +
@@ -37,9 +73,10 @@ export function slots(
             : say("Open ", "Ouvrir ") + app
           : story
             ? say("Get ", "Obtenir ") + app
-            : say("Walk to ", (i === 13 || i === 14) ? "Aller au " : (i === 12 || i === 15) ? "Aller chez " : "Aller à ") + name;
+            : visitLabel(i, current === i);
         return (
           "<button " +
+          (current === i ? 'aria-current="location" ' : "") +
           (removing && !installed ? "disabled" : "") +
           ' data-slot="' +
           i +
@@ -62,7 +99,7 @@ export function slots(
             ? ""
             : "<span>" +
               (installed ? (removing ? "− " : "") + app : name) +
-              "<em>" + (installed ? name : app) + "</em></span>") +
+              "<em>" + (installed ? name : current === i ? doorwayAction(i) : app) + "</em></span>") +
           "</button>"
         );
       })
@@ -150,6 +187,7 @@ let focus = 5,
   arrived: (() => void) | undefined,
   previous = "",
   phoneState = "",
+  resumed = false,
   visited = false;
 let flight: {
   id: number;
@@ -171,6 +209,7 @@ export function initWalk(s: State) {
   flight = null;
   wake.hidden = flyer.hidden = true;
   visited = !!s.apps.length;
+  resumed = visited;
   place(overview ? entrance() : outside(focus));
 }
 // On a long guided walk let the player pass the groups in the aisle.
@@ -186,6 +225,7 @@ export function walking() {
 }
 export function freeLook() {
   if (walking()) return;
+  resumed = false;
   staged = false;
   overview = false;
 }
@@ -260,6 +300,7 @@ export function go(
   staged = true;
   overview = i < 0;
   visited = true;
+  resumed = false;
   from = source;
   if (reduced && hold) place(target);
   automatic = reduced ? [] : points;
@@ -423,6 +464,8 @@ export function drawWalk(
     closed,
     busy.has(id),
     moving,
+    resumed,
+    s.carry,
     visited,
     staged,
     overview,
@@ -434,6 +477,10 @@ export function drawWalk(
   if (stamp === previous) return;
   previous = stamp;
   const first = !visited && !s.apps.length && staged;
+  hud.querySelector(".mast span")!.textContent = resumed
+    ? say("WALK RESUMED", "VISITE REPRISE") + "　·　" + s.apps.length +
+      say(" / 16 CLOSED", " / 16 FERMÉES")
+    : mallName().toUpperCase() + "　 /　 MONTRÉAL";
   hud.classList.toggle("moving", moving);
   hud.classList.toggle("indoors", room >= 0 && !moving);
   hud.classList.toggle("changing", busy.has(id));
@@ -463,21 +510,16 @@ export function drawWalk(
         : overview && s.returned >= 0
           ? say("One light on. ", "Une seule vitrine allumée. ") + shopName(s.returned) + "."
         : overview
-          ? say(
-              "Each app closes a shop. You can undo it.",
-              "Chaque appli ferme une boutique. Tu peux annuler."
-            )
+          ? say("Pick a shop on the directory or a face for a note.",
+              "Choisis une boutique au répertoire ou un visage pour lire un mot.")
           : room >= 0
-            ? say(
-                "Choose an object. Drag to look around.",
-                "Choisis un objet. Fais glisser pour regarder autour de toi."
-              )
+            ? roomHint(room, s)
             : closed && shop && !busy.has(id)
               ? button("print" + id, say("Note from ", "Mot de ") + names(id)) +
-                button("hall", say("See all 16 shops →", "Voir les 16 boutiques →"))
+                say(" Uninstall to reopen.", " Désinstalle l’appli pour rouvrir.")
               : shop && staged
-                ? say("Choose the sign to install or the window to go inside.",
-                    "Touche l’enseigne pour installer l’appli ou la vitrine pour entrer.")
+                ? say("Choose the sign to install, the window to enter or a face for a note.",
+                    "Touche l’enseigne pour installer, la vitrine pour entrer ou un visage pour lire un mot.")
                 : matchMedia("(pointer: coarse)").matches
                   ? say("Drag to look. Tap a shop to walk there.",
                       "Fais glisser pour regarder. Touche une boutique pour t’y rendre.")
@@ -485,8 +527,17 @@ export function drawWalk(
                     "WASD walk　 ·　 Shift to run　 ·　 Drag to look　 ·　 Tab phone",
                     "WASD marcher　 ·　 Maj courir　 ·　 Souris regarder　 ·　 Tab téléphone"
                   );
-  for (const slot of pocket.querySelectorAll<HTMLElement>("[data-slot]"))
-    slot.classList.toggle("here", Number(slot.dataset.slot) === id);
+  for (const slot of pocket.querySelectorAll<HTMLElement>("[data-slot]")) {
+    const i = Number(slot.dataset.slot);
+    const here = i === id;
+    if (slot.classList.contains("vacant")) {
+      slot.title = visitLabel(i, here);
+      slot.setAttribute("aria-label", slot.title);
+    }
+    slot.classList.toggle("here", here);
+    if (here) slot.setAttribute("aria-current", "location");
+    else slot.removeAttribute("aria-current");
+  }
   if (moving) {
     controls.innerHTML =
       '<span class="walking">' +
@@ -522,7 +573,8 @@ export function drawWalk(
       ? button("visit" + s.returned, "→ " + names(s.returned))
       : all
         ? button("question", say("Bring one back", "En choisir une"))
-        : button("next", say("Explore →", "Explorer →"), "next");
+        : button("next", say("Explore →", "Explorer →") +
+            (s.apps.length ? "" : "<small>" + say("One shop at a time", "Une à la fois") + "</small>"), "next");
     controls.innerHTML =
       (all ? "" : button("wave", waveLabel, "main")) +
       (s.apps.length ? button("openAll", openLabel(), "reopen") : "") +
@@ -552,7 +604,7 @@ export function drawWalk(
               ? say("Uninstall ", "Désinstaller ")
               : say("Install ", "Installer ")) +
             appName(id),
-          "main"
+          closed ? "main reopen" : "main"
         );
     controls.innerHTML =
       previousButton +
@@ -573,9 +625,7 @@ export function listenWalk(act: (a: string) => void) {
   pocket.onpointerover = (e) => {
     const slot = (e.target as HTMLElement).closest("button[data-slot]");
     if (slot) {
-      status.textContent = slot.matches(".vacant.here")
-        ? say("Go inside", "Entrer") + " · " + shopName(Number(slot.getAttribute("data-slot")))
-        : slot.getAttribute("aria-label");
+      status.textContent = slot.getAttribute("aria-label");
       status.classList.add("address");
     }
   };
@@ -585,6 +635,6 @@ export function listenWalk(act: (a: string) => void) {
   };
   hud.onclick = el("top").onclick = (e) => {
     const btn = (e.target as HTMLElement).closest("button");
-    if (btn?.dataset.id && !walking()) act(btn.dataset.id);
+    if (btn?.dataset.id && (!walking() || btn.dataset.id === "pause")) act(btn.dataset.id);
   };
 }

@@ -14,7 +14,7 @@ The game needs WebGL2. Use desktop Google Chrome for the story and the automated
 | `npm run preview` | Serves the most recent build and prints the local URL |
 | `npm run offline` | Builds and inlines the game, styles and Three.js licence into `dist/Everything-Must-Go.html` |
 | `npm run test:rules` | Checks save recovery, the floor plan, every subset of installed apps and reversible transitions |
-| `npm test` | Runs the rules and six Chrome suites against a temporary production build |
+| `npm test` | Runs the rules and seven Chrome suites against a temporary production build |
 | `npm run test:offline` | Rebuilds the single file and exercises it directly in Chrome |
 
 The dev server and test server are separate. By default the tests create `review/build/`, serve it on an available loopback port, and close that server on exit. Set `TEST_URL` to an existing game URL with a trailing slash to exercise a specific build. For example, with the game served on port 4173, run
@@ -32,6 +32,8 @@ The two columns of the phone follow the two sides of the concourse. A shop's ID 
 
 | Code | Responsibility |
 | --- | --- |
+| [startup.ts](../src/startup.ts) | 3D renderer initialization and WebGL recovery message |
+| [storage.ts](../src/storage.ts) | Browser saves, unsaved changes and storage status |
 | [data.ts](../src/data.ts) | Shop identities, paired rows, install and uninstall rules, activity state and save migration |
 | [main.ts](../src/main.ts) · [walk.ts](../src/walk.ts) | Input, navigation, scene interactions, panels and phone controls |
 | [world.ts](../src/world.ts) · [frontage.ts](../src/frontage.ts) | Architecture, interactive geometry, signs, shutters and the view through each window |
@@ -47,12 +49,13 @@ When adding text to a painted sign, use `translatedArt` or the existing bilingua
 
 ## Saves and privacy
 
-The walk and the story use separate browser storage keys, `pinWalk` and `pin1`. The active mode, language and options use `pinMode`, `pinLanguage` and `pinSettings`. Blocked storage leaves the current session playable in memory. A different hostname, port or standalone file can have separate progress.
+A new player starts with the browser’s reduced motion preference. Saved options take precedence on later visits. The walk and the story use separate browser storage keys, `pinWalk` and `pin1`. The active mode, language and options use `pinMode`, `pinLanguage` and `pinSettings`. If a write fails, the game keeps that change in memory through mode switches and shows a warning in the pause menu. Refreshing reads the last successful save. A different hostname, port or standalone file can have separate progress.
 
 The project generates its own artwork, music and sound effects. The phone runs local simulations. No order, message, photo, purchase or payment leaves the game. The service names describe the premise and imply no affiliation.
 
 ## Browser coverage
 
+- `refresh-test` checks reloads, restart confirmation, language, settings, switching modes with normal, full and disabled storage, and retrying after graphics initialization fails.
 - `walk-test` exercises every counter, shop and app, including choices made on either side of a shutter.
 - `story-test` follows Jo’s two Fridays, rental money, receipts and the bus.
 - `language-test` checks translations on both the interface and painted objects.
