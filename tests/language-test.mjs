@@ -121,9 +121,11 @@ async function checkPrint(lang) {
         .getAttribute("aria-label"),
       (i === 5 ? lang === "en" ? "Go inside · " : "Entrer · "
         : lang === "en" ? "Walk to "
-        : i === 13 || i === 14 ? "Aller au "
-        : i === 12 || i === 15 ? "Aller chez "
-        : i === 9 ? "Aller " : "Aller à ") + name
+        : "Aller " + [
+            "chez ", "à l’", "chez ", "à l’", "chez ", "chez ",
+            "à la ", "au ", "à la ", "", "chez ", "à la ",
+            "chez ", "au ", "au ", "chez ",
+          ][i]) + name
     );
   }
   for (const [width, en, fr] of [
@@ -183,6 +185,10 @@ try {
   for (const shortcut of ["Control+l", "Meta+n", "Alt+b"]) await key(shortcut);
   assert.equal(await p.locator("html").getAttribute("lang"), "en-CA");
   assert(await p.locator("#walk.first").isVisible(), "browser shortcuts must leave the game alone");
+  // Pressing B at the entrance must not hide the HUD.
+  await key("b");
+  assert(await p.locator("#walk.first").isVisible());
+  assert(await p.locator("aside").isHidden());
   await key("n");
   await tick(3800);
   await text(/Install Video/, "#controls");
@@ -228,12 +234,21 @@ try {
   await tick();
   await click("toggle");
   await tick(440);
+  // Pressing E or B while a shutter is moving must not hide the HUD.
+  await key("e");
+  await key("b");
+  assert(await p.locator("#walk").isVisible());
+  assert(await p.locator("aside").isHidden());
   const installed = await save();
   await lang("en");
   await lang("fr");
   assert.equal(installed, await save());
   await tick(1500);
   await text(/Désinstaller Vidéo/, "#controls");
+  // Pressing B at a closed storefront must not hide the HUD.
+  await key("b");
+  assert(await p.locator("#walk").isVisible());
+  assert(await p.locator("aside").isHidden());
   await key("Tab");
   assert.equal(await p.locator("aside [aria-current=location]").getAttribute("aria-label"), "Ouvrir Vidéo");
   await text(/Désinstaller/);
@@ -258,6 +273,10 @@ try {
   await key("Enter");
   await focused("nextFilm");
   assert(await p.locator("aside [data-id=take]").isDisabled());
+  // Pressing E on an out-on-loan tape must keep the inspection panel open.
+  await key("e");
+  assert(await p.locator("aside.inspect").isVisible());
+  await focused("nextFilm");
   await key("Tab");
   await key("Tab");
   await key("Tab");
@@ -381,11 +400,29 @@ try {
       await text(i === 12 ? /kitchen/ : /At your door/);
       await lang("fr");
     }
+    if (i === 0) {
+      await key("ArrowDown");
+      assert.equal(await p.locator("aside :focus").evaluate(el => el.tagName), "SUMMARY");
+      await key("Enter");
+      await key("ArrowDown");
+      assert.equal(await p.locator("aside :focus").getAttribute("data-id"), "trip0");
+    }
     if (i === 3) {
+      await key("ArrowDown");
+      assert.equal(await p.locator("aside :focus").evaluate(el => el.tagName), "INPUT");
+      await key(" ");
+      await key("e");
+      await text(/Démarrer/, "aside [data-id=push]");
+      await key("Tab");
+      assert.equal(await p.locator("aside :focus").getAttribute("data-id"), "alarm");
+      await key("ArrowUp");
       await p.locator("input").fill("68");
+      await key("Enter");
+      await text(/Annuler/, "aside [data-id=alarm]");
       await lang("en");
       await lang("fr");
       assert.equal(await p.locator("input").inputValue(), "68");
+      await click("alarm");
     }
     if (i === 7) {
       await click("send");

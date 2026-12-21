@@ -262,7 +262,7 @@ export function sound(
     } else gain.setTargetAtTime(level, t, 0.055);
     ch.audible = audible;
   });
-  if (!arcadeLeaving && !closed[1] && t >= phrase) {
+  if (!mute && !arcadeLeaving && !closed[1] && t >= phrase) {
     phrase = t + 1.92;
     [72, 79, 82, 81, 76, 67, 72].forEach((n, j) =>
       note(
@@ -282,85 +282,90 @@ export function sound(
       k = beat % 32,
       tr = clean >= 0 ? clean : defaultTrack,
       d = clean >= 0 ? out : channels[4].gain;
-    const h = hooks[tr],
-      n = h[k % h.length],
-      root = [
-        [45, 41, 48, 43],
-        [36, 34, 36, 34],
-        [43, 40, 45, 38],
-      ][tr][k >> 3];
-    if (n) {
-      note(hz(n), 0.59, 0.12, delay, "triangle", d);
-      note(hz(n + 12), 0.34, 0.029, delay, "sine", d);
-    }
-    if ([0, 3, 6].includes(k % 8))
-      note(hz(root + (k % 8 === 3 ? 7 : 0)), 0.52, 0.19, delay, "sine", d);
-    if (k % 4 === 0) note(130, 0.29, 0.16, delay, "sine", d, 38);
-    if (k % 4 === 2) note(3200, 0.22, 0.086, delay, "noise", d);
-    if (k % 2) note(7000, 0.085, 0.033, delay, "noise", d);
-    if (k % 4 === 0) note(2100, 0.08, 0.085, delay, "noise", channels[3].gain);
-    if (k % 4 === 0)
-      for (const j of [0, 1, 2])
-        note(
-          [136, 98, 177][j],
-          1.62,
-          0.032,
-          delay,
-          "triangle",
-          channels[j].gain
-        );
-    if (k === 1) note(834, 1.8, 0.072, delay, "sine", channels[0].gain);
-    if (k === 15) note(3300, 0.46, 0.18, delay, "noise", channels[2].gain);
-
-    if (k === 7) note(360, 1.5, 0.046, delay, "triangle", channels[5].gain, 75);
-    if (k === 3 || k === 19)
-      note(3200, 0.37, 0.068, delay, "noise", channels[6].gain);
-    if (k === 5) {
-      note(185, 0.19, 0.11, delay, "triangle", channels[7].gain, 43);
-      note(1650, 0.16, 0.17, delay, "noise", channels[7].gain);
-    }
-    if (k === 11)
-      for (let j = 0; j < 7; j++)
-        note(2100, 0.16, 0.07, delay + 0.08 * j, "noise", channels[8].gain);
-    if (k % 4 === 0) note(6400, 2, 0.043, delay, "noise", channels[9].gain);
-    if (k === 29) note(1040, 0.68, 0.04, delay, "sine", channels[9].gain);
-    if (k % 4 === 1 && !closed[14]) {
-      for (let j = 0; j < 6; j++)
-        note(770 + (j % 2) * 340, 0.037, 0.026, delay + j / 12, "noise", channels[14].gain);
-    }
-    if (k === 19 && !closed[15])
-      for (let j = 0; j < 4; j++)
-        note(1980 - 175 * j, 0.13, 0.029, delay + j * 0.079, "sine", channels[15].gain);
-    // A question on one side of the passage and an answer on the other.
-    // Offset the conversations so that a walk never starts a chorus.
-    for (const { i } of shops) {
-      const row = i >> 1;
-      if (closed[i] || (beat + row * 11) % (29 + row) !== (i % 2) * 4) continue;
-      const bus = channels[i].gain,
-        base = 123 + ((i * 41) % 105);
-      for (let j = 0; j < 2 + (i % 3); j++) {
-        const f = base * (1 + 0.13 * Math.sin(j * 4 + i)),
-          start = delay + j * 0.165;
-        const end = f * (i % 2 ? 0.9 : 1.14);
-        note(f, 0.24, 0.056, start, "triangle", bus, end);
-        note(f * 3, 0.19, 0.018, start, "sine", bus, end * 3);
-        note(2550, 0.12, 0.018, start, "noise", bus);
+    if (!mute) {
+      if (clean >= 0 || !closed[4]) {
+        const h = hooks[tr],
+          n = h[k % h.length],
+          root = [
+            [45, 41, 48, 43],
+            [36, 34, 36, 34],
+            [43, 40, 45, 38],
+          ][tr][k >> 3];
+        if (n) {
+          note(hz(n), 0.59, 0.12, delay, "triangle", d);
+          note(hz(n + 12), 0.34, 0.029, delay, "sine", d);
+        }
+        if ([0, 3, 6].includes(k % 8))
+          note(hz(root + (k % 8 === 3 ? 7 : 0)), 0.52, 0.19, delay, "sine", d);
+        if (k % 4 === 0) note(130, 0.29, 0.16, delay, "sine", d, 38);
+        if (k % 4 === 2) note(3200, 0.22, 0.086, delay, "noise", d);
+        if (k % 2) note(7000, 0.085, 0.033, delay, "noise", d);
       }
+      if (k % 4 === 0 && !closed[3]) note(2100, 0.08, 0.085, delay, "noise", channels[3].gain);
+      if (k % 4 === 0)
+        for (const j of [0, 1, 2])
+          if (!closed[j])
+            note(
+              [136, 98, 177][j],
+              1.62,
+              0.032,
+              delay,
+              "triangle",
+              channels[j].gain
+            );
+      if (k === 1 && !closed[0]) note(834, 1.8, 0.072, delay, "sine", channels[0].gain);
+      if (k === 15 && !closed[2]) note(3300, 0.46, 0.18, delay, "noise", channels[2].gain);
+
+      if (k === 7 && !closed[5]) note(360, 1.5, 0.046, delay, "triangle", channels[5].gain, 75);
+      if ((k === 3 || k === 19) && !closed[6])
+        note(3200, 0.37, 0.068, delay, "noise", channels[6].gain);
+      if (k === 5 && !closed[7]) {
+        note(185, 0.19, 0.11, delay, "triangle", channels[7].gain, 43);
+        note(1650, 0.16, 0.17, delay, "noise", channels[7].gain);
+      }
+      if (k === 11 && !closed[8])
+        for (let j = 0; j < 7; j++)
+          note(2100, 0.16, 0.07, delay + 0.08 * j, "noise", channels[8].gain);
+      if (k % 4 === 0 && !closed[9]) note(6400, 2, 0.043, delay, "noise", channels[9].gain);
+      if (k === 29 && !closed[9]) note(1040, 0.68, 0.04, delay, "sine", channels[9].gain);
+      if (k % 4 === 1 && !closed[14]) {
+        for (let j = 0; j < 6; j++)
+          note(770 + (j % 2) * 340, 0.037, 0.026, delay + j / 12, "noise", channels[14].gain);
+      }
+      if (k === 19 && !closed[15])
+        for (let j = 0; j < 4; j++)
+          note(1980 - 175 * j, 0.13, 0.029, delay + j * 0.079, "sine", channels[15].gain);
+      // A question on one side of the passage and an answer on the other.
+      // Offset the conversations so that a walk never starts a chorus.
+      for (const { i } of shops) {
+        const row = i >> 1;
+        if (closed[i] || (beat + row * 11) % (29 + row) !== (i % 2) * 4) continue;
+        const bus = channels[i].gain,
+          base = 123 + ((i * 41) % 105);
+        for (let j = 0; j < 2 + (i % 3); j++) {
+          const f = base * (1 + 0.13 * Math.sin(j * 4 + i)),
+            start = delay + j * 0.165;
+          const end = f * (i % 2 ? 0.9 : 1.14);
+          note(f, 0.24, 0.056, start, "triangle", bus, end);
+          note(f * 3, 0.19, 0.018, start, "sine", bus, end * 3);
+          note(2550, 0.12, 0.018, start, "noise", bus);
+        }
+      }
+      if (k === 14 && !closed[10])
+        note(760, 0.23, 0.052, delay, "triangle", channels[10].gain, 1140);
+      if (k === 22 && !closed[11])
+        note(125, 0.19, 0.12, delay, "triangle", channels[11].gain, 43);
+      if (k === 8 && !closed[12]) {
+        note(196, 0.62, 0.048, delay, "triangle", channels[12].gain);
+        note(294, 0.55, 0.052, delay + 0.2, "triangle", channels[12].gain);
+      }
+      if (k === 17 && !closed[13]) {
+        note(880, 0.16, 0.053, delay, "sine", channels[13].gain);
+        note(3400, 0.34, 0.12, delay + 0.2, "noise", channels[13].gain);
+      }
+      if (beat % 128 === 80 && closed.some((c) => !c))
+        note(126, 5, 0.33, delay, "noise");
     }
-    if (k === 14)
-      note(760, 0.23, 0.052, delay, "triangle", channels[10].gain, 1140);
-    if (k === 22)
-      note(125, 0.19, 0.12, delay, "triangle", channels[11].gain, 43);
-    if (k === 8) {
-      note(196, 0.62, 0.048, delay, "triangle", channels[12].gain);
-      note(294, 0.55, 0.052, delay + 0.2, "triangle", channels[12].gain);
-    }
-    if (k === 17) {
-      note(880, 0.16, 0.053, delay, "sine", channels[13].gain);
-      note(3400, 0.34, 0.12, delay + 0.2, "noise", channels[13].gain);
-    }
-    if (beat % 128 === 80 && closed.some((c) => !c))
-      note(126, 5, 0.33, delay, "noise");
     beat++;
     next += [0.266, 0.216, 0.324][tr];
   }

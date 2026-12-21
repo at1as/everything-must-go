@@ -110,7 +110,11 @@ try {
       await btn("brake");
       await tick(2290);
     }
-    if (i === 0) await btn("go4");
+    if (i === 0) {
+      await p.locator(".trips summary").click({ timeout: 2500 });
+      await btn("trip1");
+      await btn("go4");
+    }
     await shot("hand" + i);
     if (i === 3) {
       await btn("push");
@@ -400,7 +404,10 @@ try {
     assert.equal(st.song, music ? 0 : 1);
     assert.equal(st.rental, 6);
     console.log("PASS", music, video);
-    if (!music || !video) await btn("again");
+    if (!music || !video) {
+      await btn("again");
+      assert.equal((await state()).destination, 1);
+    }
   }
   await btn("reset");
   await key("e");

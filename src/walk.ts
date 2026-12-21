@@ -50,7 +50,11 @@ const doorwayAction = (i: number) => insideShop() === i
   ? say("Step outside", "Sortir") : say("Go inside", "Entrer");
 function visitLabel(i: number, here: boolean) {
   if (here) return doorwayAction(i) + " · " + shopName(i);
-  const to = i === 13 || i === 14 ? "au " : i === 12 || i === 15 ? "chez " : i === 9 ? "" : "à ";
+  const to = [
+    "chez ", "à l’", "chez ", "à l’", "chez ", "chez ",
+    "à la ", "au ", "à la ", "", "chez ", "à la ",
+    "chez ", "au ", "au ", "chez ",
+  ][i];
   return say("Walk to ", "Aller " + to) + shopName(i);
 }
 
@@ -495,7 +499,7 @@ export function drawWalk(
   el("hint").innerHTML = busy.has(id)
     ? ""
     : only
-      ? '<span class="greeting">' + say("“", "« ") + greeting(id) + say("”", " »") +
+      ? '<span class="greeting">' + say("“", "«\u00a0") + greeting(id) + say("”", "\u00a0»") +
           ' <strong>— ' + names(id) + '</strong></span>' +
           button("postcard", "↓　" + cardLabel()) + button("openAll", openAll())
     : first && room < 0

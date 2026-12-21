@@ -885,10 +885,12 @@ function act(a: string): void {
       });
       return;
     }
-    if (a === "postcard" && s.returned >= 0 && !closing.size) {
-      savePostcard(s, clock, opt.reduced);
-      effect("print");
-      caption(() => say("Photo printer", "Imprimante photo"));
+    if (a === "postcard") {
+      if (s.returned >= 0 && !closing.size) {
+        savePostcard(s, clock, opt.reduced);
+        effect("print");
+        caption(() => say("Photo printer", "Imprimante photo"));
+      }
       return;
     }
     // A second click mustn't turn the player away mid-flight. Remember one
@@ -919,13 +921,21 @@ function act(a: string): void {
     }
     if (a === "next" || a === "previous")
       return route(nextShop(yaw, a === "next" ? 1 : -1));
-    if (a === "toggle" && i >= 0 && !closing.has(i)) {
-      const add = !s.apps.includes(i);
-      return route(i, false, () => change(i, add));
+    if (a === "toggle") {
+      if (i >= 0 && !closing.has(i)) {
+        const add = !s.apps.includes(i);
+        route(i, false, () => change(i, add));
+      }
+      return;
     }
-    if (a === "enter" && i >= 0 && !s.apps.includes(i) && !closing.has(i))
-      return route(i, true);
-    if (a === "stepout" && insideShop() >= 0) return route(insideShop());
+    if (a === "enter") {
+      if (i >= 0 && !s.apps.includes(i) && !closing.has(i)) route(i, true);
+      return;
+    }
+    if (a === "stepout") {
+      if (insideShop() >= 0) route(insideShop());
+      return;
+    }
     if (a === "browse") return browseRoom(insideShop());
     if (a === "use") return use(aim());
   } else if (a.startsWith("visit")) {
@@ -988,34 +998,35 @@ function act(a: string): void {
     angle += Math.PI;
     return;
   }
-  if (a === "take" && item !== 1 && (s.adult || s.rental < 0)) {
-    s.carry = s.carry === item ? -1 : item;
-    hint = 0;
-    effect("close");
-    save();
-    return show("");
-  }
-  if (
-    a === "scan" &&
-    mode === "pay" &&
-    s.carry >= 0 &&
-    (s.adult || s.rental < 0)
-  ) {
-    if (s.adult) s.movie = s.tape = s.carry;
-    else {
-      s.paidFrom = balance(s);
-      s.rental = s.carry;
+  if (a === "take") {
+    if (item !== 1 && (s.adult || s.rental < 0)) {
+      s.carry = s.carry === item ? -1 : item;
+      hint = 0;
+      effect("close");
+      save();
+      show("");
     }
-    s.carry = -1;
-    effect("pay");
-    caption(() =>
-      say(
-        "Scanner chirps · printer ratchets",
-        "Bip du lecteur · crépitement de l’imprimante"
-      )
-    );
-    save();
-    return show(s.adult ? "borrow" : "receipt");
+    return;
+  }
+  if (a === "scan") {
+    if (mode === "pay" && s.carry >= 0 && (s.adult || s.rental < 0)) {
+      if (s.adult) s.movie = s.tape = s.carry;
+      else {
+        s.paidFrom = balance(s);
+        s.rental = s.carry;
+      }
+      s.carry = -1;
+      effect("pay");
+      caption(() =>
+        say(
+          "Scanner chirps · printer ratchets",
+          "Bip du lecteur · crépitement de l’imprimante"
+        )
+      );
+      save();
+      show(s.adult ? "borrow" : "receipt");
+    }
+    return;
   }
   if (a.startsWith("track")) {
     track = j;
@@ -1097,6 +1108,14 @@ function act(a: string): void {
       strip,
       wound,
       pocket,
+      destination,
+      book,
+      page,
+      letter,
+      sent,
+      edition,
+      dish,
+      order,
       game,
       stars,
       stamps,
@@ -1114,6 +1133,14 @@ function act(a: string): void {
         strip,
         wound,
         pocket,
+        destination,
+        book,
+        page,
+        letter,
+        sent,
+        edition,
+        dish,
+        order,
         game,
         stars,
         stamps,
@@ -1181,12 +1208,13 @@ onkeydown = (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
   gesture();
   const k = e.key.toLowerCase();
-  if (k.startsWith("arrow") && e.target instanceof HTMLInputElement) return;
+  const inInput = e.target instanceof HTMLInputElement;
+  if (k.startsWith("arrow") && inInput) return;
   if (k === "tab" || k.startsWith("arrow")) e.preventDefault();
-  // Tab raises or lowers the phone and Jo’s note. In shop panels it moves
-  // between controls, including those without a dedicated game shortcut.
+  // Tab raises or lowers the phone and Jo’s note. In shop panels (or inside
+  // a text/number input) it moves between controls instead of dismissing.
   const phone = ui.classList.contains("phone");
-  if (k === "tab" && mode && !phone && !["note", "lower", "last"].includes(mode)) {
+  if (k === "tab" && mode && ((!phone && !["note", "lower", "last"].includes(mode)) || inInput)) {
     const controls = Array.from(ui.querySelectorAll<HTMLElement>(
       "button:enabled, input:enabled, summary"
     )).filter(el => el.getClientRects().length);
@@ -1195,7 +1223,12 @@ onkeydown = (e) => {
     if (n) controls[e.shiftKey ? (i <= 0 ? n - 1 : i - 1) : (i + 1) % n].focus();
     return;
   }
-  if (!e.repeat && k === "l" && !(e.target instanceof HTMLInputElement)) {
+  if (k === "enter" && inInput && mode === "tool") {
+    e.preventDefault();
+    ui.querySelector<HTMLButtonElement>("[data-id=alarm]")?.click();
+    return;
+  }
+  if (!e.repeat && k === "l" && !inInput) {
     updateLanguage(language === "fr" ? "en" : "fr");
     return;
   }
@@ -1209,9 +1242,9 @@ onkeydown = (e) => {
   }
   if ((phone || ["last", "note", "print"].includes(mode)) && k.startsWith("arrow")) {
     const choices = Array.from(
-      ui.querySelectorAll<HTMLButtonElement>("button:enabled")
-    );
-    const index = choices.indexOf(document.activeElement as HTMLButtonElement);
+      ui.querySelectorAll<HTMLElement>("button:enabled, input:enabled, summary")
+    ).filter(el => el.getClientRects().length);
+    const index = choices.indexOf(document.activeElement as HTMLElement);
     if (!choices.length) return;
     const stride = ["home", "manage", "last"].includes(mode) ? 2 : 1;
     const offset = k === "arrowup" ? -stride : k === "arrowdown" ? stride : k === "arrowleft" ? -1 : 1;
@@ -1256,7 +1289,7 @@ onkeydown = (e) => {
     return mode ? act("back") : show("pause");
   }
   if (k === " " && e.target instanceof HTMLButtonElement) return;
-  if (mode === "tool" && (k === " " || k === "e")) {
+  if (mode === "tool" && !inInput && (k === " " || k === "e")) {
     e.preventDefault();
     ui.querySelector<HTMLButtonElement>(
       "[data-id=brake],[data-id=push]"
@@ -1330,7 +1363,8 @@ onpointerup = (e) => {
 };
 let pointer: { x: number; y: number } | undefined;
 let watching = -1,
-  noticedAt = 0;
+  noticedAt = 0,
+  lastDetail = "";
 onpointercancel = () => { outsidePress = undefined; look = drag = false; };
 onpointermove = (e) => {
   if (!e.isPrimary) return;
@@ -1641,7 +1675,10 @@ function drawPrompts(dt: number, shot: boolean) {
       : hit && hit.i !== undefined && hit.i !== id && person < 0
         ? shopName(hit.i) + "　·　" + names(hit.i)
         : "";
-  if (detail.innerHTML !== line) detail.innerHTML = line;
+  if (lastDetail !== line) {
+    lastDetail = line;
+    detail.innerHTML = line;
+  }
   tip.textContent = !story
     ? ""
     : mode === "lower"
