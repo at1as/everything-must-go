@@ -133,6 +133,7 @@ function caption(t: () => string) {
 }
 let unfold = false;
 let firstFrame = true;
+let dirty = true;
 let lastLight = -1,
   waveStart = 0,
   cutaway = -1,
@@ -144,6 +145,7 @@ function question() {
 }
 function reset() {
   firstFrame = true;
+  dirty = true;
   stopWave();
   lastLight = -1;
   captionTime = 0;
@@ -172,6 +174,7 @@ function reset() {
   show(s.adult ? "message" : s.rental >= 0 ? "" : "note");
 }
 function size() {
+  dirty = true;
   document.body.classList.toggle("still", opt.reduced);
   // On a dense phone setPixelRatio can temporarily enlarge the unstyled
   // canvas to 420px. Size it from the layout viewport, never that overflow.
@@ -254,6 +257,7 @@ function updateLanguage(next?: Language) {
     say("Pause and settings", "Pause et réglages")
   );
   if (!next) return;
+  dirty = true;
   refreshPrint();
   if (currentCaption && captionTime > 0)
     $("#cc").textContent = currentCaption();
@@ -292,6 +296,7 @@ function show(m: string) {
     if (app === 14) save();
   }
   mode = m;
+  dirty = true;
   $("#top").classList.toggle("dialog", !!mode);
   $("#wide").hidden = story || !!mode;
   $("#info").hidden = !!mode || story;
@@ -1404,7 +1409,8 @@ let stride = 0;
 function frame(now: number) {
   const dt = Math.min(0.08, (now - last) / 1000);
   last = now;
-  if (mode !== "pause" && mode !== "new" && mode !== "info") {
+  const frozen = !firstFrame && (mode === "pause" || mode === "new" || mode === "info");
+  if (!frozen) {
     clock += dt;
     if (started) hint -= dt;
     if (unfold && mode === "note" && hint < 4) show("");
@@ -1515,6 +1521,13 @@ function frame(now: number) {
     opt.mute || mode === "pause" || mode === "new" || mode === "end",
     closing.has(1)
   );
+  if (frozen && !dirty) {
+    toolFrame(s, false, false, save);
+    if (captionTime > 0 && (captionTime -= dt) <= 0) $("#cc").textContent = "";
+    requestAnimationFrame(frame);
+    return;
+  }
+  dirty = false;
   // A brief reverse angle leaves the story player's walking position intact.
   const shot =
     story &&
@@ -1535,7 +1548,7 @@ function frame(now: number) {
     !mode && insideShop() < 0 && (story || navigating()),
     save
   );
-  draw();
+  draw(undefined, clock, opt.reduced);
   if (firstFrame) {
     document.getElementById("opening")?.remove();
     firstFrame = false;

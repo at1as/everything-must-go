@@ -44,17 +44,45 @@ export function polish(floor: T.Mesh, renderer: T.WebGLRenderer) {
       );
   };
   // The floor is static on low quality and in a room, where it's mostly hidden.
-  return (scene: T.Scene, camera: T.PerspectiveCamera, print?: T.WebGLRenderTarget) => {
+  // Reuse the blurred reflection buffer when stationary and throttle updates
+  // during smooth motion so Three.js doesn't re-init materials 60 times/sec.
+  let lastStatic = "";
+  let lastPose = "";
+  let lastClock = -Infinity;
+  let stale = true;
+  return (
+    scene: T.Scene,
+    camera: T.PerspectiveCamera,
+    print?: T.WebGLRenderTarget,
+    clock = 0,
+    staticKey = "",
+    poseKey = "",
+    idleDynamic = true
+  ) => {
     if (print) viewport.set(print.width, print.height);
     else renderer.getDrawingBufferSize(viewport);
     active.value =
       (!!print || renderer.getPixelRatio() >= 1) && Math.abs(camera.position.x) <= 3.1;
-    if (!active.value) return;
+    if (!active.value) {
+      stale = true;
+      return;
+    }
     const scale = Math.min(0.36, 480 / viewport.x);
-    reflection.setSize(
-      Math.round(viewport.x * scale),
-      Math.round(viewport.y * scale)
-    );
+    const rw = Math.max(1, Math.round(viewport.x * scale));
+    const rh = Math.max(1, Math.round(viewport.y * scale));
+    const resized = reflection.width !== rw || reflection.height !== rh;
+    const mustDraw = !!print || stale || resized || staticKey !== lastStatic;
+    const moving = poseKey !== lastPose;
+    const elapsed = clock - lastClock;
+    if (
+      !mustDraw &&
+      !(moving && (elapsed >= 0.032 || elapsed < 0)) &&
+      !(!moving && idleDynamic && (elapsed >= 0.16 || elapsed < 0))
+    ) {
+      if (moving) stale = true;
+      return;
+    }
+    if (resized) reflection.setSize(rw, rh);
     mirror.projectionMatrix.copy(camera.projectionMatrix);
     mirror.position.copy(camera.position);
     mirror.position.y *= -1;
@@ -64,5 +92,13 @@ export function polish(floor: T.Mesh, renderer: T.WebGLRenderer) {
     renderer.render(scene, mirror);
     renderer.setRenderTarget(null);
     floor.visible = true;
+    if (!print) {
+      lastStatic = staticKey;
+      lastPose = poseKey;
+      lastClock = clock;
+      stale = false;
+    } else {
+      stale = true;
+    }
   };
 }
