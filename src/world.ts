@@ -1983,6 +1983,7 @@ export function draw(print?: T.WebGLRenderTarget, clock = 0, reduced = false) {
   const staticKey = language + ":" + settledMask + ":" + Number(reduced);
   const poseKey =
     Math.round(cam.position.x * 200) + "," +
+    Math.round(cam.position.y * 200) + "," +
     Math.round(cam.position.z * 200) + "," +
     Math.round(cam.rotation.x * 200) + "," +
     Math.round(cam.rotation.y * 200) + "," +

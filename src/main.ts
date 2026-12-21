@@ -1522,6 +1522,8 @@ function frame(now: number) {
     closing.has(1)
   );
   if (frozen && !dirty) {
+    toolFrame(s, false, false, save);
+    if (captionTime > 0 && (captionTime -= dt) <= 0) $("#cc").textContent = "";
     requestAnimationFrame(frame);
     return;
   }
