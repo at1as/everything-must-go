@@ -101,9 +101,16 @@ export function savePostcard(s: State, clock: number, reduced: boolean) {
   text(say("I BROUGHT BACK", "J’AI FAIT REVENIR"), 359, 1068, 655, "bold 30px monospace", red);
   text(shopName(i), 357, 1130, 670, "bold italic 61px Georgia", ink);
   text(say("“", "« ") + greeting(i) + say("”", " »"), 359, 1184, 675, "italic 36px Georgia", ink);
+  // Print the public game address only on hosted builds. Never copy the
+  // player's current URL, local file path or query string into a shared PNG.
+  const linkUrl = document.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.href;
+  const canonical = linkUrl ? new URL(linkUrl) : null;
+  const address = location.protocol !== "file:" && canonical?.protocol === "https:"
+    ? canonical.host + canonical.pathname.replace(/\/$/, "") : "";
   rect(0,1250,1080,100,ink);
   text(say("Which one would you bring back?", "Quelle boutique ferais-tu revenir ?"),
-    540,1318,902,"bold italic 52px Georgia",paper,"center");
+    540, address ? 1297 : 1318, 902, address ? "bold italic 46px Georgia" : "bold italic 52px Georgia", paper, "center");
+  if (address) text(address, 540, 1334, 900, "bold 26px monospace", gold, "center");
   for (const x of [49, 1031]) {
     c.beginPath();
     for (const y of [1275,1288,1301]) {

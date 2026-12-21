@@ -39,7 +39,26 @@ try {
   console.log(stats);
   assert(stats.peak > 0 && stats.peak < 1);
   await p.keyboard.up("w");
+  // A hidden tab can stop drawing frames while Web Audio keeps playing.
+  const visibility = async hidden => {
+    await p.evaluate(value => {
+      Object.defineProperty(document, "hidden", { value, configurable: true });
+      document.dispatchEvent(new Event("visibilitychange"));
+    }, hidden);
+    await p.waitForFunction(expected => meter.context.state === expected,
+      hidden ? "suspended" : "running", { timeout: 3000 });
+  };
+  await visibility(true);
+  await visibility(false);
   await p.keyboard.press("Escape");
+  await p.locator("[data-id=new]").click();
+  await p.waitForTimeout(400);
+  assert(await p.evaluate(() => {
+    const wave = new Float32Array(meter.fftSize);
+    meter.getFloatTimeDomainData(wave);
+    return wave.every(sample => Math.abs(sample) < 0.0001);
+  }), "new game confirmation should stay quiet");
+  await p.locator("[data-id=back]").click();
   await p.locator("[data-id=mute]").click();
   await p.locator("[data-id=close]").click();
   await p.waitForTimeout(500);

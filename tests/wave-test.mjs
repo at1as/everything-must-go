@@ -91,6 +91,9 @@ try {
   assert(await p.locator("aside").isHidden());
   await p.locator("#walk.first [data-id=next]").waitFor({ state: "visible" });
   await tap("next");
+  await tap("info");
+  assert(await p.locator("aside.about").isVisible());
+  await tap("close");
   await tick(3800);
   assert(await p.locator("#controls [data-id=enter]").isVisible());
 
@@ -157,6 +160,11 @@ try {
   assert.deepEqual((await state()).beforeWave.apps,[5]);
   assert.equal(await p.locator("#pocket i.arriving").count(),15);
   assert.equal(await p.locator("#pocket [data-slot='5'] .arriving").count(),0);
+  await tap("info");
+  assert(await p.locator("aside.about").isVisible());
+  await tick(1500);
+  await tap("close");
+  assert.equal(await p.locator("#pocket i.arriving").count(),15);
   await tap("pause");
   await tap("captions");
   await tick(1400);
@@ -170,7 +178,11 @@ try {
     list.map(el => +el.parentElement.dataset.slot));
   assert(pending.length>0 && pending.length<15);
   assert.deepEqual(pending, order.slice(15-pending.length,-1));
-  await tick(8100);
+  // Stop on the full phone, before the quiet view of the empty corridor.
+  // Each tap also advances the clock, so watch the tiles for the final beat.
+  await tick(7400);
+  for (let j = 0; j < 16 && await p.locator("#pocket i.arriving").count(); j++)
+    await tick();
   assert.equal(await p.locator("#pocket i.arriving").count(),0);
   assert(await p.locator("#pocket").isVisible());
   await shot("touch-full-phone");
@@ -186,6 +198,8 @@ try {
   await tap("remove15");
   await tick(6550);
   assert.equal((await state()).returned,15);
+  assert.equal(await p.locator("#controls .main").innerText(), "Entrer");
+  assert.equal(await p.locator("#hint [data-id=openAll]").innerText(), "Tout rouvrir");
   await inBounds();
   await shot("touch-ines-fr");
   await postcard("carte-mode-velours", /Mode Velours.*fr\.png/);
@@ -278,6 +292,15 @@ try {
   assert(await p.locator("aside.last").isHidden());
   assert.deepEqual((await state()).apps,[]);
   assert.equal((await state()).beforeWave,null);
+  await key("i"); await tick(1500);
+  await tap("remove5"); await tick(450);
+  assert.equal(await p.locator("#controls .main").innerText(), "Go inside");
+  assert.equal(await p.locator("#hint [data-id=openAll]").innerText(), "Open all shops");
+  await tap("openAll"); await tick(650);
+  assert.deepEqual((await state()).apps, []);
+  assert.equal((await state()).returned, -1);
+  assert.equal((await state()).coat, 1);
+  assert(await p.locator("#walk.overview").isVisible());
   await key("n"); await key("e"); await tick(400);
   assert.deepEqual((await state()).apps,[5]);
   await key("o"); await tick(450);

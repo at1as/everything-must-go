@@ -855,7 +855,7 @@ function act(a: string): void {
     reset();
     return;
   }
-  if (folding() && !mode && a !== "pause") return;
+  if (folding() && !mode && a !== "pause" && a !== "info") return;
   if (a.startsWith("remove")) {
     if (!s.apps.includes(j)) return;
     if (story) {
@@ -1475,7 +1475,7 @@ function frame(now: number) {
     mode === "station" ? track : s.playing ? s.song : -1,
     s.adult ? s.favourite : 0,
     places.map((p) => p.progress > 0.15),
-    opt.mute || mode === "pause" || mode === "end",
+    opt.mute || mode === "pause" || mode === "new" || mode === "end",
     closing.has(1)
   );
   // A brief reverse angle leaves the story player's walking position intact.

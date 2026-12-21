@@ -12,13 +12,23 @@ const channels: {
   filter: BiquadFilterNode;
   audible: boolean;
 }[] = [];
+// Stop the looped room tone and scheduled chimes while the game is hidden.
+// Suspending also holds the audio clock at the current point in the music.
+document.addEventListener("visibilitychange", () => {
+  if (!ac) return;
+  if (document.hidden) void ac.suspend();
+  else void ac.resume();
+});
+
 export function start() {
+  if (document.hidden) return;
   if (ac) {
     if (ac.state === "suspended") void ac.resume();
     return;
   }
   ac = new AudioContext();
   out = ac.createGain();
+  out.gain.value = 0; // The first sound frame applies the saved mute setting.
   out.connect(ac.destination);
   noise = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
   const a = noise.getChannelData(0);

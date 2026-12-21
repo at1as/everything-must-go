@@ -1792,7 +1792,12 @@ button { touch-action: manipulation; }
 }
 #walk #hint button:hover { background: #304152; }
 #walk #hint button[data-id=postcard] { color: #ffcf8a; }
-.greeting { font-size: clamp(16px,1.47vw,24px); margin-right: 9px; }
+.greeting {
+  display: block;
+  margin: 0 auto 7px;
+  font-size: clamp(16px,1.47vw,24px);
+}
+#walk #hint [data-id=openAll] { color: #acf4de; border-color: #98e1cc99; }
 .greeting strong { color: #ffd693; white-space: nowrap; }
 #controls button[data-id=undoWave] { font-size: 14px; }
 #controls button.main[data-id=wave] { background: #ffbf76; }
@@ -1886,11 +1891,11 @@ body:has(#walk.folding) #cc { top: auto; bottom: max(84px, 13vh); }
   #hint { width: 95vw; font-size: 14px; }
   .first #hint { font-size: clamp(19px,5.5vw,23px); margin-bottom: 14px; }
   .first #hint strong { display: block; }
-  .greeting { display: block; margin: 0 auto 7px; }
+  #walk.returned #controls [data-id=toggle] { flex: 1.65; }
+  #walk.returned #controls [data-id=enter] { flex: 1.15; }
   #walk #hint button { padding: 7px 8px; font-size: 13px; min-height: 40px; margin: 0 2px; }
   #hint:has(button):not(:has(.greeting)) { display: flex; justify-content: center; }
   #walk:not(.indoors) #hand { bottom: max(170px,21vh); width: min(94vw,450px); }
-  #walk:where(.returned):not(.indoors) #hand { bottom: max(196px,24vh); }
   #pocket { padding: 4px; gap: 3px; }
   #pocket .slots { flex: 1; gap: 0; }
   #pocket .slots button { min-height: 36px; }
@@ -2094,7 +2099,6 @@ aside.last > button[data-id=openAll]:hover { background: #98e1cc29; }
   aside.last > button { margin-top: 8px; }
   aside.phone .slots button { min-height: 40px; padding-block: 2px; }
   aside.phone .slots { gap: 2px 5px; }
-  #walk:where(.returned):not(.indoors) #hand { bottom: 177px; }
 }
 @media (max-width: 359px) {
   aside.last > button, aside.last > button small { font-size: 11px; }
@@ -2102,6 +2106,23 @@ aside.last > button[data-id=openAll]:hover { background: #98e1cc29; }
 }
 @media (pointer: coarse) {
   #walk kbd { display: none; }
+}
+/* Stack the horizontal phone above the greeting. Let longer translations
+   set the height instead of guessing where the second line will end. */
+@media (max-aspect-ratio: 4/3) and (min-height: 501px),
+       (max-width: 760px) and (min-height: 501px), (max-width: 499px) {
+  #walk.returned:not([hidden], .moving, .changing) {
+    display: flex;
+    flex-direction: column-reverse;
+    align-items: center;
+    gap: clamp(10px, 2vh, 20px);
+    padding-bottom: max(14px, 2vh);
+  }
+  #walk.returned:not(.moving, .changing) :is(#hand, #dock) {
+    position: relative;
+    inset: auto;
+    transform: none;
+  }
 }
 /* Keep the phone below the language controls when turned sideways. */
 @media (min-width: 761px) and (max-height: 580px) {
@@ -2144,10 +2165,10 @@ aside.last > button[data-id=openAll]:hover { background: #98e1cc29; }
   #dock { width: calc(100% - 128px); left: calc(50% - 50px); bottom: 9px; }
   #hint, #walk.overview #hint, #walk.overview.first #hint { width: 100%; margin: 0 auto 5px; font-size: 13px; }
   #walk.overview.first #hint { font-size: 16px; }
-  .first #hint strong, .greeting { display: inline; }
+  .first #hint strong { display: inline; }
   #controls button, #controls button.main { min-height: 40px; font-size: 13px; padding: 2px 5px; }
   #walk #hint button { padding: 4px 7px; min-height: 30px; }
-  .greeting { font-size: 14px; }
+  .greeting { font-size: 14px; margin-bottom: 4px; }
 }
 
 /* Pause stays compact on touch screens. The keyboard guide opens in place. */

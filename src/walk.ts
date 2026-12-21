@@ -13,7 +13,8 @@ const hud = el("walk"),
   flyer = el("flyer");
 const button = (id: string, label: string, cl = "") =>
   '<button data-id="' + id + '" class="' + cl + '">' + label + "</button>";
-export const openLabel = () => say("Open all shops", "Tout rouvrir") +
+const openAll = () => say("Open all shops", "Tout rouvrir");
+export const openLabel = () => openAll() +
   "<small>" + say("Uninstall all apps", "Désinstaller les applis") + "</small>";
 export const undoLabel = () => say("Undo closures", "Annuler les fermetures");
 const cardLabel = () => say("Save postcard", "Enregistrer la carte");
@@ -444,7 +445,7 @@ export function drawWalk(
     status.classList.remove("address");
     status.textContent = say("18:42", "18 h 42");
   }
-  renderFlight(mode === "pause" || mode === "new" ? 0 : dt);
+  renderFlight(mode === "pause" || mode === "new" || mode === "info" ? 0 : dt);
   if (folding() && !hud.hidden) drawWave(pocket, reduced);
   if (hud.hidden || shot) {
     hud.classList.remove("moving");
@@ -496,7 +497,7 @@ export function drawWalk(
     : only
       ? '<span class="greeting">' + say("“", "« ") + greeting(id) + say("”", " »") +
           ' <strong>— ' + names(id) + '</strong></span>' +
-          button("postcard", "↓　" + cardLabel())
+          button("postcard", "↓　" + cardLabel()) + button("openAll", openAll())
     : first && room < 0
       ? say(
           "Every app you install <strong>closes a shop.</strong>",
@@ -605,7 +606,7 @@ export function drawWalk(
               ? say("Uninstall ", "Désinstaller ")
               : say("Install ", "Installer ")) +
             appName(id),
-          closed ? "main reopen" : "main"
+          closed ? "main reopen" : only ? "" : "main"
         );
     controls.innerHTML =
       previousButton +
@@ -613,7 +614,7 @@ export function drawWalk(
         ? ""
         : closed
           ? button("app" + id, say("Open ", "Ouvrir ") + appName(id))
-          : button("enter", say("Go inside", "Entrer"))) +
+          : button("enter", say("Go inside", "Entrer"), only ? "main" : "")) +
       primary +
       tourEnd;
   }
@@ -633,6 +634,7 @@ export function listenWalk(act: (a: string) => void) {
   };
   hud.onclick = el("top").onclick = (e) => {
     const btn = (e.target as HTMLElement).closest("button");
-    if (btn?.dataset.id && (!walking() || btn.dataset.id === "pause")) act(btn.dataset.id);
+    const action = btn?.dataset.id;
+    if (action && (!walking() || action === "pause" || action === "info")) act(action);
   };
 }

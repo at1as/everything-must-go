@@ -89,6 +89,6 @@ Everything happens in the game. Messages, orders, tickets, media and photographs
 | --- | --- |
 | ![Félix waves from the doorway as the cinema lights come back on.](images/return.jpg) | ![Inès revient devant la boutique rallumée.](images/ines.jpg) |
 
-Choose **Save postcard** at the reopened shop. The game draws a fresh image of the shop and its regular, with the hall before and after the closures. The PNG downloads to your device. You decide whether to share it.
+At the reopened shop, choose **Go inside** to visit or **Open all shops** to bring everyone back. Before reopening the rest, choose **Save postcard** to keep a picture of the shop, its regular and the mall before and after the closures. The hosted game prints its web address on the card. The PNG downloads to your device. You decide whether to share it.
 
-Choisis **Enregistrer la carte** devant la boutique rouverte. Tu obtiens une image de la boutique et de son habitué, avec les Galeries avant et après les fermetures. Le fichier PNG reste sur ton appareil. À toi de décider si tu veux le partager.
+Devant la boutique rouverte, choisis **Entrer** pour la visiter ou **Tout rouvrir** pour faire revenir tout le monde. Avant de rouvrir les autres, choisis **Enregistrer la carte** pour garder un souvenir de la boutique, de son habitué et des Galeries avant et après les fermetures. La version en ligne ajoute l’adresse du jeu sur la carte. Le fichier PNG reste sur ton appareil. À toi de décider si tu veux le partager.
