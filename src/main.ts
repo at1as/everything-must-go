@@ -660,9 +660,11 @@ function show(m: string) {
         "Explore the shops. Install an app and a shop closes. The people inside disappear. Uninstall it to bring them back.",
         "Explore les boutiques. Installe une appli et une boutique ferme. Les gens qui s’y trouvaient disparaissent. Désinstalle-la pour les faire revenir."
       ) + '</p><div class="aboutFoot">' + close +
-      '<a href="https://www.jasonwillems.com/sites" target="_blank" rel="noopener">' +
-      say("More projects by Jason Willems ↗", "Autres projets de Jason Willems ↗") +
-      "</a></div>";
+      '<span class="aboutLinks"><a href="https://www.jasonwillems.com/sites" target="_blank" rel="noopener">' +
+      say("More by Jason Willems ↗", "Par Jason Willems ↗") +
+      '</a><a href="https://github.com/at1as/everything-must-go" target="_blank" rel="noopener" title="' +
+      say("Source on GitHub", "Code source sur GitHub") +
+      '">GitHub ↗</a></span></div>';
   }
   if (m === "pause") {
     ui.className = "pause";

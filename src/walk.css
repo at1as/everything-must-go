@@ -2030,6 +2030,12 @@ aside.about {
   flex-wrap: wrap;
   margin-top: 16px;
 }
+.about .aboutLinks {
+  display: flex;
+  align-items: center;
+  gap: 6px 14px;
+  flex-wrap: wrap;
+}
 .about a {
   color: #74303c;
   font: 600 14px/1.3 system-ui;
