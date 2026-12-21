@@ -70,6 +70,7 @@ import {
   notice,
   storefront, facadeAt, regularAt, directoryAt,
   held,
+  frameTape,
   select,
   animate,
   places,
@@ -184,6 +185,12 @@ function size() {
   cam.updateProjectionMatrix();
   renderer.setPixelRatio(opt.low ? 0.72 : Math.min(devicePixelRatio, 1.4));
   renderer.setSize(width, height);
+  if (mode === "inspect") fitTape();
+}
+function fitTape() {
+  const { clientWidth: width, clientHeight: height } = canvas;
+  const top = width < height ? $("#language").getBoundingClientRect().bottom : 0;
+  frameTape(width, height, top, ui.getBoundingClientRect().top);
 }
 onresize = size;
 size();
@@ -330,6 +337,10 @@ function show(m: string) {
           : s.rental >= 0
             ? say("Rental paid", "Location payée")
             : say("Available · $3.49", "Disponible · 3,49 $");
+    const tapeButton = (id: string, name: string, arrow: string) =>
+      story ? "" : `<button data-id="${id}" aria-label="${name}" title="${name}">${arrow}</button>`;
+    const previous = tapeButton("prevFilm", say("Previous tape", "Cassette précédente"), "←");
+    const next = tapeButton("nextFilm", say("Next tape", "Cassette suivante"), "→");
     h =
       (m === "read"
         ? "<strong>" +
@@ -340,17 +351,12 @@ function show(m: string) {
           f.copy +
           "<p><i>" +
           f.note +
-          "</i></p>"
-        : "<b>" + avail + "</b><br>") +
-      (!story ? btn("prevFilm", "←") : "") +
-      btn(
-        "flip",
-        m === "read" ? say("Case", "Boîtier") : say("Flip · F", "Retourner · F")
-      ) +
-      (!story ? btn("nextFilm", "→") : "") +
-      (m === "read"
-        ? ""
-        : btn("read", say("Large type · R", "Gros caractères · R"))) +
+          "</i></p>" + previous + btn("flip", say("Case", "Boîtier")) + next
+        : '<header>' + previous + '<div aria-live="polite"><strong>' + f.title +
+          '</strong><small>' + (story ? "" : (item + 1) + " / " + films.length + "　·　") +
+          avail + "</small></div>" + next + '</header><div class="tapeActions">' +
+          btn("flip", say("Flip", "Retourner") + " <kbd>F</kbd>") +
+          btn("read", say("Large type", "Gros caractères") + " <kbd>R</kbd>")) +
       btn(
         "take",
         item === 1
@@ -359,10 +365,10 @@ function show(m: string) {
             ? say("Put back", "Replacer")
             : s.carry >= 0
               ? say("Swap tape", "Échanger")
-              : say("Carry · E", "Prendre · E"),
+              : say("Carry", "Prendre") + (m === "read" ? " · E" : " <kbd>E</kbd>"),
         item === 1 || (!s.adult && s.rental >= 0)
       ) +
-      close;
+      close + (m === "inspect" ? "</div>" : "");
   }
   if (m === "pay")
     h =
@@ -772,6 +778,7 @@ function show(m: string) {
       (s.beforeWave?.apps.length ? btn("undoWave", "↶ " + undoLabel()) : "");
   }
   ui.innerHTML = h;
+  if (m === "inspect") fitTape();
   if (m === "neighbour") browse(s, app, s.apps.includes(app));
   if (m === "tool") {
     openTool(s, app, s.apps.includes(app));
@@ -1146,7 +1153,12 @@ function act(a: string): void {
 listenWalk(act);
 ui.onclick = (e) => {
   const b = (e.target as HTMLElement).closest("button");
-  if (b) act(b.dataset.id!);
+  if (!b) return;
+  const id = b.dataset.id!;
+  act(id);
+  // Some actions rebuild the panel, dropping keyboard focus between presses.
+  if (e.detail === 0 && !b.isConnected)
+    ui.querySelector<HTMLButtonElement>('[data-id="' + id + '"]:enabled')?.focus();
 };
 ui.oninput = (e) => {
   if ((e.target as HTMLInputElement).type !== "range") return;
@@ -1166,17 +1178,23 @@ function gesture() {
   started = true;
 }
 onkeydown = (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
   gesture();
   const k = e.key.toLowerCase();
   if (k.startsWith("arrow") && e.target instanceof HTMLInputElement) return;
-  if (
-    (k === "tab" &&
-      !["snow", "end", "pause", "pay", "station", "leave", "new"].includes(
-        mode
-      )) ||
-    k.startsWith("arrow")
-  )
-    e.preventDefault();
+  if (k === "tab" || k.startsWith("arrow")) e.preventDefault();
+  // Tab raises or lowers the phone and Jo’s note. In shop panels it moves
+  // between controls, including those without a dedicated game shortcut.
+  const phone = ui.classList.contains("phone");
+  if (k === "tab" && mode && !phone && !["note", "lower", "last"].includes(mode)) {
+    const controls = Array.from(ui.querySelectorAll<HTMLElement>(
+      "button:enabled, input:enabled, summary"
+    )).filter(el => el.getClientRects().length);
+    const i = controls.indexOf(document.activeElement as HTMLElement);
+    const n = controls.length;
+    if (n) controls[e.shiftKey ? (i <= 0 ? n - 1 : i - 1) : (i + 1) % n].focus();
+    return;
+  }
   if (!e.repeat && k === "l" && !(e.target instanceof HTMLInputElement)) {
     updateLanguage(language === "fr" ? "en" : "fr");
     return;
@@ -1184,18 +1202,19 @@ onkeydown = (e) => {
   if (e.repeat || (!story && walking() && !mode && k !== "escape")) return;
   if (!mode && e.shiftKey) keys.add("shift");
   if (folding() && !mode && k !== "escape") return;
-  if (!story && (!mode || mode === "last") && !e.metaKey && !e.ctrlKey && !e.altKey) {
+  if (!story && (!mode || mode === "last")) {
     if (k === "u" && s.beforeWave) return act("undoWave");
     if (k === "o" && s.apps.length) return act("openAll");
     if (k === "i" && s.apps.length < shops.length) return act("wave");
   }
-  if (["last","home","manage","print"].includes(mode) && k.startsWith("arrow")) {
+  if ((phone || ["last", "note", "print"].includes(mode)) && k.startsWith("arrow")) {
     const choices = Array.from(
       ui.querySelectorAll<HTMLButtonElement>("button:enabled")
     );
     const index = choices.indexOf(document.activeElement as HTMLButtonElement);
-    const offset =
-      k === "arrowup" ? -2 : k === "arrowdown" ? 2 : k === "arrowleft" ? -1 : 1;
+    if (!choices.length) return;
+    const stride = ["home", "manage", "last"].includes(mode) ? 2 : 1;
+    const offset = k === "arrowup" ? -stride : k === "arrowdown" ? stride : k === "arrowleft" ? -1 : 1;
     choices[
       index < 0 ? 0 : (index + offset + choices.length) % choices.length
     ].focus();
@@ -1205,11 +1224,9 @@ onkeydown = (e) => {
   if (mode === "last" && k === "tab") return show("home");
   if (!mode && !story) {
     const room = insideShop();
-    if (!e.metaKey && !e.ctrlKey && !e.altKey) {
-      if (k === "h") return act("hall");
-      if (k === "k" && $("#hint [data-id=postcard]")) return act("postcard");
-    }
-    if (k === "p" && !e.metaKey && !e.ctrlKey && !closing.size && destination(yaw) >= 0)
+    if (k === "h") return act("hall");
+    if (k === "k" && $("#hint [data-id=postcard]")) return act("postcard");
+    if (k === "p" && !closing.size && destination(yaw) >= 0)
       return act("print" + destination(yaw));
     if (k === "n") return act("next");
     if (k === "b") return act(room >= 0 ? "stepout" : "enter");
@@ -1228,7 +1245,7 @@ onkeydown = (e) => {
   if (k === "tab" && mode !== "end") {
     if (["lower", "reveal"].includes(mode))
       return show(mode === "lower" ? "reveal" : "lower");
-    if (!mode || mode === "note" || ui.classList.contains("phone"))
+    if (!mode || mode === "note" || phone)
       show(mode ? "" : s.adult ? "home" : "note");
     return;
   }
@@ -1238,6 +1255,7 @@ onkeydown = (e) => {
     if (mode === "reveal") return show("lower");
     return mode ? act("back") : show("pause");
   }
+  if (k === " " && e.target instanceof HTMLButtonElement) return;
   if (mode === "tool" && (k === " " || k === "e")) {
     e.preventDefault();
     ui.querySelector<HTMLButtonElement>(
@@ -1263,16 +1281,20 @@ onkeydown = (e) => {
 };
 onkeyup = (e) => keys.delete(e.key.toLowerCase());
 let outsidePress: PointerEvent | undefined;
+let pointerX = 0, pointerY = 0;
 onblur = () => {
   outsidePress = undefined;
   keys.clear();
   look = drag = false;
 };
 onpointerdown = (e) => {
+  if (!e.isPrimary) return;
   gesture();
   outsidePress = undefined;
-  if (e.target !== canvas || !e.isPrimary || e.button !== 0) return;
+  if (e.target !== canvas || e.button !== 0) return;
   pointer = undefined;
+  pointerX = e.clientX;
+  pointerY = e.clientY;
   if (mode && !["snow", "end", "transition", "lower"].includes(mode))
     outsidePress = e;
   if (!mode && !story && (walking() || closing.size || folding())) return;
@@ -1288,6 +1310,7 @@ onpointerdown = (e) => {
   }
 };
 onpointerup = (e) => {
+  if (!e.isPrimary) return;
   const down = outsidePress;
   outsidePress = undefined;
   if (down && mode && e.target === canvas && down.pointerId === e.pointerId &&
@@ -1310,6 +1333,12 @@ let watching = -1,
   noticedAt = 0;
 onpointercancel = () => { outsidePress = undefined; look = drag = false; };
 onpointermove = (e) => {
+  if (!e.isPrimary) return;
+  // Touch browsers can report zero movementX/Y throughout a swipe.
+  const dx = e.pointerType === "touch" ? e.clientX - pointerX : e.movementX;
+  const dy = e.pointerType === "touch" ? e.clientY - pointerY : e.movementY;
+  pointerX = e.clientX;
+  pointerY = e.clientY;
   pointer =
     e.pointerType !== "touch" && e.target === canvas && !look && e.clientY >= 8
       ? {
@@ -1320,15 +1349,15 @@ onpointermove = (e) => {
   if (outsidePress && Math.hypot(e.clientX - outsidePress.clientX, e.clientY - outsidePress.clientY) >= 5)
     outsidePress = undefined;
   if (drag) {
-    angle += e.movementX * 0.015;
+    angle += dx * 0.015;
     return;
   }
   if (!mode && (document.pointerLockElement || look)) {
-    wait += Math.abs(e.movementX) + Math.abs(e.movementY);
+    wait += Math.abs(dx) + Math.abs(dy);
     if (e.pointerType === "touch" && wait < 5) return;
     if (!story) freeLook();
-    yaw -= e.movementX * 0.002 * opt.sensitivity;
-    pitch -= e.movementY * 0.002 * opt.sensitivity;
+    yaw -= dx * 0.002 * opt.sensitivity;
+    pitch -= dy * 0.002 * opt.sensitivity;
   }
 };
 window.addEventListener("pagehide", () => {
@@ -1432,7 +1461,8 @@ function frame(now: number) {
   cam.updateMatrixWorld();
   held.visible = mode === "inspect";
   rotation += (angle - rotation) * (opt.reduced ? 1 : 1 - Math.exp(-16 * dt));
-  held.position.set(0, 0.013, -0.32);
+  // As the spine turns toward the camera, leave room for the near corners.
+  held.position.set(0, 0, -0.32 - 0.085 * Math.abs(Math.sin(rotation)));
   held.rotation.set(-0.025, rotation, 0);
   if (mode === "station" && !s.adult) {
     s.plays[track] += dt;

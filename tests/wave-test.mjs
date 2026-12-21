@@ -100,6 +100,8 @@ try {
   for (const [x, title] of [[35, "Last Bus to Laval"], [351, "Little Avalanche"]]) {
     await p.touchscreen.tap(x,395);
     await tick();
+    await inBounds();
+    assert.equal(await p.locator("aside.inspect strong").innerText(), title);
     await tap("read");
     assert.equal(await p.locator("aside strong").innerText(), title);
     await tap("close");
@@ -108,6 +110,11 @@ try {
   await tick(1600);
   // Drag across the sign without activating it. Return to the same
   // opening outside Pine Video for an actual tap on its lettering.
+  // Some touch devices only report changes in absolute coordinates.
+  await p.evaluate(() => {
+    for (const name of ["movementX", "movementY"])
+      Object.defineProperty(PointerEvent.prototype, name, { value: 0, configurable: true });
+  });
   const touch = await p.context().newCDPSession(p);
   for (let j=0; j<8; j++) {
     await touch.send("Input.dispatchTouchEvent", {

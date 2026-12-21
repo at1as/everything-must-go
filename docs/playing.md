@@ -8,7 +8,7 @@ Start at the entrance to Pine Mall. **Close all shops** installs the remaining a
 
 À l’entrée des Galeries du Pin, **Tout fermer** installe les applis qui te manquent. **Tout rouvrir** les désinstalle toutes, même celles que tu avais installées une à une. Tu gardes tes choix de film et de manteau. **Annuler les fermetures** te permet de retrouver les boutiques qui étaient ouvertes avant.
 
-Choose **Explore** to walk to Pine Video. Click the **Pine Video sign** or **Install Video**. Watch Rémi and Mina, then follow the play symbol into your phone. Click the enamel notice to open Video, or click the dark sign to bring the shop back. The **Uninstall** button does the same thing. **Next shop** takes you across the hall.
+Choose **Explore** to walk to Pine Video. Click the **Pine Video sign** or **Install Video**. Watch Rémi and Mina, then follow the play symbol into your phone. Click the enamel notice to open Video, or click the dark sign to bring the shop back. The **Uninstall** button does the same thing. **Next shop** takes you across the hall. **Previous shop** takes you back. On small screens, use the separate left arrow beside **Go inside**.
 
 **View mall** pulls back to the entrance. Look down the aisle, then try it again with a few shops closed. Click a shop name on the standing directory or a storefront to walk there. At the shop, click the window or **Go inside** to look around. Try a case, sleeve or counter. Inside Pine Video, click Rémi or Mina to see their pick. **Step outside** takes you back to the sign.
 
@@ -51,9 +51,9 @@ Quand tu actualises la page, tu gardes tes choix et tu reprends la visite devant
 | B | Enter an open shop or step outside |
 | WASD / Shift + WASD | Walk / run |
 | Mouse drag or arrow keys | Look around |
-| Tab | Open or lower the phone or the 1998 note |
+| Tab | Open or lower the phone or the 1998 note. In shop panels, move between controls. Shift + Tab goes back. |
 | F / R / C | Flip a case, read the large print or revisit a carried tape |
-| Arrow keys, then Enter | Choose on the phone, on a print or at the last shutter |
+| Arrow keys, then Enter | Choose on the phone, on Jo’s note, on a print or at the last shutter |
 | Esc | Back or pause |
 
 Click **ⓘ** for the story behind the mall. Click outside an open panel to dismiss it. Use the menu in the top right for **Friday Night, 1998**, the original story with Jo. You have $15, a movie to rent and a bus to catch. The game sets aside $3.49 for the rental. It has a separate save. Settings include mute, captions, reduced motion, quality and sensitivity.

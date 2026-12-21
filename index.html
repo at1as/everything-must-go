@@ -85,9 +85,10 @@
       background: #ffce83;
       cursor: pointer;
     }
-    button:hover,
-    button:focus-visible {
+    button:where(:hover) {
       background: white;
+    }
+    button:focus-visible {
       outline: 2px solid coral;
     }
     button:disabled {
@@ -156,14 +157,6 @@
       transform: rotate(3deg);
       box-shadow: 0 6px 12px #0005;
       white-space: pre-wrap;
-    }
-    aside.inspect {
-      background: none;
-      box-shadow: none;
-      width: 95%;
-      bottom: 0;
-      padding: 9px;
-      text-shadow: 0 1px 4px black;
     }
     b {
       background: #142024dc;

@@ -180,6 +180,9 @@ try {
   await p.clock.pauseAt(new Date("2026-12-18T18:42:08Z"));
   await tick();
   await text(/PINE MALL/, ".mast span");
+  for (const shortcut of ["Control+l", "Meta+n", "Alt+b"]) await key(shortcut);
+  assert.equal(await p.locator("html").getAttribute("lang"), "en-CA");
+  assert(await p.locator("#walk.first").isVisible(), "browser shortcuts must leave the game alone");
   await key("n");
   await tick(3800);
   await text(/Install Video/, "#controls");
@@ -246,6 +249,25 @@ try {
   await click("close");
   await click("enter");
   await click("browse");
+  // Keyboard focus survives changing tapes and skips an unavailable rental.
+  const focused = async id => assert.equal(await p.locator("aside :focus").getAttribute("data-id"), id);
+  await key("Tab");
+  await focused("prevFilm");
+  await key("Tab");
+  await focused("nextFilm");
+  await key("Enter");
+  await focused("nextFilm");
+  assert(await p.locator("aside [data-id=take]").isDisabled());
+  await key("Tab");
+  await key("Tab");
+  await key("Tab");
+  await focused("close");
+  await key("Tab");
+  await focused("prevFilm");
+  await key("Enter");
+  await focused("prevFilm");
+  await key("Shift+Tab");
+  await focused("close");
   await key("r");
   await text(/Dernier bus pour Laval/);
   await text(/Une répartitrice/);

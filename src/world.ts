@@ -1899,6 +1899,13 @@ const inspection = new T.Scene(),
   handCamera = new T.PerspectiveCamera(68, 1, 0.01, 2);
 inspection.add(new T.HemisphereLight(0xfff7e9, 0xdce1ee, 2));
 export const held = group(inspection);
+// Centre the case above its controls. A tall phone needs a wider field
+// of view to keep both edges of the cover on screen.
+export function frameTape(width: number, height: number, top: number, bottom: number) {
+  const room = Math.max(1, bottom - top);
+  handCamera.fov = Math.max(59, T.MathUtils.radToDeg(2 * Math.atan(0.42 * room / width)));
+  handCamera.setViewOffset(width, room, 0, -top, width, height);
+}
 export function draw(print?: T.WebGLRenderTarget) {
   lightHall();
   // At an oblique angle the side walls hide the counters. Skip those
@@ -1921,8 +1928,6 @@ export function draw(print?: T.WebGLRenderTarget) {
     return;
   }
   if (!held.visible) return;
-  handCamera.aspect = cam.aspect;
-  handCamera.updateProjectionMatrix();
   renderer.autoClear = false;
   renderer.clearDepth();
   renderer.render(inspection, handCamera);
