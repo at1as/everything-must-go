@@ -550,7 +550,8 @@ export function drawWalk(
     return;
   }
   controls.style.setProperty("--accent", shop?.color ?? "#ffd28a");
-  const previousButton = button("previous", "←", "previous");
+  const previousShop = say("Previous shop", "Boutique précédente");
+  const previousButton = `<button data-id="previous" class="previous" aria-label="${previousShop}" title="${previousShop}">←<span> ${previousShop}</span></button>`;
   const next = button(
     "next",
     say("Next shop →", "Boutique suivante →"),
@@ -616,9 +617,6 @@ export function drawWalk(
       primary +
       tourEnd;
   }
-  controls
-    .querySelector(".previous")
-    ?.setAttribute("aria-label", say("Previous shop", "Boutique précédente"));
 }
 export function listenWalk(act: (a: string) => void) {
 
