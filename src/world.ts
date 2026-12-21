@@ -43,6 +43,7 @@ scene.background = new T.Color("#7893b1");
 const mist = new T.FogExp2("#413954", 0.027);
 const skylight = new T.HemisphereLight(0xfff3e7, 0x806b87, 1.2);
 scene.fog = mist;
+cam.layers.enable(1);
 scene.add(cam, skylight);
 const cube = new T.BoxGeometry(),
   plane = new T.PlaneGeometry(),
@@ -183,6 +184,8 @@ function pool(
 ) {
   const m = box(p, x, y, z, w, d, 0, glow);
   m.rotation.x = -Math.PI / 2;
+  // Floor pools face straight up (+Y) and are backface-culled from below.
+  m.layers.set(1);
   m.material = new T.MeshBasicMaterial({
     map: glow,
     color,
@@ -265,19 +268,35 @@ box(scene, 0, 3.04, 6.89, 3.06, 0.45, 0.1, brass);
 const logo = box(scene, 0, 3.04, 6.95, 3.02, 0.397, 0, logotype);
 for (const x of [-1.33, 1.33])
   box(scene, x, 3.97, 6.89, 0.025, 1.46, 0.025, brass);
-const strips = new Map<number, T.MeshBasicMaterial[]>();
+const ivoryColor = new T.Color(ivory);
+const ivoryGlow = new T.MeshBasicMaterial({ color: ivory });
+const stripColor = new T.Color();
+const stripSlots: { x: number; z: number; shop: number }[] = [];
 for (let j = metro; j <= 7; j += 2) {
   box(scene, 0, 4.66, j, 7, 0.28, 0.16, "#635046");
   for (let x = -2; x <= 2; x++) box(scene, x, 4.81, j, 0.04, 0.08, 2, dark);
   for (const x of [-2.55, 2.55]) {
     box(scene, x, 4.42, j, 0.72, 0.19, 1.98, wood);
-    const strip = box(scene, x, 4.31, j, 0.15, 0.04, 1.85, label(" ", ivory, ivory));
     const address = shops.find(s => s.side * x > 0 && j - s.z > -3 && j - s.z <= 3);
-    if (address) {
-      if (!strips.has(address.i)) strips.set(address.i, []);
-      strips.get(address.i)!.push(strip.material as T.MeshBasicMaterial);
-    }
+    stripSlots.push({ x, z: j, shop: address ? address.i : -1 });
   }
+}
+const ceilingStrips = new T.InstancedMesh(cube, new T.MeshBasicMaterial(), stripSlots.length);
+const strips = new Map<number, number[]>();
+{
+  const dummy = new T.Object3D();
+  dummy.scale.set(0.15, 0.04, 1.85);
+  stripSlots.forEach(({ x, z, shop }, idx) => {
+    dummy.position.set(x, 4.31, z);
+    dummy.updateMatrix();
+    ceilingStrips.setMatrixAt(idx, dummy.matrix);
+    ceilingStrips.setColorAt(idx, ivoryColor);
+    if (shop >= 0) {
+      if (!strips.has(shop)) strips.set(shop, []);
+      strips.get(shop)!.push(idx);
+    }
+  });
+  scene.add(ceilingStrips);
 }
 // A terrazzo flight with contrasting nosings. The posts and the rails use
 // the same rise and run as the treads, including at the first and last step.
@@ -293,29 +312,38 @@ const railMetal = new T.MeshStandardMaterial({
   color: "#e6c095", metalness: 0.36, roughness: 0.28,
 });
 const tube = new T.CylinderGeometry(1, 1, 1, 14);
-function handrail(x: number, from: number, to: number, height: number, radius: number) {
-  const bar = new T.Mesh(tube, railMetal);
-  bar.position.set(x, height + rise * (from + to) / 2, tread((from + to) / 2));
-  bar.rotation.x = -Math.atan2(run, rise);
-  bar.scale.set(radius, Math.hypot(run, rise) * (to - from), radius);
-  scene.add(bar);
-}
-for (const x of [-2.58, 0, 2.58]) {
-  const top = 1.065;
-  handrail(x, 0, steps - 1, top, 0.046);
-  handrail(x, 0, steps - 1, 0.59, 0.023);
-  for (const j of [0, 3, 6, steps - 1]) {
-    const pole = new T.Mesh(tube, railMetal);
-    pole.position.set(x, j * rise + (top + .1) / 2, tread(j));
-    pole.scale.set(.035, top - .1, .035);
-    scene.add(pole);
-    box(scene, x, j * rise + .14, tread(j), .15, .05, .15, "#282f39");
-    if (j === 0 || j === steps - 1) {
-      const cap = new T.Mesh(new T.SphereGeometry(.047, 12, 8), railMetal);
-      cap.position.set(x, j * rise + top, tread(j));
-      scene.add(cap);
+const railBars = new T.InstancedMesh(tube, railMetal, 18);
+const railCaps = new T.InstancedMesh(new T.SphereGeometry(0.047, 12, 8), railMetal, 6);
+{
+  const dummy = new T.Object3D();
+  let barIdx = 0, capIdx = 0;
+  function handrail(x: number, from: number, to: number, height: number, radius: number) {
+    dummy.position.set(x, height + rise * (from + to) / 2, tread((from + to) / 2));
+    dummy.rotation.set(-Math.atan2(run, rise), 0, 0);
+    dummy.scale.set(radius, Math.hypot(run, rise) * (to - from), radius);
+    dummy.updateMatrix();
+    railBars.setMatrixAt(barIdx++, dummy.matrix);
+  }
+  for (const x of [-2.58, 0, 2.58]) {
+    const top = 1.065;
+    handrail(x, 0, steps - 1, top, 0.046);
+    handrail(x, 0, steps - 1, 0.59, 0.023);
+    for (const j of [0, 3, 6, steps - 1]) {
+      dummy.position.set(x, j * rise + (top + .1) / 2, tread(j));
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.set(.035, top - .1, .035);
+      dummy.updateMatrix();
+      railBars.setMatrixAt(barIdx++, dummy.matrix);
+      box(scene, x, j * rise + .14, tread(j), .15, .05, .15, "#282f39");
+      if (j === 0 || j === steps - 1) {
+        dummy.position.set(x, j * rise + top, tread(j));
+        dummy.scale.set(1, 1, 1);
+        dummy.updateMatrix();
+        railCaps.setMatrixAt(capIdx++, dummy.matrix);
+      }
     }
   }
+  scene.add(railBars, railCaps);
 }
 box(scene, 0, 2, metro - 3.6, 7, 6, 0.2, dark);
 // The bands in the glazed tile wrap around the stairwell.
@@ -334,7 +362,10 @@ const stationTiles = art(768, 384, (c) => {
 });
 box(scene, 0, 3.21, metro - 3.48, 5.84, 3.12, 0, stationTiles);
 for (const side of [-1, 1]) {
-  box(scene, side * 1.45, 3.96, metro - 3.28, 1.86, 0.09, 0, label(" ", ivory, ivory));
+  const stairLight = new T.Mesh(plane, ivoryGlow);
+  stairLight.position.set(side * 1.45, 3.96, metro - 3.28);
+  stairLight.scale.set(1.86, 0.09, 1);
+  scene.add(stairLight);
   box(scene, side * 1.45, 3.99, metro - 3.39, 1.97, 0.19, 0.2, brass);
 }
 box(scene, 0, 4.63, metro - 1.8, 7, 0.24, 3.65, dark);
@@ -454,6 +485,7 @@ for (let i = 0; i < 16; i++) {
   const x = 0.25 + Math.sin(i * 0.48) * 0.45 + (i % 2 ? 0.115 : -0.115),
     z = 10 - i * 0.49;
   const m = box(scene, x, 0.021, z, 0.154, 0.338, 0, boot);
+  m.layers.set(1);
   m.rotation.order = "YXZ";
   m.rotation.x = -Math.PI / 2;
   m.rotation.y = (i % 2 ? -0.15 : 0.16) - 0.4 * Math.cos(i * 0.48);
@@ -556,6 +588,33 @@ function lightHall() {
   tvGlow.intensity = places[5].progress < 0.25 ? 6 : 0;
 }
 const busArt = translatedArt(600, 400, (c) => ice(c, 356, 0, false));
+const doorwayPools = new T.InstancedMesh(
+  plane,
+  new T.MeshBasicMaterial({
+    map: glow,
+    color: "black",
+    transparent: true,
+    opacity: 0.94,
+    depthWrite: false,
+  }),
+  shops.length * 2
+);
+doorwayPools.layers.set(1);
+{
+  const dummy = new T.Object3D();
+  dummy.rotation.order = "YXZ";
+  let idx = 0;
+  for (const { side, z } of shops) {
+    for (const x of [-2, 2]) {
+      dummy.position.set(side * 3.25 - side * 0.11, 0.022, z + side * x);
+      dummy.rotation.set(-Math.PI / 2, (-side * Math.PI) / 2, 0);
+      dummy.scale.set(2.87, 1.1, 1);
+      dummy.updateMatrix();
+      doorwayPools.setMatrixAt(idx++, dummy.matrix);
+    }
+  }
+  scene.add(doorwayPools);
+}
 let updateTeller: (stamps: number) => void;
 export const places = shops.map((s) => {
   const { side, z, i, color, mark } = s,
@@ -602,8 +661,24 @@ export const places = shops.map((s) => {
   const lettering = fascia(i);
   const sign = box(g, 0, 3.24, 0.29, 5.5, 0.84, 0, lettering.texture);
   box(g, 0, 2.72, 0.13, 5.8, 0.13, 0.34, dark);
-  for (let x of [-2, 0, 2])
-    box(live, x, 3.08, -1.8, 0.2, 0.05, 2, label(" ", color, color));
+  {
+    const shopLights = new T.InstancedMesh(cube, new T.MeshBasicMaterial(), 4);
+    const dummy = new T.Object3D();
+    const tint = new T.Color(color);
+    [-2, 0, 2].forEach((x, idx) => {
+      dummy.position.set(x, 3.08, -1.8);
+      dummy.scale.set(0.2, 0.05, 2);
+      dummy.updateMatrix();
+      shopLights.setMatrixAt(idx, dummy.matrix);
+      shopLights.setColorAt(idx, tint);
+    });
+    dummy.position.set(0, 2.658, 0.24);
+    dummy.scale.set(5.52, 0.023, 0.07);
+    dummy.updateMatrix();
+    shopLights.setMatrixAt(3, dummy.matrix);
+    shopLights.setColorAt(3, ivoryColor);
+    live.add(shopLights);
+  }
   pool(live, 0, 0.8, 6, 6, color, 0.39);
   pool(live, 0, 1.4, 4, 2, color, 0.24);
   for (const x of [-2, 2]) {
@@ -618,7 +693,6 @@ export const places = shops.map((s) => {
   for (const x of [-2.68, 2.68]) {
     box(g, x, 1.34, 0.12, 0.04, 2.65, 0.04, brass);
   }
-  box(live, 0, 2.658, 0.24, 5.52, 0.023, 0.07, label(" ", ivory, ivory));
   pool(inside, 0, -0.035, 5.8, 0.7, "black", 0.53, 0.026);
   let motion = (t: number, q: number, adult: boolean, wound: boolean) => {};
   if (i < 4) {
@@ -883,6 +957,10 @@ export const places = shops.map((s) => {
       box(p, 0, 2.62, -2, 5.8, 0.15, 4, ink);
       for (let j = 0; j < 7; j++)
         box(p, 0, 2.527, -0.5 - j * 0.5, 5.8, 0.018, 0.04, "#72417e");
+      const freePlayTex = label(bilingual("FREE PLAY", "JEU LIBRE"), ink, color, 0.66 / 0.2);
+      const quarterTex = label(bilingual("25¢", "25 ¢"), red, cream, 0.4 / 0.2);
+      const sideMarqueeTex = label(bilingual("★  BLACK ICE  ★", "★  VERGLAS  ★"), "#442866", cream, 1.36 / 0.28);
+      const centerMarqueeTex = label(bilingual("★  BLACK ICE  ★", "★  VERGLAS  ★"), "#ae185f", cream, 1.36 / 0.28);
       for (let x of [-1.63, 0, 1.63]) {
         box(p, x, 1.06, -3, 1.39, 2.12, 1.19, "#160e28");
         box(p, x, 1.53, -2.39, 1.28, 0.94, 0.1, x ? "#46305d" : color);
@@ -938,29 +1016,11 @@ export const places = shops.map((s) => {
               })
             : busArt
         );
-        card(
-          x,
-          2.16,
-          -2.33,
-          1.36,
-          0.28,
-          bilingual("★  BLACK ICE  ★", "★  VERGLAS  ★"),
-          x ? "#442866" : "#ae185f",
-          cream
-        );
+        box(p, x, 2.16, -2.33, 1.36, 0.28, 0, x ? sideMarqueeTex : centerMarqueeTex);
         box(p, x, 0.97, -2.23, 1.4, 0.16, 0.48, "#543466").rotation.x = 0.15;
         const button = ball(p, x, 1.07, -2.1, 0.102, "#ff3054");
         button.material.emissive.set("#bf071e");
-        const price = card(
-          x,
-          0.74,
-          -2.38,
-          0.66,
-          0.2,
-          bilingual("FREE PLAY", "JEU LIBRE"),
-          ink,
-          color
-        );
+        const price = box(p, x, 0.74, -2.38, 0.66, 0.2, 0, freePlayTex);
         const prior = motion;
         motion = (t, q, a, w) => {
           prior(t, q, a, w);
@@ -969,7 +1029,7 @@ export const places = shops.map((s) => {
             ? 0
             : 0.8 + 0.5 * Math.sin(4 * t);
         };
-        card(x, 0.74, -2.39, 0.4, 0.2, bilingual("25¢", "25 ¢"), red, cream);
+        box(p, x, 0.74, -2.39, 0.4, 0.2, 0, quarterTex);
         hot(x, 1.45, -1.97, 1.39, 1.56);
         {
           const dot = ball(p, 0, 1.51, -2.29, 0.026, cream);
@@ -1371,7 +1431,12 @@ export const places = shops.map((s) => {
         box(inside, k * 0.81, 1, -3, 0.035, 1.96, 0.53, wood);
       stock(inside, -1.6, 0.09, -3, 58);
       box(inside, 0, 1.91, -3, 3.45, 0.065, 0.62, wood);
-      box(inside, 0, 1.87, -2.79, 3.25, 0.016, 0.06, label(" ", ivory, ivory));
+      const shelfLight = new T.Mesh(cube, ivoryGlow);
+      shelfLight.position.set(0, 1.87, -2.79);
+      shelfLight.scale.set(3.25, 0.016, 0.06);
+      inside.add(shelfLight);
+      const rentedTag = label(bilingual("RENTED    •    DEC 21", "SORTI    •    21 DÉC."), red, ivory, 10);
+      const availTag = label(bilingual("AVAILABLE    $3.49", "DISPONIBLE    3,49 $"), ivory, dark, 10);
 
       for (let j = 0; j < 8; j++) {
         const x = ((j % 4) - 1.5) * 0.81,
@@ -1392,14 +1457,7 @@ export const places = shops.map((s) => {
           0.76,
           0.072,
           0,
-          label(
-            j === 1
-              ? bilingual("RENTED    •    DEC 21", "SORTI    •    21 DÉC.")
-              : bilingual("AVAILABLE    $3.49", "DISPONIBLE    3,49 $"),
-            j === 1 ? red : ivory,
-            j === 1 ? ivory : dark,
-            10
-          )
+          j === 1 ? rentedTag : availTag
         );
       }
       box(inside, 1.95, 0.5, -1.17, 1.68, 1, 0.89, wood);
@@ -1678,7 +1736,6 @@ export const places = shops.map((s) => {
   for (let j = 0; j < 4; j++)
     box(g, 0, 3.81 + j * 0.17, 0.15, 5.8, 0.027, 0.045, brass);
   for (const x of [-2, 2]) {
-    pool(g, x, 0.11, 2.87, 1.1, "black", 0.94, 0.022);
     box(inside, x, 0.27, 0.07, 1.72, 0.05, 0.02, brass);
     box(inside, x, 2.34, 0.065, 1.72, 0.35, 0.012, "#ffffff", 0.085);
   }
@@ -1708,8 +1765,7 @@ export const places = shops.map((s) => {
   );
   otherFace.rotation.y = Math.PI;
   box(g, -2.75, 2.74, 0.43, 0.061, 0.06, 0.72, brass);
-  for (let k = 0; k < 4; k++)
-    pool(live, -2.36 + k * 0.08, 0.84, 1.55, 0.32, color, 0.14, 0.018);
+  pool(live, -2.24, 0.84, 1.79, 0.32, color, 0.45, 0.018);
   if (i === 4 || i === 5) {
     for (const x of [-2.8, 2.8]) {
       const wall = group(inside, x, 0, -2);
@@ -1755,7 +1811,7 @@ export const places = shops.map((s) => {
       0.085,
       0.16,
       0,
-      label(mark, color, dark, 1)
+      (emblem.material as T.MeshBasicMaterial).map!
     ).rotation.z = 0.14;
   }
   if (i >= 4) {
@@ -1822,6 +1878,7 @@ export const places = shops.map((s) => {
     gate,
     inside,
     progress: 0,
+    lastOff: -1,
     welcoming: false,
   };
 });
@@ -1906,16 +1963,32 @@ export function frameTape(width: number, height: number, top: number, bottom: nu
   handCamera.fov = Math.max(59, T.MathUtils.radToDeg(2 * Math.atan(0.42 * room / width)));
   handCamera.setViewOffset(width, room, 0, -top, width, height);
 }
-export function draw(print?: T.WebGLRenderTarget) {
+export function draw(print?: T.WebGLRenderTarget, clock = 0, reduced = false) {
   lightHall();
   // At an oblique angle the side walls hide the counters. Skip those
   // interiors in the small reflection and the distant ones in the hall.
-  for (const p of places) {
+  let openCount = 0;
+  let settledMask = 0;
+  let gateSum = 0;
+  for (let i = 0; i < places.length; i++) {
+    const p = places[i];
     const distance = Math.abs(cam.position.z - p.g.position.z);
     p.inside.visible = distance < 7 && p.progress < 1;
     p.people.group.visible = distance < 11 && p.progress < 0.22;
+    if (p.progress < 1) openCount++;
+    if (p.progress === 0) settledMask |= 1 << i;
+    else if (p.progress === 1) settledMask |= 1 << (i + 16);
+    gateSum += p.progress * (i + 1);
   }
-  reflect(scene, cam, print);
+  const staticKey = language + ":" + settledMask + ":" + Number(reduced);
+  const poseKey =
+    Math.round(cam.position.x * 200) + "," +
+    Math.round(cam.position.z * 200) + "," +
+    Math.round(cam.rotation.x * 200) + "," +
+    Math.round(cam.rotation.y * 200) + "," +
+    Math.round(cam.fov * 20) + "," +
+    Math.round(gateSum * 100);
+  reflect(scene, cam, print, clock, staticKey, poseKey, !reduced && openCount > 0);
   for (const p of places) {
     const distance = Math.abs(cam.position.z - p.g.position.z);
     p.inside.visible = distance < 12 && p.progress < 1;
@@ -1933,14 +2006,6 @@ export function draw(print?: T.WebGLRenderTarget) {
   renderer.render(inspection, handCamera);
   renderer.autoClear = true;
 }
-const front = box(held, 0, 0, 0.017, 0.19, 0.286, 0, covers[0][0]),
-  back = box(held, 0, 0, -0.017, 0.19, 0.286, 0, covers[0][1]);
-back.rotation.y = Math.PI;
-box(held, 0, 0, 0, 0.198, 0.296, 0.033, dark);
-box(held, -0.099, 0, 0, 0.011, 0.294, 0.036, "#454141");
-const spine = box(held, -0.105, 0, 0, 0.027, 0.28, 0, label("", dark, ivory));
-spine.rotation.y = -Math.PI / 2;
-box(held, 0, 0, 0, 0.2, 0.297, 0.036, "#fffbee", 0.065);
 // The same eight spines are reused on every pickup and language switch.
 const spines = films.map((_, j) =>
   translatedArt(128, 1024, (c) => {
@@ -1954,6 +2019,14 @@ const spines = films.map((_, j) =>
     c.fillText(filmTitle(j), 0, 27, 980);
   })
 );
+const front = box(held, 0, 0, 0.017, 0.19, 0.286, 0, covers[0][0]),
+  back = box(held, 0, 0, -0.017, 0.19, 0.286, 0, covers[0][1]);
+back.rotation.y = Math.PI;
+box(held, 0, 0, 0, 0.198, 0.296, 0.033, dark);
+box(held, -0.099, 0, 0, 0.011, 0.294, 0.036, "#454141");
+const spine = box(held, -0.105, 0, 0, 0.027, 0.28, 0, spines[0]);
+spine.rotation.y = -Math.PI / 2;
+box(held, 0, 0, 0, 0.2, 0.297, 0.036, "#fffbee", 0.065);
 export function select(j: number) {
   front.material.map = covers[j][0];
   back.material.map = covers[j][1];
@@ -2036,8 +2109,16 @@ export function animate(
       people.animate(print ? 1.5 : reduced ? 0 : t, progress, cam.position, reduced ? -1 : dt,
         gather, !places[i ^ 1].progress, watching, print);
       const off = T.MathUtils.smoothstep(progress, 0.18, 0.38);
-      for (const mat of strips.get(i) ?? [])
-        mat.color.setRGB(1 - 0.97 * off, 1 - 0.93 * off, 1 - 0.79 * off);
+      if (places[i].lastOff !== off) {
+        places[i].lastOff = off;
+        stripColor.setRGB(
+          ivoryColor.r * (1 - 0.97 * off),
+          ivoryColor.g * (1 - 0.93 * off),
+          ivoryColor.b * (1 - 0.79 * off)
+        );
+        for (const idx of strips.get(i) ?? []) ceilingStrips.setColorAt(idx, stripColor);
+        ceilingStrips.instanceColor!.needsUpdate = true;
+      }
       bulbs.material.opacity = (1 - off) * (reduced ? 1 : 0.91 + 0.09 * Math.sin(3.5 * t + i));
       shine.material.opacity = (1 - off) * (i === returned ? 0.86 : reduced ? 0.43 : 0.43 + 0.05 * Math.sin(t * 2 + i));
       const q = Math.max(0, (progress - 0.34) / 0.66);
@@ -2217,18 +2298,28 @@ function fitOut(p: Parent, i: number, accent: string, action: string) {
     }
     if (cinema) {
       // Pleated red curtains frame the moving print, above two rows of seats.
-      for (const side of [-1,1]) {
-        for(let k=0;k<8;k++) {
-          const x=side*(2.05+.097*k);
-          box(p,x,1.56,-3.41+.082*Math.sin(k*2),.119,3.1,.12,
-            [velvet,"#c3203c","#500f2b"][k%3]);
-          box(p,x,.96,-3.24,.11,.082,.042,brass);
+      const paperGlow = new T.MeshBasicMaterial({ color: paper });
+      const sconces = new T.InstancedMesh(cube, paperGlow, 8);
+      {
+        const dummy = new T.Object3D();
+        let idx = 0;
+        for (const side of [-1, 1]) {
+          for (let k = 0; k < 8; k++) {
+            const x = side * (2.05 + .097 * k);
+            box(p, x, 1.56, -3.41 + .082 * Math.sin(k * 2), .119, 3.1, .12,
+              [velvet, "#c3203c", "#500f2b"][k % 3]);
+            box(p, x, .96, -3.24, .11, .082, .042, brass);
+          }
+          for (let k = 0; k < 4; k++) {
+            const z = -1.46 - .51 * k;
+            box(p, side * 2.728, 1.69, z, .14, .48, .16, brass);
+            dummy.position.set(side * 2.72, 1.69, z);
+            dummy.scale.set(.177, .34, .18);
+            dummy.updateMatrix();
+            sconces.setMatrixAt(idx++, dummy.matrix);
+          }
         }
-        for(let k=0;k<4;k++) {
-          const z=-1.46-.51*k;
-          box(p,side*2.728,1.69,z,.14,.48,.16,brass);
-          box(p,side*2.72,1.69,z,.177,.34,.18,label(" ",paper,paper));
-        }
+        p.add(sconces);
       }
       box(p,0,1.84,-3.7,4.36,2.08,.09,ink);
       const projection = art(800,360,c=>project(c,63));
@@ -2244,9 +2335,17 @@ function fitOut(p: Parent, i: number, accent: string, action: string) {
           box(p,x+.3,h-.24,z-.095,.057,.115,.41,brass);
         }
       panel(0,2.869,-3.37,3.51,.32,feature,gold,velvet,"Georgia");
-      const bulbs = label(" ",paper,paper);
-      for(let k=-13;k<=13;k++)
-        box(p,k*.194,2.62,.23,.059,.062,0,bulbs);
+      const bulbStrip = new T.InstancedMesh(plane, paperGlow, 27);
+      {
+        const dummy = new T.Object3D();
+        dummy.scale.set(.059, .062, 1);
+        for (let k = -13; k <= 13; k++) {
+          dummy.position.set(k * .194, 2.62, .23);
+          dummy.updateMatrix();
+          bulbStrip.setMatrixAt(k + 13, dummy.matrix);
+        }
+        p.add(bulbStrip);
+      }
       // Ticket booth to the left. A backlit three-line show card.
       const poster = translatedArt(432,544,c=>{
         c.fillStyle=ink;c.fillRect(0,0,432,544);

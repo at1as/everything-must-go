@@ -89,16 +89,17 @@ export const label = (
   fg: string,
   ratio = 5,
   font = "Arial"
-) =>
-  (typeof t === "string" ? art : translatedArt)(
-    1024,
-    Math.round(1024 / ratio),
-    (c) => {
-      c.fillStyle = bg;
-      c.fillRect(0, 0, 1024, 1024);
-      print(c, captionText(t), 512, 760 / ratio, 720 / ratio, fg, font, 970);
-    }
-  );
+) => {
+  // Small square/single-glyph signs (blade marks, bus number) don't need 1024x1024.
+  const w = typeof t === "string" && ratio <= 1.5 ? 256 : 1024;
+  const h = Math.round(w / ratio);
+  const scale = w / 1024;
+  return (typeof t === "string" ? art : translatedArt)(w, h, (c) => {
+    c.fillStyle = bg;
+    c.fillRect(0, 0, w, h);
+    print(c, captionText(t), w / 2, (760 / ratio) * scale, (720 / ratio) * scale, fg, font, 970 * scale);
+  });
+};
 // Keep the wear on paper and sleeves when repainting the type. Sharing the
 // three grain layers avoids redrawing 700,000 specks on every language change.
 const grainLayers = new Map<string, HTMLCanvasElement>();
