@@ -1,6 +1,6 @@
 # Tout doit disparaître
 
-[English](README.md) · [Plan des Galeries et commandes](docs/playing.md) · [Notes techniques en anglais](docs/development.md)
+**[Jouer en ligne](https://www.jasonwillems.com/everything-must-go/)** · [English](README.md) · [Plan des Galeries et commandes](docs/playing.md) · [Notes techniques en anglais](docs/development.md)
 
 **Chaque appli que tu installes ferme une boutique.** C’est vendredi soir, il neige sur Montréal et les seize boutiques du centre commercial tiennent dans ton téléphone. Laquelle ferais-tu revenir?
 

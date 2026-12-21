@@ -1,6 +1,6 @@
 # Everything Must Go
 
-[Français](README.fr.md) · [Mall directory and controls](docs/playing.md) · [How it works](docs/development.md)
+**[Play in your browser](https://www.jasonwillems.com/everything-must-go/)** · [Français](README.fr.md) · [Mall directory and controls](docs/playing.md) · [How it works](docs/development.md)
 
 **Every app you install closes a shop.** Walk through a Montréal mall on a snowy Friday night, put all sixteen shops on your phone, then decide which one you’d bring back.
 
