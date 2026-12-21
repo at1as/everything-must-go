@@ -40,6 +40,8 @@ Utilise **WASD** pour marcher et maintiens **Maj** pour courir. Le bouton **ⓘ*
 
 Le jeu utilise TypeScript, Three.js et Web Audio. Codex et Astra ont participé à sa création. Le centre commercial, ses habitués et le film sont fictifs. Les applis sont simulées et ta progression reste dans ton navigateur. Tu n’as besoin ni de compte, ni de caméra, ni de carte de crédit.
 
+La version hébergée sur jasonwillems.com utilise Google Analytics pour mesurer les visites. Les versions locales et hors ligne n’incluent pas cette balise. Le jeu fonctionne même si tu bloques Google Analytics.
+
 La visite se fait à la souris, au clavier ou sur écran tactile. Les essais ont été effectués dans Chrome sur ordinateur, y compris en émulation mobile. Le menu **☰** permet de régler les sous-titres, les mouvements, le son et la qualité de l’image.
 
 [Licence de Three.js](public/THREE-LICENSE.txt)

@@ -81,7 +81,7 @@ Click **ⓘ** for the story behind the mall. Click outside an open panel to dism
 
 At North Pixel Games, each box opens a different puzzle. Click a window to switch it and its immediate neighbours above, below and on either side. The best move count follows you between the demo and the phone. The bank keeps a separate snow fund. Its 25¢ bonuses never touch the rental budget.
 
-Everything happens in the game. Messages, orders, tickets, media and photographs are local simulations. No account, network service, webcam or payment is involved.
+Messages, orders, tickets, media and photographs are local simulations. No account, webcam or payment is involved. The hosted game uses Google Analytics for [site traffic](development.md#saves-and-privacy).
 
 ## One shop comes back · Une boutique rouvre
 

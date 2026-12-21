@@ -6,7 +6,7 @@ import { build, preview } from "vite";
 const offline = process.argv.includes("--offline");
 const suites = offline
   ? ["friday", "hall", "wave"]
-  : ["refresh", "walk", "story", "language", "friday", "hall", "wave"];
+  : ["refresh", "walk", "story", "language", "friday", "hall", "wave", "analytics"];
 
 let server;
 let url = offline

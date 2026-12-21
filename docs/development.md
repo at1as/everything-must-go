@@ -14,7 +14,7 @@ The game needs WebGL2. Use desktop Google Chrome for the story and the automated
 | `npm run preview` | Serves the most recent build and prints the local URL |
 | `npm run offline` | Builds and inlines the game, styles and Three.js licence into `dist/Everything-Must-Go.html` |
 | `npm run test:rules` | Checks save recovery, the floor plan, every subset of installed apps and reversible transitions |
-| `npm test` | Runs the rules and seven Chrome suites against a temporary production build |
+| `npm test` | Runs the rules and eight Chrome suites, including a simulated deployment |
 | `npm run test:offline` | Rebuilds the single file and exercises it directly in Chrome |
 
 The dev server and test server are separate. By default the tests create `review/build/`, serve it on an available loopback port, and close that server on exit. Set `TEST_URL` to an existing game URL with a trailing slash to exercise a specific build. For example, with the game served on port 4173, run
@@ -53,6 +53,10 @@ A new player starts with the browser’s reduced motion preference. Saved option
 
 The project generates its own artwork, music and sound effects. The phone runs local simulations. No order, message, photo, purchase or payment leaves the game. The service names describe the premise and imply no affiliation.
 
+The hosted game uses the same Google Analytics 4 web stream as the main site. The Google tag records the page view on load. Entering a shop, changing languages and installing an app do not create page views. The game sends no custom gameplay events or save data to Analytics.
+
+The build includes the tag only when `PAGES_URL` points to the HTTPS site at `jasonwillems.com` or one of its subdomains. The browser also checks the configured origin before loading the tag. Ordinary local and offline builds omit it.
+
 ## Browser coverage
 
 - `refresh-test` checks reloads, restart confirmation, language, settings, switching modes with normal, full and disabled storage, and retrying after graphics initialization fails.
@@ -62,6 +66,7 @@ The project generates its own artwork, music and sound effects. The phone runs l
 - `friday-test` exercises guided travel, keyboard controls, photos, old saves and six viewport sizes.
 - `hall-test` checks the directory, paired notes, shutter interactions and returning people.
 - `wave-test` checks touch input, undo after a reload, reduced motion and the actual postcard downloads.
+- `analytics-test` builds the game in memory and intercepts every request to test subdomain and project hosting without sending visits to Google.
 
 ## Hosting
 

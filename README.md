@@ -41,7 +41,9 @@ Use **WASD** to walk and hold **Shift** to run. The **ⓘ** button tells the sto
 
 ## About the game
 
-Built with TypeScript, Three.js and Web Audio, with help from Codex and Astra. The mall, its regulars and the film are fictional. The apps are local simulations. Progress stays in your browser. No account, camera, payment or external service is required.
+Built with TypeScript, Three.js and Web Audio, with help from Codex and Astra. The mall, its regulars and the film are fictional. The apps are local simulations. Progress stays in your browser. No account, camera or payment is required.
+
+The version hosted on jasonwillems.com uses Google Analytics to measure site visits. Local and offline builds omit the tag. The game works with Analytics blocked.
 
 The main walk supports keyboard, mouse and touch. Tests cover desktop Chrome and emulated phones. For captions, reduced motion, sound and graphics quality, open **☰**.
 
