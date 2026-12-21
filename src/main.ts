@@ -654,7 +654,10 @@ function show(m: string) {
       "<hr><p>" + say(
         "Explore the shops. Install an app and a shop closes. The people inside disappear. Uninstall it to bring them back.",
         "Explore les boutiques. Installe une appli et une boutique ferme. Les gens qui s’y trouvaient disparaissent. Désinstalle-la pour les faire revenir."
-      ) + "</p>" + close;
+      ) + '</p><div class="aboutFoot">' + close +
+      '<a href="https://www.jasonwillems.com/sites" target="_blank" rel="noopener">' +
+      say("More projects by Jason Willems ↗", "Autres projets de Jason Willems ↗") +
+      "</a></div>";
   }
   if (m === "pause") {
     ui.className = "pause";
@@ -1216,7 +1219,7 @@ onkeydown = (e) => {
   const phone = ui.classList.contains("phone");
   if (k === "tab" && mode && ((!phone && !["note", "lower", "last"].includes(mode)) || inInput)) {
     const controls = Array.from(ui.querySelectorAll<HTMLElement>(
-      "button:enabled, input:enabled, summary"
+      "button:enabled, input:enabled, summary, a[href]"
     )).filter(el => el.getClientRects().length);
     const i = controls.indexOf(document.activeElement as HTMLElement);
     const n = controls.length;

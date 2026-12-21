@@ -46,10 +46,15 @@ try {
   assert(await p.locator("#walk.overview.first").isVisible());
   await click("info");
   assert.match(await text("aside.about"), /I used to live/);
+  const siteLink = p.locator('aside.about a[href="https://www.jasonwillems.com/sites"]');
+  assert.equal(await siteLink.getAttribute("target"), "_blank");
+  assert.equal(await siteLink.getAttribute("rel"), "noopener");
+  assert.match(await siteLink.innerText(), /More projects/);
   const about = await p.locator("aside").boundingBox();
   assert(Math.abs(about.y + about.height / 2 - 400) < 1);
   await key("l");
   assert.match(await text("aside.about"), /J’habitais/);
+  assert.match(await siteLink.innerText(), /Autres projets/);
   await key("l");
   await p.mouse.click(30, 370);
   await tick();

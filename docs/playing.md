@@ -1,94 +1,87 @@
-# A Friday at the mall · Un vendredi aux Galeries
+# A Friday at Pine Mall
 
-[English](../README.md) · [Français](../README.fr.md) · [Controls](#controls) · [Shops](#shops)
+[README](../README.md) · [Français](playing.fr.md) · [Controls](#controls) · [Shops](#shops)
 
-## Find your way
+## Finding your way around
 
-Start at the entrance to Pine Mall. **Close all shops** installs the remaining apps, one pair of storefronts at a time. **Open all shops** uninstalls every app, even if you installed some individually. Your movie, coat and other choices stay saved. If you started with some shops closed, **Undo closures** takes you back to that exact mix.
+You start at the entrance to Pine Mall. From here you can either let the whole hall fold away at once or wander at your own pace:
 
-À l’entrée des Galeries du Pin, **Tout fermer** installe les applis qui te manquent. **Tout rouvrir** les désinstalle toutes, même celles que tu avais installées une à une. Tu gardes tes choix de film et de manteau. **Annuler les fermetures** te permet de retrouver les boutiques qui étaient ouvertes avant.
+- **Close all shops** installs every remaining app in sequence, pair by pair from the métro end back to the doors.
+- **Open all shops** uninstalls every app and brings the whole mall back, even if you closed places individually. Your movie, coat, and other choices stay saved.
+- **Undo closures** appears if you started a full closure with some shops already shut, letting you return to that exact mix.
 
-Choose **Explore** to walk to Pine Video. Click the **Pine Video sign** or **Install Video**. Watch Rémi and Mina, then follow the play symbol into your phone. Click the enamel notice to open Video, or click the dark sign to bring the shop back. The **Uninstall** button does the same thing. **Next shop** takes you across the hall. **Previous shop** takes you back. On small screens, use the separate left arrow beside **Go inside**.
+To wander store by store, choose **Explore** to walk up to Pine Video, or click any storefront or name on the standing directory. Outside a shop, click the window (or **Go inside**) to look around, or click the sign (or **Install**) to fold it into your phone. Once the shutter drops, clicking the enamel plate opens the replacement app, while clicking the darkened sign—or hitting **Uninstall**—brings the shop back. Use **Next shop** and **Previous shop** (a compact left arrow on narrow screens) to move down the concourse, or **View mall** to step back to the entrance and take in the whole hall.
 
-**View mall** pulls back to the entrance. Look down the aisle, then try it again with a few shops closed. Click a shop name on the standing directory or a storefront to walk there. At the shop, click the window or **Go inside** to look around. Try a case, sleeve or counter. Inside Pine Video, click Rémi or Mina to see their pick. **Step outside** takes you back to the sign.
+### Regulars and paired notes
 
-**The photographs** are optional. Hover over a regular to get to know them. Click them from outside, or click the photo left on a shutter. Each note has another half across the hall. Try the post office and the bookshop. Listen when you reopen a shop, then try it with the shop opposite closed.
+Every shop has its regulars. Pause your pointer over someone to learn a little about them, or click them—or the photo taped to their shutter once they’re gone—to read their note. Every note answers someone directly across the aisle (try the post office and the bookshop first). Inside Pine Video, you can also click Rémi or Mina to check out the tape each of them is recommending. And listen closely when you reopen a shop: the door chime sounds a little different depending on whether the store opposite is open or shut.
 
-**The phone** follows the same eight rows as the directory. In narrow windows it turns sideways, with the entrance on the right. Hover over a slot to read its destination. An outline takes you to a shop. Tap the current outline to step inside. A coloured square opens the app. Press **Tab** to see all the names. Choose **Phone → Uninstall…** and pick an app to walk to its old address and reopen the shop. You can leave any combination of shops open.
+### The phone
 
-**At Starlight Cinema** choose a seat for *Snow Express*. Play a few seconds, leave, then install Netflix. Open it to finish the same short. Across the aisle at Velvet Clothing, click a coat and see Inès model it. Her new colour follows her back into the hall. Install SHEIN to save your favourite.
+Your phone mirrors the mall’s eight pairs of shops in the exact same order as the directory (on narrow screens it turns sideways, with the entrance on the right). Hover over a tile to see where it leads: an outline walks you to an open shop (tapping your current stop steps inside), and a coloured icon opens the installed app. Press **Tab** to raise the full phone and see every name at once, or open **Phone → Uninstall…** to pick an app, walk back to its storefront, and reopen it. You can leave any mix of shops open or closed.
 
-Down by the métro, play Sacha’s demo tape on three stereos at Pine Electronics. Your pick is waiting in Amazon. Across the hall at Maple Market, click the crates to pack a paper bag. Each combination suggests a different supper. Open Amazon Fresh to see the same bag or change what’s in it. The game remembers both choices when you return.
+### Down by the métro
 
-Laisse le pointeur sur une personne pour en apprendre un peu plus sur elle. Chez Vidéo du Pin, clique sur Rémi ou Mina pour examiner la cassette que chacun te propose. Pour changer de boutique, choisis **Voir les Galeries** et clique sur une devanture ou sur un nom dans le répertoire. De l’extérieur, clique sur un visage ou sur la photo collée à la grille. Essaie la librairie et le bureau de poste.
+- **Starlight Cinema & Velvet Clothing** — Pick a seat for *Snow Express*, watch a few seconds, then step outside and install Netflix to finish the same short from the exact frame you left off. Across the hall, pick a coat for Inès to model in the window (her new colour follows her back into the hall), then install SHEIN to favourite it.
+- **Pine Electronics & Maple Market** — Listen to Sacha’s demo tape across three stereos at Pine Electronics, then find your chosen model waiting in Amazon. Across the aisle, pack a paper bag from the crates to see what’s for supper; open Amazon Fresh to see the same bag or tweak what’s inside.
 
-Au **Cinéma Étoile**, choisis ta place pour *L’Express des neiges*. Lance le film, sors de la salle et installe Netflix pour voir la suite. En face, chez **Mode Velours**, choisis un manteau pour Inès. Retrouve-le dans SHEIN et ajoute-le à tes favoris.
+### The last shutter
 
-Près du métro, essaie les trois chaînes stéréo chez Électronique du Pin. Retrouve ton modèle préféré dans Amazon. Au Marché de l’Érable, choisis des pommes, des carottes ou des patates pour le souper. Tu retrouveras ton sac dans Amazon Fresh.
+Once all sixteen shutters are down, take a quiet moment in the empty hall, then choose one shop to bring back—or stay in the dark. You can always return to the question from **View mall** or **Bring one back**, and reinstalling that one remaining app lets you try a different answer.
 
-After the last shutter closes, take a moment in the empty hall. Choose one of the sixteen names to reopen just that shop. You can also stay in the empty hall. Choose **Bring one back** at the entrance or **View mall** to return to the question. The postcard works even if you closed the shops one by one. Choose the person’s name in the hall to revisit the window. Install that last app again to try another answer.
+| Félix at Starlight Cinema | Inès at Velvet Clothing |
+| --- | --- |
+| ![Félix waves from the doorway as the cinema lights come back on](images/return.jpg) | ![Inès returns outside the lit boutique](images/ines.jpg) |
 
-Quand la dernière grille se ferme, choisis une boutique à faire revenir ou reste dans les Galeries vides. Pour retrouver la question, choisis **Voir les Galeries**.
+Outside the single reopened shop, choose **Go inside** to visit, **Open all shops** to bring everyone back, or **Save postcard** to download a souvenir PNG showing the mall full, empty, and with your chosen shop relit (the hosted version adds the game’s web address at the bottom; the image stays on your device).
 
-## Coming back · De retour
+## Saving and starting over
 
-Reloading keeps your choices and brings you to a shop or the entrance. A shutter that was moving finishes its trip. **☰ → New game** asks for confirmation and resets just the current mode. Open the menu to check the save status. If your browser blocks storage or runs out of space, new progress may only last until you reload.
-
-Quand tu actualises la page, tu gardes tes choix et tu reprends la visite devant une boutique ou à l’entrée. Les grilles finissent leur course. **☰ → Nouvelle partie** te demande de confirmer avant d’effacer le mode en cours. Si ton navigateur bloque le stockage ou manque d’espace, le menu t’avertit que tu risques de perdre tes derniers progrès en actualisant la page.
+Refreshing the page keeps your closed shops and activity choices, settling any shutter that was mid-motion. **☰ → New game** asks for confirmation and resets only the current mode, leaving the other mode untouched. If your browser blocks storage or runs out of space, the pause menu warns you that new progress will only last until you reload.
 
 ## Controls
 
 | Key | Action |
 | --- | --- |
-| E | Install or uninstall at a storefront, interact inside |
-| H | Return to the entrance |
-| I / O | Install all apps and close all shops / uninstall all apps and reopen all shops |
-| U | Undo the group of closures |
-| K | Save a postcard at the one reopened shop |
-| P | Read the note at a shop, then switch to the one across the hall |
-| L | Switch between English and Canadian French |
-| N | Walk to the next shop |
-| B | Enter an open shop or step outside |
-| WASD / Shift + WASD | Walk / run |
+| `E` | Install or uninstall at a storefront; interact inside a shop |
+| `B` | Enter an open shop or step outside |
+| `N` | Walk to the next shop |
+| `H` | Return to the entrance (**View mall**) |
+| `I` / `O` | Close all shops / open all shops |
+| `U` | Undo a group closure |
+| `P` | Read the note at the current shop, then flip to the one across the hall |
+| `K` | Save a postcard at the single reopened shop |
+| `L` | Switch between English and Canadian French |
+| `WASD` / `Shift + WASD` | Walk / run |
 | Mouse drag or arrow keys | Look around |
-| Tab | Open or lower the phone or the 1998 note. In shop panels, move between controls. Shift + Tab goes back. |
-| F / R / C | Flip a case, read the large print or revisit a carried tape |
-| Arrow keys, then Enter | Choose on the phone, on Jo’s note, on a print or at the last shutter |
-| Esc | Back or pause |
+| `Tab` | Raise or lower the phone (or Jo’s note in 1998). Inside shop panels, move between controls (`Shift + Tab` goes back) |
+| `F` / `R` / `C` | Flip a VHS case, read the large print, or revisit the tape you’re carrying |
+| Arrow keys, then `Enter` | Navigate the raised phone, Jo’s note, a photo note, or the final choice |
+| `Esc` | Back or pause |
 
-Click **ⓘ** for the story behind the mall. Click outside an open panel to dismiss it. Use the menu in the top right for **Friday Night, 1998**, the original story with Jo. You have $15, a movie to rent and a bus to catch. The game sets aside $3.49 for the rental. It has a separate save. Settings include mute, captions, reduced motion, quality and sensitivity.
+Click **ⓘ** for the story behind the mall, or click outside any open panel to dismiss it. To play **Friday Night, 1998**—the original story with Jo, where you have $15 ($3.49 set aside for the rental), a movie to pick, and a bus to catch—open **☰**. You’ll also find mute, captions, reduced motion, graphics quality, and look sensitivity there.
 
 ## Shops
 
-| English sign | Enseigne en français | On the phone | Try this |
+| English | Français | App | Try this |
 | --- | --- | --- | --- |
 | Pine Video | Vidéo du Pin | Video | Find the one tape that’s always out |
 | Side B Records | Face B | Music | Try the headphones and take a mixtape |
-| Minute Photo | Photo Minute | Camera | Keep a strip, then shoot the same view after the shutters fall |
+| Minute Photo | Photo Minute | Camera | Keep a photo strip, then shoot the same view after the shutters fall |
 | Midnight Watches | Horlogerie Minuit | Clock | Wind the watch and stop it blind at ten seconds |
 | 25¢ Arcade | Arcade 25¢ | Games | Brake a bus on ice in *Black Ice* |
 | Atlas Travel | Voyages Atlas | Maps | Pick a rail ticket and follow the shortcut on the map |
 | Moon Books | Librairie Lune | Books | Turn a page of *Under the City* and find your bookmark on the phone |
 | Post Office | Bureau de poste | Email | Stamp a postcard and check Jo’s reply |
 | Rita’s Diner | Chez Rita | Uber Eats | Try the poutine, then send Jo a meal |
-| Evening News | Presse du soir | News | Compare headlines before and after closing the shops |
+| Evening News | Presse du soir | News | Compare the headlines before and after closing the shops |
 | North Pixel Games | Pixels Nord | App Store | Flip the PC boxes and light every window in *Polar Night* |
 | Pine Bank | Caisse du Pin | Mobile Banking | Pull a ticket and stamp your passbook, then claim a bonus on the phone |
-| Pine Electronics | Électronique du Pin | Amazon | Compare the sound of three stereos and take one home |
-| Maple Market | Marché de l’Érable | Amazon Fresh | Fill a bag from the crates and have it delivered |
-| Starlight Cinema | Cinéma Étoile | Netflix | Choose a seat and finish *Snow Express* on your phone |
+| Pine Electronics | Électronique du Pin | Amazon | Compare Sacha’s demo on three stereos and take one home |
+| Maple Market | Marché de l’Érable | Amazon Fresh | Pack a supper bag from the crates and have it delivered |
+| Starlight Cinema | Cinéma Étoile | Netflix | Pick a seat and finish *Snow Express* on your phone |
 | Velvet Clothing | Mode Velours | SHEIN | Try three coats on Inès and save a favourite |
 
-At North Pixel Games, each box opens a different puzzle. Click a window to switch it and its immediate neighbours above, below and on either side. The best move count follows you between the demo and the phone. The bank keeps a separate snow fund. Its 25¢ bonuses never touch the rental budget.
+At North Pixel Games, each box holds a different puzzle level—clicking a window flips it and its immediate neighbours in a `+` shape, and your fewest moves carry over between the store demo and the phone. Pine Bank tracks a separate snow fund whose 25¢ bonuses never touch your rental budget.
 
-Messages, orders, tickets, media and photographs are local simulations. No account, webcam or payment is involved. The hosted game uses Google Analytics for [site traffic](development.md#saves-and-privacy).
-
-## One shop comes back · Une boutique rouvre
-
-| Félix at Starlight Cinema | Inès chez Mode Velours |
-| --- | --- |
-| ![Félix waves from the doorway as the cinema lights come back on.](images/return.jpg) | ![Inès revient devant la boutique rallumée.](images/ines.jpg) |
-
-At the reopened shop, choose **Go inside** to visit or **Open all shops** to bring everyone back. Before reopening the rest, choose **Save postcard** to keep a picture of the shop, its regular and the mall before and after the closures. The hosted game prints its web address on the card. The PNG downloads to your device. You decide whether to share it.
-
-Devant la boutique rouverte, choisis **Entrer** pour la visiter ou **Tout rouvrir** pour faire revenir tout le monde. Avant de rouvrir les autres, choisis **Enregistrer la carte** pour garder un souvenir de la boutique, de son habitué et des Galeries avant et après les fermetures. La version en ligne ajoute l’adresse du jeu sur la carte. Le fichier PNG reste sur ton appareil. À toi de décider si tu veux le partager.
+Everything in the mall—messages, orders, tickets, media, and photos—is simulated locally, with no accounts, webcam, or payments. The hosted version uses Google Analytics only for basic [site traffic](development.md#saves-and-privacy).
