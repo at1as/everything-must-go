@@ -662,6 +662,9 @@ function show(m: string) {
       ) + '</p><div class="aboutFoot">' + close +
       '<span class="aboutLinks"><a href="https://www.jasonwillems.com/sites" target="_blank" rel="noopener">' +
       say("More by Jason Willems ↗", "Par Jason Willems ↗") +
+      '</a><a href="https://x.com/jasonwillems" target="_blank" rel="noopener" title="' +
+      say("Jason Willems on X (Twitter)", "Jason Willems sur X (Twitter)") +
+      '">@jasonwillems ↗' +
       '</a><a href="https://github.com/at1as/everything-must-go" target="_blank" rel="noopener" title="' +
       say("Source on GitHub", "Code source sur GitHub") +
       '">GitHub ↗</a></span></div>';
@@ -1552,7 +1555,12 @@ function frame(now: number) {
   );
   draw(undefined, clock, opt.reduced);
   if (firstFrame) {
-    document.getElementById("opening")?.remove();
+    const opening = document.getElementById("opening");
+    if (opening) {
+      // Keep the guide readable even if loading took only a fraction of a second.
+      $("#dock").append($("#quickGuide"));
+      opening.remove();
+    }
     firstFrame = false;
   }
   if (shot) drawWalk(s, mode, yaw, "", closing, dt, true, true);

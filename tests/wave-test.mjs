@@ -83,6 +83,8 @@ try {
   await tick(225);
   assert.deepEqual(await p.evaluate(() => [innerWidth,innerHeight]), [390,844]);
   await inBounds();
+  assert.match(await p.locator("#quickGuide").innerText(), /Tap a shop.*Drag to look/);
+  assert(await p.locator("#quickGuide kbd").first().isHidden());
   await shot("touch-start");
   await tap("info");
   assert(await p.locator("aside.about").isVisible());

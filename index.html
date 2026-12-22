@@ -3,6 +3,12 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Everything Must Go</title>
+  <script>
+    // Show the saved language while the game bundle is still downloading.
+    try {
+      if (localStorage.getItem("pinLanguage") === "fr") document.documentElement.lang = "fr-CA";
+    } catch { /* Storage is optional. */ }
+  </script>
   <meta name="description" content="It’s Friday night in a Montréal mall. Every app you install closes a shop. When all sixteen are gone, which one would you bring back?" />
   <meta property="og:title" content="Everything Must Go" />
   <meta property="og:description" content="Install Netflix and the cinema closes. Sixteen shops fit in your phone. The people don’t. Which shop would you bring back?" />
@@ -431,13 +437,62 @@
       letter-spacing: .21em;
     }
     #opening ~ #top { visibility: hidden; }
+    html:lang(en) :is(#opening, #quickGuide) [lang="fr-CA"],
+    html:lang(fr) :is(#opening, #quickGuide) [lang="en"],
+    #opening:has(button) #quickGuide { display: none; }
+    #quickGuide {
+      color: #fff1d7;
+      font: 500 14px/1.4 system-ui;
+      white-space: normal;
+      text-wrap: balance;
+    }
+    #quickGuide > div {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px 16px;
+    }
+    #quickGuide span { white-space: nowrap; }
+    #quickGuide kbd {
+      display: inline-block;
+      margin-right: 1px;
+      padding: 2px 5px;
+      border: 1px solid #ffdb9e99;
+      border-radius: 5px;
+      color: #ffdb9e;
+      font: 650 13px/1.2 system-ui;
+      opacity: 1;
+    }
+    #quickGuide .touch { display: none; }
+    @media (pointer: coarse) {
+      #quickGuide span { display: none; }
+      #quickGuide .touch { display: block; white-space: normal; }
+    }
   </style>
   <canvas></canvas>
   <div id="opening" role="status">
     <div>
       <small>MONTRÉAL　/　18:42</small>
-      <strong>Everything Must Go</strong>
-      <p>Loading…　<span lang="fr-CA">Chargement…</span></p>
+      <strong><span lang="en">Everything Must Go</span><span lang="fr-CA">Tout doit disparaître</span></strong>
+      <p><span lang="en">Loading…</span><span lang="fr-CA">Chargement…</span></p>
+      <div id="quickGuide">
+        <div lang="en">
+          <span><kbd>WASD</kbd> Walk</span>
+          <span><kbd aria-label="Arrow keys">← ↑ ↓ →</kbd> Look around</span>
+          <span><kbd>Shift</kbd> Run</span>
+          <span><kbd>E</kbd> Interact</span>
+          <span><kbd>Esc</kbd> Pause</span>
+          <span class="touch">Tap a shop to visit. Drag to look around.</span>
+        </div>
+        <div lang="fr-CA">
+          <span><kbd>WASD</kbd> Marcher</span>
+          <span><kbd aria-label="Flèches">← ↑ ↓ →</kbd> Regarder</span>
+          <span><kbd>Maj</kbd> Courir</span>
+          <span><kbd>E</kbd> Interagir</span>
+          <span><kbd>Échap</kbd> Pause</span>
+          <span class="touch">Touche une boutique. Glisse pour regarder.</span>
+        </div>
+      </div>
       <noscript>Enable JavaScript to play. Active JavaScript pour jouer.</noscript>
     </div>
   </div>

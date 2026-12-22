@@ -44,28 +44,40 @@ try {
   await p.clock.pauseAt(new Date("2026-12-18T18:42:20Z"));
   await tick();
   assert(await p.locator("#walk.overview.first").isVisible());
+  const guide = p.locator("#quickGuide");
+  assert.match(await guide.innerText(), /WASD.*Walk.*Look around.*Shift.*Run/s);
   await click("info");
   assert.match(await text("aside.about"), /I used to live/);
   const siteLink = p.locator('aside.about a[href="https://www.jasonwillems.com/sites"]');
   assert.equal(await siteLink.getAttribute("target"), "_blank");
   assert.equal(await siteLink.getAttribute("rel"), "noopener");
-  assert.match(await siteLink.innerText(), /More projects/);
+  assert.match(await siteLink.innerText(), /More by Jason Willems/);
+  const social = p.locator('aside.about a[href="https://x.com/jasonwillems"]');
+  assert.match(await social.innerText(), /@jasonwillems/);
+  assert.equal(await social.getAttribute("target"), "_blank");
+  assert.equal(await social.getAttribute("rel"), "noopener");
+  assert(await p.locator('aside.about a[href="https://github.com/at1as/everything-must-go"]').isVisible());
   const about = await p.locator("aside").boundingBox();
   assert(Math.abs(about.y + about.height / 2 - 400) < 1);
   await key("l");
   assert.match(await text("aside.about"), /J’habitais/);
-  assert.match(await siteLink.innerText(), /Autres projets/);
+  assert.match(await siteLink.innerText(), /Par Jason Willems/);
+  assert.match(await social.getAttribute("title"), /sur X/);
   await key("l");
   await p.mouse.click(30, 370);
   await tick();
   assert(await p.locator("aside").isHidden());
   assert(await p.locator("#walk.overview.first").isVisible());
+  await key("l");
+  assert.match(await guide.innerText(), /Marcher.*Regarder.*Maj.*Courir/s);
+  await key("l");
   // Cover the same distance in half the time. Only running for 1.6 s
   // should carry us past the first pair to the photo and watch counters.
   for (const running of [false, true]) {
     await p.keyboard.down("w");
     if (running) await p.keyboard.down("Shift");
     await tick(1600);
+    assert(await guide.isHidden());
     await p.keyboard.up("Shift");
     await p.keyboard.up("w");
     assert.match(await text("#controls"), running ? /Install Camera/ : /Install Music/);
