@@ -34,6 +34,15 @@ async function visit(files, url, tracked) {
     return route.fulfill({ body: files.get(name), contentType });
   });
   await page.goto(url);
+  if (tracked) {
+    const meta = selector => page.locator("meta[" + selector + "]").getAttribute("content");
+    const image = new URL("cover.jpg", url).href;
+    assert.equal(await meta('name="twitter:image"'), image);
+    assert.equal(await meta('property="og:image"'), image);
+    const alt = await meta('property="og:image:alt"');
+    assert.ok(alt);
+    assert.equal(await meta('name="twitter:image:alt"'), alt);
+  }
   await page.locator("#controls [data-id=next]").click();
   await page.locator("#controls [data-id=enter]").click();
   await page.locator("[data-language=fr]").click();
@@ -55,6 +64,7 @@ try {
   for (const url of [undefined, "http://games.jasonwillems.com/", "https://otherjasonwillems.com/"]) {
     const files = await bundle(url);
     assert.doesNotMatch(files.get("index.html"), /googletagmanager|data-measurement-id/);
+    if (!url) assert.doesNotMatch(files.get("index.html"), /twitter:image|og:image/);
   }
   console.log("PASS production GA4 tag, host isolation, one config per visit and play with tracking blocked");
 } finally {

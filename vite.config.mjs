@@ -21,6 +21,8 @@ export default defineConfig({
         { tag: "meta", attrs: { property: "og:image:height", content: "630" } },
         { tag: "meta", attrs: { property: "og:image:alt", content: alt } },
         { tag: "meta", attrs: { name: "twitter:card", content: "summary_large_image" } },
+        { tag: "meta", attrs: { name: "twitter:image", content: image } },
+        { tag: "meta", attrs: { name: "twitter:image:alt", content: alt } },
       ];
 
       // Match the site's GA4 web stream only for its own HTTPS deployments.
