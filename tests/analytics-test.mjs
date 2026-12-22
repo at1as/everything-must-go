@@ -55,8 +55,59 @@ async function visit(files, url, tracked) {
   await page.close();
 }
 
+async function checkOpening(files, mode) {
+  const page = await browser.newPage({
+    viewport: { width: 375, height: 667 },
+    javaScriptEnabled: mode !== "noJS",
+  });
+  if (mode === "noGL") {
+    await page.addInitScript(() => {
+      localStorage.pinLanguage = "fr";
+      const get = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (type, ...args) {
+        return type === "webgl2" ? null : get.call(this, type, ...args);
+      };
+    });
+  }
+  const errors = [];
+  let requested = 0;
+  page.on("pageerror", error => errors.push(error.message));
+  await page.route("**/*", route => {
+    const url = route.request().url();
+    if (!url.startsWith(project)) return route.abort();
+    const file = url.slice(project.length) || "index.html";
+    if (file.endsWith(".js")) {
+      requested++;
+      return route.abort();
+    }
+    if (!files.has(file)) return route.abort();
+    return route.fulfill({body: files.get(file), contentType: file.endsWith(".css") ? "text/css" : "text/html; charset=utf-8"});
+  });
+  await page.goto(project);
+  const opening = page.locator("#opening");
+  const text = await opening.innerText();
+  assert.match(text, /Netflix/);
+  assert.doesNotMatch(text, /Loading…|Chargement…/);
+  assert.equal(await opening.locator("a:visible").count(), 2);
+  assert.equal(requested, mode === "missing" ? 1 : 0);
+  if (mode === "noGL") {
+    assert.match(text, /Tout doit disparaître/);
+    assert.match(text, /WebGL 2/);
+    assert.match(text, /Réessayer/);
+  } else if (mode === "missing") {
+    assert.match(text, /downloading/);
+    assert.match(text, /Try again/);
+  } else {
+    assert.match(text, /Enable JavaScript/);
+  }
+  assert.deepEqual(errors, []);
+  await page.close();
+}
+
 try {
   const site = await bundle(project);
+  for (const mode of ["noGL", "missing", "noJS"]) await checkOpening(site, mode);
+  console.log("PASS no WebGL, failed download and no JavaScript");
   await visit(site, project, true);
   await visit(site, "http://localhost:4173/", false);
   await visit(site, subdomain, false);

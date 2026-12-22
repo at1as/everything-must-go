@@ -8,7 +8,7 @@ export default defineConfig({
   plugins: [{
     name: "pages-metadata",
     apply: "build",
-    transformIndexHtml() {
+    transformIndexHtml(html) {
       if (!process.env.PAGES_URL) return;
       const home = new URL(process.env.PAGES_URL.replace(/\/*$/, "/"));
       const image = new URL("cover.jpg", home).href;
@@ -35,7 +35,27 @@ export default defineConfig({
           children: readFileSync(new URL("./scripts/analytics.js", import.meta.url), "utf8"),
         });
       }
-      return tags;
+      // Keep the single-file offline build intact. On Pages, use the game's
+      // actual canvas to check WebGL 2 before fetching Three.js and the mall.
+      const entry = /<script type="module"[^>]* src="([^"]+)"><\/script>/;
+      if (!entry.test(html)) throw new Error("Missing game module");
+      const hosted = html.replace(entry, (_, src) => `<script type="module">
+        const opening = document.getElementById("opening");
+        let context;
+        try {
+          context = document.querySelector("canvas").getContext("webgl2", { antialias: true });
+        } catch { /* Some browsers disable graphics entirely. */ }
+        if (context) {
+          const game = document.createElement("script");
+          game.type = "module";
+          game.src = ${JSON.stringify(src)};
+          game.onerror = () => { opening.dataset.problem = "download"; };
+          document.head.append(game);
+        } else {
+          opening.dataset.problem = "graphics";
+        }
+      </script>`);
+      return { html: hosted, tags };
     },
   }],
 });
